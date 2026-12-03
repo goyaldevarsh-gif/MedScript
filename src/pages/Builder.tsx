@@ -308,7 +308,7 @@ function Builder() {
       )}
       {readOnly && (
         <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-teal/30 bg-teal-50 px-4 py-3 text-sm font-semibold text-teal-700">
-          <ShieldCheck size={18} /> Authorised {rx.authorizedAt ? fmtDateTime(rx.authorizedAt) : ''} · locked{rx.version > 1 ? ` · version ${rx.version}` : ''}
+          <ShieldCheck size={18} /> Authorised {rx.authorizedAt ? fmtDateTime(rx.visitAt || rx.authorizedAt) : ''} · locked{rx.version > 1 ? ` · version ${rx.version}` : ''}
           <span className="ml-auto flex flex-wrap gap-2">
             <Btn size="sm" onClick={() => setPreview(true)}><Eye size={15} /> View / share PDF</Btn>
             {(settings.orthovaultUrl || settings.ovEmail) && <Btn size="sm" variant="secondary" onClick={() => saveToOv()}><ExternalLink size={15} /> Save to OrthoVault</Btn>}

@@ -422,7 +422,7 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
       } catch { /* watermark is cosmetic */ }
     }
     font('normal', 7.5, GREY);
-    const left = opts.draft ? 'DRAFT - not authorised by the doctor' : `Rx ${rx.rxNo}  |  Authorised ${fmtDateTime(rx.authorizedAt || Date.now())}`;
+    const left = opts.draft ? 'DRAFT - not authorised by the doctor' : `Rx ${rx.rxNo}  |  Authorised ${fmtDateTime(rx.visitAt || rx.authorizedAt || Date.now())}`;
     if (LH) {
       /* the letterhead prints its own footer: only a small Rx / page line just above that area */
       const fy = PH - FB - 1.5;
