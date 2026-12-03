@@ -289,6 +289,12 @@ function Builder() {
           </select>
         )}
         {!readOnly && (
+          <label className={cx('flex items-center gap-1.5 rounded-lg border bg-white px-2.5 py-1 text-xs font-bold', rx.visitDate ? 'border-amber-400 text-amber-800' : 'border-slate-300 text-slate-600')}>Visit date
+            <input type="date" className="border-0 bg-transparent p-0 text-xs font-bold outline-none" value={rx.visitDate || ''} onChange={(e) => update((r) => ({ ...r, visitDate: e.target.value || undefined }))} aria-label="Visit date (empty means today)" />
+            {rx.visitDate && <button type="button" className="text-slate-400 hover:text-slate-700" aria-label="Back to today" onClick={() => update((r) => ({ ...r, visitDate: undefined }))}>✕</button>}
+          </label>
+        )}
+        {!readOnly && (
           <div className="flex items-center gap-1 rounded-lg border border-slate-300 bg-white p-0.5" role="group" aria-label="Patient instruction language">
             {([['en', 'English'], ['hi', 'हिंदी']] as [Lang, string][]).map(([v, l]) => (
               <button key={v} onClick={() => update((r) => ({ ...r, lang: v }))} className={cx('rounded-md px-2.5 py-1 text-xs font-bold', (rx.lang === v || (v === 'hi' && rx.lang === 'both')) ? 'bg-navy text-white' : 'text-slate-600')}>{l}</button>
@@ -399,7 +405,6 @@ function Builder() {
                   <input type="number" min="0" className="field w-24" value={rx.followUpDays || ''} placeholder="days" onChange={(e) => update((r) => ({ ...r, followUpDays: Number(e.target.value) || 0, followUpManual: true }))} aria-label="Custom follow-up days" />
                 </div>
               </div>
-              {!readOnly && <Field label="Visit date (leave empty for today)"><input type="date" className="field w-48" value={rx.visitDate || ''} onChange={(e) => update((r) => ({ ...r, visitDate: e.target.value || undefined }))} aria-label="Visit date" /></Field>}
               <Field label="QR on prescription: patient education link (optional)" hint="Filled automatically from the diagnosis if your guide site is set. Edit to use a different link for this Rx; clear it for no QR."><input className="field" value={rx.qrUrl ?? (eduUrl(rx, settings?.doctor.eduBase) || settings?.doctor.eduBase || settings?.clinics.find((c) => c.id === rx.clinicId)?.qrUrl || settings?.doctor.qrUrl) ?? ''} onChange={(e) => update((r) => ({ ...r, qrUrl: e.target.value }))} placeholder="Paste a condition-guide link, leave empty for no QR" /></Field>
             </fieldset>
           </Card>
