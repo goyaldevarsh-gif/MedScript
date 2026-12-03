@@ -17,7 +17,7 @@ export default function PatientDetail() {
   const nav = useNavigate();
   const toast = useToast();
   const p = useLiveQuery(() => db.patients.get(id!), [id]);
-  const rxs = useLiveQuery(() => db.prescriptions.where('patientId').equals(id!).toArray().then((a) => a.sort((x, y) => (y.authorizedAt || y.updatedAt) - (x.authorizedAt || x.updatedAt))), [id]) || [];
+  const rxs = useLiveQuery(() => db.prescriptions.where('patientId').equals(id!).toArray().then((a) => a.sort((x, y) => (y.visitAt || y.authorizedAt || y.updatedAt) - (x.visitAt || x.authorizedAt || x.updatedAt))), [id]) || [];
   const settings = useSettings();
   const [edit, setEdit] = useState(false);
   const [askDel, setAskDel] = useState(false); const [typed, setTyped] = useState('');

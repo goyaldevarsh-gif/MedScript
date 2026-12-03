@@ -80,6 +80,7 @@ export interface ProcNote { id: string; kind: 'plaster' | 'injection' | 'dressin
 export interface Prescription {
   wound?: Wound; /** procedures done at this visit (plaster, injection, dressing, aspiration) */ procedures?: ProcNote[];
   id: string; rxNo: string; status: 'draft' | 'final'; version: number; parentId?: string;
+  /** doctor picked a visit date other than today (YYYY-MM-DD, draft only) */ visitDate?: string; /** the visit date of a finished prescription when it is not the day it was authorised. authorizedAt stays the real moment. */ visitAt?: number;
   patientId: string; patient: Patient; clinicId: string;
   clinical: Clinical; print: PrintOpts; items: RxItem[];
   followUpDays: number; followUpDate: string; lang: Lang; toggles: PdfToggles;

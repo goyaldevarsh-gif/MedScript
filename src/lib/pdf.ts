@@ -27,7 +27,7 @@ const FORM_PREFIX: Record<string, string> = { Tablet: 'TAB.', Capsule: 'CAP.', S
 const drName = (n: string) => (!n.trim() ? '' : /^dr\.?\s/i.test(n) ? n.trim() : 'Dr. ' + n.trim());
 
 export interface PdfOpts { draft: boolean; showSignature: boolean; showStamp: boolean; showLogo: boolean; /** override the clinic's letterhead setting for this one PDF */ letterhead?: boolean }
-export const pdfName = (rx: Prescription) => `Rx_${(rx.patient.name || 'patient').replace(/[^a-z0-9]+/gi, '_').replace(/^_+|_+$/g, '') || 'patient'}_${new Date(rx.authorizedAt || rx.updatedAt).toISOString().slice(0, 10)}${rx.rxNo ? '_' + rx.rxNo : '_DRAFT'}.pdf`;
+export const pdfName = (rx: Prescription) => `Rx_${(rx.patient.name || 'patient').replace(/[^a-z0-9]+/gi, '_').replace(/^_+|_+$/g, '') || 'patient'}_${new Date(rx.visitAt || rx.authorizedAt || rx.updatedAt).toISOString().slice(0, 10)}${rx.rxNo ? '_' + rx.rxNo : '_DRAFT'}.pdf`;
 
 export function itemTitle(it: RxItem, mode: 'generic' | 'brand', caps: boolean): { main: string; sub: string } {
   const pre = FORM_PREFIX[it.form] || '';
@@ -187,7 +187,7 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
   /* ---------- patient strip (one ID only) ---------- */
   {
     const p = rx.patient;
-    const when = fmtDate(rx.authorizedAt || rx.createdAt);
+    const when = fmtDate(rx.visitAt || rx.authorizedAt || rx.createdAt);
     const ageSex = [p.age ? fmtAgePdf(p.age, p.ageUnit) : '', p.sex || ''].filter(Boolean).join(' / ') || '-';
     const row2: string[] = [];
     if (L.showPhone && p.phone) row2.push(`Phone: ${fmtMobile(p.phone)}`);
@@ -339,7 +339,7 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
   }
 
   /* ---------- next visit: just a date + one light line ---------- */
-  const refDate = new Date(rx.authorizedAt || rx.createdAt);
+  const refDate = new Date(rx.visitAt || rx.authorizedAt || rx.createdAt);
   const fuDate = rx.followUpDays > 0 ? addDays(refDate, rx.followUpDays) : null;
   const nt = (c.nextTests || '').trim();
   if (fuDate) {

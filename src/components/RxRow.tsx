@@ -5,7 +5,7 @@ import { Badge } from './ui';
 import { fmtDate, isToday } from '../lib/util';
 
 export default function RxRow({ rx, showPatient = true }: { rx: Prescription; showPatient?: boolean }) {
-  const t = rx.authorizedAt || rx.updatedAt;
+  const t = rx.visitAt || rx.authorizedAt || rx.updatedAt;
   return (
     <Link to={`/rx/${rx.id}`} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 transition hover:border-brand hover:bg-brand-50/50">
       <div className={`rounded-lg p-2 ${rx.status === 'final' ? 'bg-teal-50 text-teal' : 'bg-amber-100 text-amber-700'}`}><FileText size={18} /></div>

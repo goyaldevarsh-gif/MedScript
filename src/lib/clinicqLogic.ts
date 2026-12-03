@@ -55,7 +55,7 @@ export interface CqRecord { id: string; clinicId: string; phone: string; name: s
 export function recordFromRx(rx: import('./types').Prescription, clinicId: string): CqRecord | null {
   const phone = (rx.patient.phone || '').replace(/\D/g, '').slice(-10);
   if (rx.status !== 'final' || phone.length !== 10) return null;
-  const when = new Date(rx.authorizedAt || rx.createdAt); const p = (n: number) => String(n).padStart(2, '0');
+  const when = new Date(rx.visitAt || rx.authorizedAt || rx.createdAt); const p = (n: number) => String(n).padStart(2, '0');
   const date = `${when.getFullYear()}-${p(when.getMonth() + 1)}-${p(when.getDate())}`;
   const c = rx.clinical; const lines: string[] = [];
   if (c.diagnosis?.trim()) lines.push(`Diagnosis: ${c.diagnosis.trim()}`);

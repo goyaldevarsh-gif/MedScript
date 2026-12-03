@@ -131,7 +131,9 @@ export async function finalizeRx(rx: Prescription, snapshot: DoctorSnapshot, war
     const year = new Date().getFullYear();
     const rxNo = `RX-${year}-${pad(n, 5)}`;
     const authorizedAt = Date.now();
-    const body = { ...rx, patient, rxNo, status: 'final' as const, authorizedAt, doctorSnapshot: snapshot, warningsAtAuth: warnings, hash: undefined };
+    const vd = /^\d{4}-\d{2}-\d{2}$/.test(rx.visitDate || '') ? (() => { const [y, m, d] = rx.visitDate!.split('-').map(Number); const n = new Date(authorizedAt); return new Date(y, m - 1, d, n.getHours(), n.getMinutes()).getTime(); })() : 0;
+    const visitAt = vd && new Date(vd).toDateString() !== new Date(authorizedAt).toDateString() ? vd : undefined;
+    const body = { ...rx, visitDate: undefined, visitAt, patient, rxNo, status: 'final' as const, authorizedAt, doctorSnapshot: snapshot, warningsAtAuth: warnings, hash: undefined };
     const hash = await sha256(JSON.stringify(body));
     const out: Prescription = { ...body, hash, patientId: patient.id, updatedAt: authorizedAt };
     await db.prescriptions.put(out);
@@ -147,7 +149,7 @@ export async function duplicateRx(id: string, amend = false): Promise<Prescripti
   const now = Date.now();
   const copy: Prescription = {
     ...JSON.parse(JSON.stringify(src)), id: uid(), rxNo: '', status: 'draft', createdAt: now, updatedAt: now,
-    authorizedAt: undefined, hash: undefined, doctorSnapshot: undefined, warningsAtAuth: undefined, dismissedWarn: undefined, followUpDate: '', procedures: undefined,
+    authorizedAt: undefined, visitAt: undefined, visitDate: undefined, hash: undefined, doctorSnapshot: undefined, warningsAtAuth: undefined, dismissedWarn: undefined, followUpDate: '', procedures: undefined,
     version: amend ? src.version + 1 : 1, parentId: amend ? src.id : undefined,
   };
   copy.items = copy.items.map((i: RxItem) => ({ ...i, id: uid() }));

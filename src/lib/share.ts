@@ -27,9 +27,9 @@ export async function sharePdf(blob: Blob, name: string, text: string): Promise<
 }
 const DAYMS = 86400000;
 /** the planned follow-up date (midnight) from the visit date + follow-up days; null if none */
-export function followUpOn(rx: Pick<Prescription, 'authorizedAt' | 'createdAt' | 'followUpDays'>): Date | null {
+export function followUpOn(rx: Pick<Prescription, 'authorizedAt' | 'createdAt' | 'followUpDays' | 'visitAt'>): Date | null {
   if (!rx.followUpDays) return null;
-  const d = new Date(rx.authorizedAt || rx.createdAt); d.setHours(0, 0, 0, 0);
+  const d = new Date(rx.visitAt || rx.authorizedAt || rx.createdAt); d.setHours(0, 0, 0, 0);
   return new Date(d.getTime() + rx.followUpDays * DAYMS);
 }
 const fuLabel = (d: Date, hi: boolean) => d.toLocaleDateString(hi ? 'hi-IN' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });

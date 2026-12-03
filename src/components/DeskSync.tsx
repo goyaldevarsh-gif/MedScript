@@ -17,7 +17,7 @@ async function tinyLogo(src: string): Promise<string> {
 /** every saved patient the reception may look up: name, mobile, age, sex and the day of the last finished visit (else the day added) */
 export async function deskRows(): Promise<DirRow[]> {
   const last = new Map<string, string>();
-  (await db.prescriptions.toArray()).forEach((r) => { if (r.status !== 'final') return; const d = deskDay(new Date(r.authorizedAt || r.updatedAt)); if (d > (last.get(r.patientId) || '')) last.set(r.patientId, d); });
+  (await db.prescriptions.toArray()).forEach((r) => { if (r.status !== 'final') return; const d = deskDay(new Date(r.visitAt || r.authorizedAt || r.updatedAt)); if (d > (last.get(r.patientId) || '')) last.set(r.patientId, d); });
   const st = await getSettings(); const cl = st.clinics.find((c) => c.id === st.defaultClinicId) || st.clinics[0];
   const dr = st.doctor; const name = (dr?.fullName || '').trim();
   const prof = name || cl?.name ? [profRow({ n: name, q: [dr?.qualifications, dr?.specialty].filter(Boolean).join(' · '), c: cl?.name || '', l: await tinyLogo(cl?.logo || '') })] : [];

@@ -29,7 +29,7 @@ export function ccText(rx: Prescription): string {
   return [c.complaint.trim(), ...extra].filter(Boolean).join('\n');
 }
 export function ovPayload(rx: Prescription) {
-  const when = new Date(rx.authorizedAt || rx.createdAt);
+  const when = new Date(rx.visitAt || rx.authorizedAt || rx.createdAt);
   const fu = rx.followUpDays > 0 ? ymd(new Date(when.getTime() + rx.followUpDays * 86400000)) : '';
   return {
     v: 1, ovId: rx.patient.ovId || rx.ovId || '', rxNo: rx.rxNo, date: ymd(when), followUpDate: fu,
