@@ -259,7 +259,8 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
     const showIns = rx.showInstr !== false;
     /* few medicines: larger text so the page does not look empty */
     const nMed = rx.items.length;
-    const ms = nMed <= 3 ? 1.1 : nMed <= 5 ? 1.04 : 1;
+    const ms = 1; // same type size for every prescription: fewer medicines no longer means bigger text (was 1.1x up to 3 medicines, 1.04x up to 5)
+    void nMed;
     rx.items.forEach((it, idx) => {
       const t = itemTitle(it, L.nameDisplay, L.genericCaps);
       const indent = M + 7, w = CW - 7;
