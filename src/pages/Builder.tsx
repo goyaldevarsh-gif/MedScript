@@ -425,6 +425,7 @@ function Builder() {
             <>
               <Btn variant="ghost" size="sm" className="hidden sm:inline-flex" onClick={discard}><X size={15} /> Discard</Btn>
               <Btn variant="ghost" size="sm" className="hidden sm:inline-flex" disabled={!hasContent(rx)} onClick={() => setSaveTpl(true)}><Save size={15} /> Save as template</Btn>
+              <Btn variant="ghost" size="sm" className="sm:hidden" title="Save as template" aria-label="Save as template" disabled={!hasContent(rx)} onClick={() => setSaveTpl(true)}><Save size={17} /></Btn>
               <span className="mr-auto" />
               <Btn variant="secondary" onClick={() => setPreview(true)}><Eye size={17} /> Preview</Btn>
               <Btn variant="success" onClick={() => setReview(true)}><ShieldCheck size={17} /> Review & finalize</Btn>
@@ -508,19 +509,32 @@ function PatientCard({ onTemplates, p, nextPid, readOnly, setPatient, onPick, on
 
 function SaveTemplateModal({ rx, onClose }: { rx: Prescription; onClose: () => void }) {
   const toast = useToast();
+  const mine = useLiveQuery(() => db.templates.filter((t) => !t.builtIn).toArray(), []) || [];
   const [name, setName] = useState(rx.clinical.diagnosis || '');
-  const [withMeds, setWithMeds] = useState(false);
-  async function save() {
+  const [withMeds, setWithMeds] = useState(true);
+  const same = mine.find((t) => t.name.trim().toLowerCase() === name.trim().toLowerCase());
+  const clin = { ...rx.clinical, notes: '', advice: rx.clinical.advice.filter(Boolean) };
+  const meds = () => (withMeds ? rx.items.map((i) => ({ ...i, id: uid() })) : []);
+  async function save(mode: 'new' | 'update') {
     if (!name.trim()) return;
     const now = Date.now();
-    await db.templates.put({ id: 'tpl-' + uid(), name: name.trim(), builtIn: false, icon: 'bone', favourite: false, clinical: { ...rx.clinical, notes: '', advice: rx.clinical.advice.filter(Boolean) }, followUpDays: rx.followUpDays, items: withMeds ? rx.items.map((i) => ({ ...i, id: uid() })) : [], createdAt: now, updatedAt: now });
+    if (mode === 'update' && same) { await db.templates.put({ ...same, clinical: clin, followUpDays: rx.followUpDays, items: meds(), updatedAt: now }); toast(`Template "${same.name}" updated`); onClose(); return; }
+    let nm = name.trim(); for (let n = 2; mine.some((t) => t.name.trim().toLowerCase() === nm.toLowerCase()); n++) nm = `${name.trim()} (${n})`;
+    await db.templates.put({ id: 'tpl-' + uid(), name: nm, builtIn: false, icon: 'bone', favourite: false, clinical: clin, followUpDays: rx.followUpDays, items: meds(), createdAt: now, updatedAt: now });
     toast('Saved to My Templates'); onClose();
   }
+  const diff = same ? [
+    `Medicines: ${same.items.length} → ${withMeds ? rx.items.length : 0}`,
+    `Advice lines: ${same.clinical.advice.filter(Boolean).length} → ${clin.advice.length}`,
+    same.clinical.diagnosis !== clin.diagnosis ? `Diagnosis: ${same.clinical.diagnosis || '-'} → ${clin.diagnosis || '-'}` : '',
+    same.followUpDays !== rx.followUpDays ? `Follow-up: ${same.followUpDays} → ${rx.followUpDays} days` : '',
+  ].filter(Boolean) : [];
   return (
-    <Modal title="Save as my template" onClose={onClose} footer={<div className="flex gap-2 [&>button]:flex-1 sm:justify-end sm:[&>button]:flex-none"><Btn variant="secondary" onClick={onClose}>Cancel</Btn><Btn onClick={save} disabled={!name.trim()}>Save template</Btn></div>}>
+    <Modal title="Save as my template" onClose={onClose} footer={<div className="flex gap-2 [&>button]:flex-1 sm:justify-end sm:[&>button]:flex-none"><Btn variant="secondary" onClick={onClose}>Cancel</Btn>{same ? <><Btn variant="secondary" onClick={() => save('new')}>Save as new copy</Btn><Btn onClick={() => save('update')}>Update it</Btn></> : <Btn onClick={() => save('new')} disabled={!name.trim()}>Save template</Btn>}</div>}>
       <div className="space-y-3">
         <Field label="Template name"><input autoFocus className="field" value={name} onChange={(e) => setName(e.target.value)} /></Field>
-        <label className="flex items-start gap-2 text-sm font-semibold"><input type="checkbox" className="mt-1" checked={withMeds} onChange={(e) => setWithMeds(e.target.checked)} /> Include the {rx.items.length} medicine(s) with doses (you will still review them each time)</label>
+        {same && <div className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900"><b>You already have a template called "{same.name}".</b> Update it with this prescription, or keep both?<ul className="mt-1 list-disc pl-5 text-xs font-semibold">{diff.map((d) => <li key={d}>{d}</li>)}</ul></div>}
+        <label className="flex items-start gap-2 text-sm font-semibold"><input type="checkbox" className="mt-1" checked={withMeds} onChange={(e) => setWithMeds(e.target.checked)} /> Include the {rx.items.length} medicine(s) with doses (you will still review them on every use)</label>
         <p className="text-xs text-slate-500">Patient details and private clinical notes are never saved into a template.</p>
       </div>
     </Modal>
