@@ -128,7 +128,7 @@ export default function Bill() {
       <input className="field" placeholder="Note (optional)" value={inv.note || ''} onChange={(e) => upd({ note: e.target.value })} />
       {inv.invNo && <Btn variant="ghost" size="sm" onClick={async () => { if (!inv.cancelled && !confirm('Cancel this bill? Stock used goes back.')) return; await save({ ...inv, cancelled: !inv.cancelled }); }}><Ban size={15} /> {inv.cancelled ? 'Restore bill' : 'Cancel bill'}</Btn>}
 
-      <div className="safe-b fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 px-3 py-2.5 backdrop-blur"><div className="mx-auto flex max-w-3xl gap-2">
+      <div className="safe-b fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 px-3 py-2.5 backdrop-blur md:left-64"><div className="mx-auto flex max-w-3xl gap-2">
         <Btn variant="secondary" className="flex-1" onClick={share}><FileDown size={16} /> Bill PDF</Btn>
         <Btn className="flex-1" disabled={saved && !!inv.invNo} onClick={async () => { await save(); nav('/bills'); }}>{saved && inv.invNo ? 'Saved' : 'Save bill'}</Btn>
       </div></div>
