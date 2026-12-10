@@ -35,23 +35,27 @@ export function nextInvNo(existing: string[], date: string): string {
 export const priceKey = (cat: string, name: string) => `${cat}:${name.trim().toLowerCase()}`;
 /** rates the doctor typed earlier, remembered by name so the next bill needs no typing */
 export type Prices = Record<string, number>;
-export const learnPrices = (prices: Prices, lines: InvLine[]): Prices => {
-  const out = { ...prices }; for (const l of lines) if (l.name.trim() && l.rate > 0) out[priceKey(l.cat, l.name)] = l.rate; return out;
+/** a clinic can have its own rate for an item; stored as "<clinicId>|<cat:name>" next to the common one */
+export const clinicKey = (clinic: string | undefined, k: string) => (clinic ? `${clinic}|${k}` : k);
+export const learnPrices = (prices: Prices, lines: InvLine[], clinic?: string): Prices => {
+  const out = { ...prices };
+  for (const l of lines) if (l.name.trim() && l.rate > 0) { const k = priceKey(l.cat, l.name); const ck = clinicKey(clinic, k); out[clinic && out[ck] !== undefined ? ck : k] = l.rate; }
+  return out;
 };
 /** the name as the doctor typed it, kept next to the rate so the Masters list shows it nicely */
 export const learnNames = (names: Record<string, string>, lines: InvLine[]): Record<string, string> => {
   const out = { ...names }; for (const l of lines) if (l.name.trim() && l.rate > 0) out[priceKey(l.cat, l.name)] = l.name.trim(); return out;
 };
-export const rateFor = (prices: Prices, cat: string, name: string) => prices[priceKey(cat, name)] || 0;
+export const rateFor = (prices: Prices, cat: string, name: string, clinic?: string) => { const k = priceKey(cat, name); return (clinic && prices[clinicKey(clinic, k)]) || prices[k] || 0; };
 
 /** first draft of a bill: OPD fee (new or follow-up) + whatever was done at that visit (plaster, injection, dressing...) */
-export function linesFromRx(rx: Prescription | undefined, followUp: boolean, prices: Prices): InvLine[] {
+export function linesFromRx(rx: Prescription | undefined, followUp: boolean, prices: Prices, clinic?: string): InvLine[] {
   const opdName = followUp ? 'OPD follow-up' : 'OPD consultation (new)';
-  const lines: InvLine[] = [{ id: uid(), cat: 'opd', name: opdName, qty: 1, rate: rateFor(prices, 'opd', opdName) }];
+  const lines: InvLine[] = [{ id: uid(), cat: 'opd', name: opdName, qty: 1, rate: rateFor(prices, 'opd', opdName, clinic) }];
   for (const p of rx?.procedures || []) {
     const cat: InvCat = p.kind === 'plaster' ? 'plaster' : 'procedure';
     const name = [kindLabel(p.kind), p.drug || p.site].filter(Boolean).join(' - ');
-    lines.push({ id: uid(), cat, name, qty: 1, rate: rateFor(prices, cat, name) });
+    lines.push({ id: uid(), cat, name, qty: 1, rate: rateFor(prices, cat, name, clinic) });
   }
   return lines;
 }
@@ -91,3 +95,11 @@ export function rangeReport(invs: Invoice[], from: string, to: string, refOf: (p
   }
   return { billed, collected, due, count, byCat, byMode, byRef };
 }
+
+/** common items to price in one go (name, category) so nobody types the usual list from scratch */
+export const PRESET_FEES: [InvCat, string][] = [
+  ['opd', 'OPD consultation (new)'], ['opd', 'OPD follow-up'],
+  ['plaster', 'POP below knee'], ['plaster', 'POP above knee'], ['plaster', 'POP forearm slab'], ['plaster', 'POP back slab'], ['plaster', 'POP cast (full arm)'],
+  ['brace', 'Knee brace'], ['brace', 'Ankle brace'], ['brace', 'Wrist splint'], ['brace', 'Cervical collar'], ['brace', 'LS belt'], ['brace', 'Arm pouch'],
+  ['procedure', 'Dressing'], ['procedure', 'Suturing'], ['procedure', 'Suture removal'], ['procedure', 'Intra-articular injection'], ['procedure', 'Joint aspiration'], ['procedure', 'PRP injection'],
+];

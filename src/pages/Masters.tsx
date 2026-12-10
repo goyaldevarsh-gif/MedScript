@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Trash2 } from 'lucide-react';
-import { db } from '../lib/db';
+import { db, useSettings } from '../lib/db';
 import { Btn, Card } from '../components/ui';
-import { CATS, catLabel, priceKey, type Prices } from '../lib/billing';
+import { CATS, PRESET_FEES, catLabel, clinicKey, priceKey, type Prices } from '../lib/billing';
 import { addTests, newId, saveCustomAdvice, savePackages, useCustomAdvice, usePackages } from '../lib/masters';
 import type { InvCat } from '../lib/types';
 import { cx } from '../lib/util';
@@ -22,28 +22,51 @@ export default function Masters() {
 }
 
 function Fees() {
+  const settings = useSettings();
+  const clinics = settings?.clinics || [];
+  const [cl, setCl] = useState(''); // '' = common rate for every clinic
   const prices = (useLiveQuery(async () => ((await db.settings.get('prices'))?.value || {}) as Prices, []) || {}) as Prices;
   const names = (useLiveQuery(async () => ((await db.settings.get('pricenames'))?.value || {}) as Record<string, string>, []) || {}) as Record<string, string>;
   const [cat, setCat] = useState<InvCat>('opd'); const [name, setName] = useState(''); const [rate, setRate] = useState('');
-  const rows = Object.entries(prices).map(([k, v]) => { const c = k.split(':')[0] as InvCat; const raw = k.slice(c.length + 1); return { k, c, n: names[k] || raw.charAt(0).toUpperCase() + raw.slice(1), v }; }).sort((a, b) => a.c.localeCompare(b.c) || a.n.localeCompare(b.n));
-  const setP = async (k: string, v: number | null, n?: string) => { const p = { ...prices }; const nm = { ...names }; if (v === null) { delete p[k]; delete nm[k]; } else { p[k] = v; if (n) nm[k] = n; } await db.settings.put({ key: 'prices', value: p }); await db.settings.put({ key: 'pricenames', value: nm }); };
+  const baseKeys = Object.keys(prices).filter((k) => !k.includes('|'));
+  const nice = (k: string, c: string) => names[k] || (() => { const raw = k.slice(c.length + 1); return raw.charAt(0).toUpperCase() + raw.slice(1); })();
+  const eff = (k: string) => (cl && prices[clinicKey(cl, k)]) || prices[k] || 0;
+  const rows = baseKeys.map((k) => { const c = k.split(':')[0] as InvCat; return { k, c, n: nice(k, c), v: eff(k), own: !!cl && prices[clinicKey(cl, k)] !== undefined }; }).sort((x, y) => x.c.localeCompare(y.c) || x.n.localeCompare(y.n));
+  const setP = async (k: string, v: number | null, n?: string) => {
+    const p = { ...prices }; const nm = { ...names }; const ck = clinicKey(cl, k);
+    if (v === null) { delete p[ck]; if (!cl) delete nm[k]; } else { p[ck] = v; if (n) nm[k] = n; }
+    await db.settings.put({ key: 'prices', value: p }); await db.settings.put({ key: 'pricenames', value: nm });
+  };
+  const presetKeys = new Set(PRESET_FEES.map(([c, n]) => priceKey(c, n)));
+  const unpriced = PRESET_FEES.filter(([c, n]) => prices[priceKey(c, n)] === undefined).length;
+  const Row = ({ k, n, v, own, tag }: { k: string; n: string; v: number; own: boolean; tag?: string }) => (
+    <div key={k + cl + v} className="flex items-center gap-2 border-b border-slate-100 py-1.5">
+      {tag && <span className="w-14 shrink-0 text-[9px] font-bold uppercase leading-tight text-slate-400">{tag.split(' ')[0]}</span>}
+      <span className="min-w-0 flex-1 text-sm font-bold leading-tight">{n}{own && <span className="ml-1.5 rounded bg-teal-50 px-1.5 py-0.5 text-[10px] font-bold text-teal-700">own rate</span>}</span>
+      <span className="text-slate-400">₹</span><input type="number" min={0} inputMode="numeric" className="field !w-24 text-right" placeholder="rate" defaultValue={v || ''} onBlur={(e) => +e.target.value > 0 && +e.target.value !== v && setP(k, +e.target.value, n)} />
+      <button aria-label={`Clear ${n}`} title={cl ? 'Use the common rate again' : 'Clear'} className="p-1.5 text-slate-400" onClick={() => setP(k, null)}><Trash2 size={15} /></button>
+    </div>
+  );
   return (
     <Card className="space-y-3 p-3">
-      <p className="text-xs text-slate-500">Rates fill in by themselves when you make a bill. Edit them here, or add a new one in advance.</p>
-      {CATS.map((c) => { const r = rows.filter((x) => x.c === c.k); return r.length ? (
-        <div key={c.k}><div className="mb-1 text-xs font-extrabold uppercase tracking-wide text-slate-500">{c.l}</div>
-          {r.map((x) => <div key={x.k} className="flex items-center gap-2 border-b border-slate-100 py-1.5"><span className="min-w-0 flex-1 truncate text-sm font-bold">{x.n}</span>
-            <span className="text-slate-400">₹</span><input type="number" min={0} className="field !w-24 text-right" defaultValue={x.v} onBlur={(e) => +e.target.value > 0 && +e.target.value !== x.v && setP(x.k, +e.target.value, x.n)} />
-            <button aria-label={`Remove ${x.n}`} className="p-1.5 text-slate-400" onClick={() => setP(x.k, null)}><Trash2 size={15} /></button></div>)}
+      <p className="text-xs text-slate-500">Set your usual rates once. A bill picks them up by itself; you can still change a rate on any single bill.</p>
+      {clinics.length > 1 && <div className="flex flex-wrap items-center gap-1.5"><span className="text-xs font-bold text-slate-500">Rates for</span>
+        {[{ id: '', name: 'All clinics' }, ...clinics].map((c) => <button key={c.id} onClick={() => setCl(c.id)} className={cx('rounded-full border px-3 py-1 text-xs font-bold', cl === c.id ? 'border-brand bg-brand text-white' : 'border-slate-200 bg-white text-slate-600')}>{c.name}</button>)}
+        {cl && <span className="w-full text-[11px] text-slate-400">Only rates you change here are different for this clinic. The rest follow "All clinics".</span>}</div>}
+      <details className="rounded-xl border border-dashed border-slate-300 p-2" open={unpriced > 0 && !cl}><summary className="cursor-pointer text-sm font-extrabold">Common items{unpriced > 0 ? ` · ${unpriced} still without a rate` : ''}</summary>
+        <div className="mt-1">{PRESET_FEES.map(([c, n]) => { const k = priceKey(c, n); return Row({ k, n, v: eff(k), own: !!cl && prices[clinicKey(cl, k)] !== undefined, tag: catLabel(c) }); })}</div>
+        <p className="mt-1 text-[11px] text-slate-400">Leave blank what you do not charge. A rate saves when you move to the next box.</p></details>
+      {CATS.map((c) => { const r = rows.filter((x) => x.c === c.k && !presetKeys.has(x.k)); return r.length ? (
+        <div key={c.k}><div className="mb-1 text-xs font-extrabold uppercase tracking-wide text-slate-500">{c.l} (yours)</div>
+          {r.map((x) => Row({ k: x.k, n: x.n, v: x.v, own: x.own }))}
         </div>) : null; })}
-      {!rows.length && <div className="text-sm text-slate-500">Nothing yet. Add your usual fees below, or just make a bill.</div>}
       <div className="flex flex-wrap items-center gap-2 rounded-xl bg-slate-50 p-2">
         <select className="field !w-auto" value={cat} onChange={(e) => setCat(e.target.value as InvCat)}>{CATS.map((c) => <option key={c.k} value={c.k}>{c.l}</option>)}</select>
-        <input className="field !w-44" placeholder="Name e.g. OPD follow-up" value={name} onChange={(e) => setName(e.target.value)} />
+        <input className="field !w-44" placeholder="Name e.g. Hip spica cast" value={name} onChange={(e) => setName(e.target.value)} />
         <input type="number" min={0} className="field !w-24" placeholder="₹ rate" value={rate} onChange={(e) => setRate(e.target.value)} />
         <Btn size="sm" disabled={!name.trim() || !+rate} onClick={async () => { await setP(priceKey(cat, name), +rate, name.trim()); setName(''); setRate(''); }}>Add {catLabel(cat).toLowerCase()}</Btn>
       </div>
-      <p className="text-[11px] text-slate-400">Tip: "OPD consultation (new)" and "OPD follow-up" are used automatically for the OPD fee on every bill.</p>
+      <p className="text-[11px] text-slate-400">"OPD consultation (new)" and "OPD follow-up" are used automatically for the OPD fee on every bill.</p>
     </Card>
   );
 }

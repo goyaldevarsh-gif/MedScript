@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { totals, statusOf, nextInvNo, dayEnd, stockUse, learnPrices, rateFor, linesFromRx } from '../src/lib/billing';
+import { PRESET_FEES, totals, statusOf, nextInvNo, dayEnd, stockUse, learnPrices, rateFor, linesFromRx } from '../src/lib/billing';
 import type { Invoice } from '../src/lib/types';
 
 const inv = (o: Partial<Invoice> = {}): Invoice => ({ id: 'a', invNo: 'INV-2612-0001', patientId: 'p', patient: { name: 'TEST Patient', phone: '', pid: '', age: '', sex: '' }, date: '2026-12-10',
@@ -32,5 +32,16 @@ describe('range report', () => {
     const a = inv({ payments: [{ id: 'x', date: '2026-12-12', amount: 500, mode: 'Cash' }] });
     const r = rangeReport([a, inv({ id: 'b', date: '2026-11-01' })], '2026-12-01', '2026-12-31', () => 'Dr. Sharma');
     expect(r.count).toBe(1); expect(r.billed).toBe(1200); expect(r.collected).toBe(500); expect(r.due).toBe(700); expect(r.byRef['Dr. Sharma']).toBe(1200);
+  });
+  it('clinic rate wins, else the common rate; learning keeps each clinic own rate separate', () => {
+    const p = { 'opd:opd follow-up': 300, 'mittal|opd:opd follow-up': 200 };
+    expect(rateFor(p, 'opd', 'OPD follow-up', 'mittal')).toBe(200);
+    expect(rateFor(p, 'opd', 'OPD follow-up', 'brij')).toBe(300);
+    expect(rateFor(p, 'opd', 'OPD follow-up')).toBe(300);
+    const l = [{ id: 'a', cat: 'opd' as const, name: 'OPD follow-up', qty: 1, rate: 250 }];
+    expect(learnPrices(p, l, 'mittal')['mittal|opd:opd follow-up']).toBe(250);
+    expect(learnPrices(p, l, 'mittal')['opd:opd follow-up']).toBe(300);
+    expect(learnPrices(p, l, 'brij')['opd:opd follow-up']).toBe(250);
+    expect(PRESET_FEES.length).toBeGreaterThan(10);
   });
 });
