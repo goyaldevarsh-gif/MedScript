@@ -1,6 +1,7 @@
 /** Detailed hand & wrist and foot & ankle figures. Region ids look like "h_idx_pip-R" (part-side), so the
     existing selection / side / label logic of the body map works unchanged. */
 import type { Shape } from './body';
+import { photoOf } from './photo';
 
 export type Detail = 'hand' | 'foot';
 export type DView = 'palmar' | 'dorsal' | 'plantar' | 'back';
@@ -8,7 +9,7 @@ export const DETAIL_VIEWS: Record<Detail, DView[]> = { hand: ['palmar', 'dorsal'
 export const VIEW_LABEL: Record<DView, string> = { palmar: 'Palm side', dorsal: 'Back of hand / top of foot', plantar: 'Sole', back: 'Heel (from behind)' };
 export const viewLabel = (d: Detail, v: DView) => (d === 'hand' ? (v === 'palmar' ? 'Palm side' : 'Back of hand') : v === 'dorsal' ? 'Top of foot' : v === 'plantar' ? 'Sole' : 'Heel from behind');
 export const W = 120;
-export const detailH = (d: Detail, v: DView) => (d === 'hand' ? 168 : v === 'dorsal' ? 190 : v === 'plantar' ? 184 : 142);
+export const detailH = (d: Detail, v: DView) => (photoOf(d, v) ? photoOf(d, v)!.h : d === 'hand' ? 168 : v === 'dorsal' ? 190 : v === 'plantar' ? 184 : 142);
 
 const rr = (id: string, x: number, y: number, w: number, h: number, r = 4): Shape => ({ id, t: 'r', a: [x, y, w, h, r] });
 const el = (id: string, cx: number, cy: number, rx: number, ry: number): Shape => ({ id, t: 'e', a: [cx, cy, rx, ry] });
@@ -80,6 +81,8 @@ function footBase(view: 'dorsal' | 'plantar' | 'back'): Shape[] {
 
 /** side "R"/"L" of the patient; medial (big-toe / thumb) side is mirrored accordingly */
 export function detailShapes(d: Detail, view: DView, side: 'R' | 'L'): Shape[] {
+  const ph = photoOf(d, view);
+  if (ph) { const m = ph.side !== side; return ph.shapes().map((s) => { const f = m ? flip(s) : s; return { ...f, id: f.id + '-' + side }; }); }
   const base = d === 'hand' ? handBase(view === 'dorsal' ? 'dorsal' : 'palmar') : footBase(view === 'plantar' ? 'plantar' : view === 'back' ? 'back' : 'dorsal');
   const mirror = d === 'hand' ? (view === 'palmar') !== (side === 'R') : (view === 'plantar') !== (side === 'L');
   return base.map((s) => { const f = mirror ? flip(s) : s; return { ...f, id: f.id + '-' + side }; });
