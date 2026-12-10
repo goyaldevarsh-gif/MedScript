@@ -13,3 +13,13 @@ export default function AgeInput({ age, unit, onChange, compact }: { age: string
   );
   return <div className="flex gap-1.5" title={raw ? 'Unreadable age: ' + raw : 'Years · months · days'}>{cell('y', 'Years', 'yr')}{cell('m', 'Months', 'mo')}{cell('d', 'Days', 'day')}</div>;
 }
+
+/** optional date of birth under the age boxes: once it is set, the age updates by itself at every later visit */
+export function DobInput({ dob, onChange }: { dob?: string; onChange: (dob: string | undefined) => void }) {
+  return (
+    <label className="mt-1.5 flex items-center gap-2 text-[11px] font-bold text-slate-500">Date of birth (optional)
+      <input type="date" className="rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-xs font-semibold text-slate-700" max={new Date().toISOString().slice(0, 10)} value={dob || ''} onChange={(e) => onChange(e.target.value || undefined)} aria-label="Date of birth" />
+      {dob && <button type="button" className="text-slate-400 hover:text-slate-700" aria-label="Clear date of birth" onClick={() => onChange(undefined)}>✕</button>}
+    </label>
+  );
+}

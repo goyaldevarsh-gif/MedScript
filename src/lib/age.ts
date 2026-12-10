@@ -33,3 +33,18 @@ export function ovAge(age: string | undefined, unit?: string): { age: string; ag
   const a = parseAge(age, unit); if (!a) return { age: String(age ?? ''), ageUnit: unit === 'M' ? 'M' : 'Y' };
   return a.y >= 1 ? { age: String(a.y), ageUnit: 'Y' } : { age: String(a.m), ageUnit: 'M' };
 }
+
+/** age worked out from a date of birth on a given day: 12 y, 3 y 4 m, 7 m 2 d. Null when the date is empty, unreadable or in the future. */
+export function ageOnDate(dob: string | undefined, on: Date = new Date()): { age: string; ageUnit: 'Y' | 'M' } | null {
+  const mt = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dob || ''); if (!mt) return null;
+  const by = +mt[1], bm = +mt[2] - 1, bd = +mt[3]; const b = new Date(by, bm, bd);
+  if (b.getFullYear() !== by || b.getMonth() !== bm || b.getDate() !== bd) return null;
+  let y = on.getFullYear() - by, m = on.getMonth() - bm, d = on.getDate() - bd;
+  if (d < 0) { m -= 1; d = Math.max(0, d + new Date(on.getFullYear(), on.getMonth(), 0).getDate()); }
+  if (m < 0) { y -= 1; m += 12; }
+  if (y < 0) return null;
+  // adults: years only; small children keep months (and under a year, days) because that is what dosing and growth need
+  return composeAge(y >= 5 ? { y } : y >= 1 ? { y, m } : { m, d });
+}
+/** a patient's age today: from the date of birth when there is one, otherwise what was typed */
+export const ageNow = (p: { age: string; ageUnit: string; dob?: string }, on?: Date): { age: string; ageUnit: string } => ageOnDate(p.dob, on) ?? { age: p.age, ageUnit: p.ageUnit };

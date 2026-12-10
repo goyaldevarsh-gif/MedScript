@@ -1,4 +1,5 @@
-import AgeInput from '../components/AgeInput';
+import AgeInput, { DobInput } from '../components/AgeInput';
+import { ageOnDate } from '../lib/age';
 import { ageYears } from '../lib/age';
 import { ADVICE_CHIPS, shortAdvice } from '../data/advice';
 import { eduUrl } from '../data/eduMap';
@@ -165,6 +166,12 @@ function Builder() {
     r.followUpDays = t.followUpDays;
     if (t.items.length) r.items = [...r.items, ...t.items.map((i) => ({ ...i, id: uid() }))];
   }
+  // a patient with a date of birth: the age follows the visit date by itself (new visit, new age)
+  useEffect(() => {
+    if (!rx || rx.status === 'final') return;
+    const a = ageOnDate(rx.patient.dob, rx.visitDate ? new Date(rx.visitDate + 'T12:00:00') : new Date());
+    if (a && (a.age !== rx.patient.age || a.ageUnit !== rx.patient.ageUnit)) update((r) => ({ ...r, patient: { ...r.patient, ...a } }));
+  }, [rx?.patient.dob, rx?.visitDate, rx?.status, rx?.id]); // eslint-disable-line
   const setPatient = (p: Partial<Patient>) => update((r) => ({ ...r, patient: { ...r.patient, ...p } }));
   const setClin = (c: Partial<Clinical>) => update((r) => ({ ...r, clinical: { ...r.clinical, ...c } }));
   /** follow-up: bring over the chosen medicines (and, for 'full', the diagnosis, site, wound site and advice) from the last visit */
@@ -476,7 +483,7 @@ function PatientCard({ onTemplates, p, nextPid, readOnly, setPatient, onPick, on
         )}
         <Field label="Patient name *"><input className="field" value={p.name} onChange={(e) => setPatient({ name: e.target.value })} placeholder="Full name" autoComplete="off" /></Field>
         <div className="grid grid-cols-5 gap-2">
-          <Field label="Age" className="col-span-5"><AgeInput age={p.age} unit={p.ageUnit} onChange={(v) => setPatient(v)} compact /></Field>
+          <Field label="Age" className="col-span-5"><AgeInput age={p.age} unit={p.ageUnit} onChange={(v) => setPatient({ ...v, dob: undefined })} compact /><DobInput dob={p.dob} onChange={(dob) => setPatient({ dob, ...(ageOnDate(dob) ?? {}) })} /></Field>
           <div className="col-span-5"><span className="lbl">Sex</span><div className="flex gap-1.5">{(['Male', 'Female', 'Other'] as const).map((s) => <Chip key={s} className="flex-1 !px-2" active={p.sex === s} onClick={() => setPatient({ sex: s })}>{s}</Chip>)}</div></div>
         </div>
         <div className="grid grid-cols-2 gap-2">

@@ -1,4 +1,5 @@
-import AgeInput from './AgeInput';
+import AgeInput, { DobInput } from './AgeInput';
+import { ageOnDate } from '../lib/age';
 import { useState } from 'react';
 import type { Patient } from '../lib/types';
 import { Btn, Chip, Field, Modal } from './ui';
@@ -29,7 +30,7 @@ export default function PatientForm({ initial, onClose, onSaved }: { initial?: P
       <div className="space-y-3">
         <Field label="Patient name *"><input autoFocus className="field" value={p.name} onChange={(e) => set({ name: e.target.value })} /><E k="name" /></Field>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Age" className="col-span-2"><AgeInput age={p.age} unit={p.ageUnit} onChange={(v) => set(v)} /><E k="age" /></Field>
+          <Field label="Age" className="col-span-2"><AgeInput age={p.age} unit={p.ageUnit} onChange={(v) => set({ ...v, dob: undefined })} /><DobInput dob={p.dob} onChange={(dob) => set({ dob, ...(ageOnDate(dob) ?? {}) })} /><E k="age" /></Field>
           <div className="col-span-2"><span className="lbl">Sex</span><div className="flex gap-1.5">{(['Male', 'Female', 'Other'] as const).map((s) => <Chip key={s} className="flex-1 !px-2" active={p.sex === s} onClick={() => set({ sex: s })}>{s}</Chip>)}</div></div>
         </div>
         <div className="grid grid-cols-2 gap-3">
