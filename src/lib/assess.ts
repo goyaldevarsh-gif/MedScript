@@ -15,6 +15,31 @@ export function cycle(cur: string | undefined, list: string[]): string {
   return i < 0 || i === list.length - 1 ? '' : list[i + 1];
 }
 export const sidesFor = (s: Side | undefined): ('R' | 'L')[] => (s === 'Right' ? ['R'] : s === 'Left' ? ['L'] : ['R', 'L']);
+/** Which body region the diagnosis is about, so the assessment card shows only what that region needs. */
+export type Region = 'hand' | 'shoulder' | 'elbow' | 'hip' | 'knee' | 'foot' | 'spine' | 'other';
+export type Sec = 'motor' | 'sens' | 'twopd' | 'score' | 'surgery';
+export interface Preset { label: string; limb: 'upper' | 'lower'; rows?: string[]; sec: Sec[]; score?: string }
+export const PRESETS: Record<Region, Preset> = {
+  hand: { label: 'Hand / wrist', limb: 'upper', rows: ['C6', 'C7', 'C8', 'T1'], sec: ['twopd'], score: 'QuickDASH' },
+  shoulder: { label: 'Shoulder', limb: 'upper', rows: ['C5', 'C6', 'C7'], sec: ['motor'], score: 'Constant-Murley' },
+  elbow: { label: 'Elbow / arm', limb: 'upper', rows: ['C5', 'C6', 'C7', 'C8'], sec: ['motor'], score: 'DASH' },
+  hip: { label: 'Hip / pelvis', limb: 'lower', rows: ['L2', 'L3', 'L4'], sec: ['motor'], score: 'Harris Hip' },
+  knee: { label: 'Knee', limb: 'lower', rows: ['L2', 'L3', 'L4'], sec: ['motor'], score: 'Oxford Knee' },
+  foot: { label: 'Leg / ankle / foot', limb: 'lower', rows: ['L4', 'L5', 'S1'], sec: ['motor'], score: 'AOFAS' },
+  spine: { label: 'Spine', limb: 'lower', sec: ['motor', 'sens'], score: 'Oswestry (ODI)' },
+  other: { label: 'General', limb: 'lower', sec: [] },
+};
+export function regionOf(txt: string): Region {
+  const t = txt.toLowerCase();
+  if (/spine|cervical|lumbar|disc|vertebr|sciatica|radiculo|myelopath|spondyl/.test(t)) return 'spine';
+  if (/shoulder|clavic|rotator|acromio|glenoh|proximal humer|ac joint/.test(t)) return 'shoulder';
+  if (/hand|finger|thumb|metacarp|phalan|wrist|scaph|carpal|colles|distal radius|trigger|dupuytren|mallet|de quervain/.test(t)) return 'hand';
+  if (/elbow|forearm|humer|radius|ulna|olecranon|supracondylar|brachial/.test(t)) return 'elbow';
+  if (/hip|femoral neck|intertroch|acetab|pelvi|femur|trochant|thr\b/.test(t)) return 'hip';
+  if (/knee|patell|plateau|acl|pcl|menisc|condyl|tkr|tka|quadricep/.test(t)) return 'knee';
+  if (/ankle|foot|calcan|talus|talar|toe|metatars|achilles|malleol|pilon|tibia|fibula|leg|plantar/.test(t)) return 'foot';
+  return 'other';
+}
 export const guessLimb = (txt: string): 'upper' | 'lower' => (/shoulder|clavic|humer|elbow|forearm|radius|ulna|wrist|scaph|carpal|hand|finger|thumb|metacarp|phalan|cervical|brachial|colles|rotator|supracondylar/i.test(txt) ? 'upper' : 'lower');
 
 const ymd = (d: string) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d); return m ? new Date(+m[1], +m[2] - 1, +m[3]).getTime() : NaN; };
