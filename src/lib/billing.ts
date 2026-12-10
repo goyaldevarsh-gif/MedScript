@@ -32,13 +32,17 @@ export function nextInvNo(existing: string[], date: string): string {
   const max = existing.filter((n) => n.startsWith(pre)).reduce((m, n) => Math.max(m, parseInt(n.slice(pre.length), 10) || 0), 0);
   return pre + String(max + 1).padStart(4, '0');
 }
-const key = (cat: string, name: string) => `${cat}:${name.trim().toLowerCase()}`;
+export const priceKey = (cat: string, name: string) => `${cat}:${name.trim().toLowerCase()}`;
 /** rates the doctor typed earlier, remembered by name so the next bill needs no typing */
 export type Prices = Record<string, number>;
 export const learnPrices = (prices: Prices, lines: InvLine[]): Prices => {
-  const out = { ...prices }; for (const l of lines) if (l.name.trim() && l.rate > 0) out[key(l.cat, l.name)] = l.rate; return out;
+  const out = { ...prices }; for (const l of lines) if (l.name.trim() && l.rate > 0) out[priceKey(l.cat, l.name)] = l.rate; return out;
 };
-export const rateFor = (prices: Prices, cat: string, name: string) => prices[key(cat, name)] || 0;
+/** the name as the doctor typed it, kept next to the rate so the Masters list shows it nicely */
+export const learnNames = (names: Record<string, string>, lines: InvLine[]): Record<string, string> => {
+  const out = { ...names }; for (const l of lines) if (l.name.trim() && l.rate > 0) out[priceKey(l.cat, l.name)] = l.name.trim(); return out;
+};
+export const rateFor = (prices: Prices, cat: string, name: string) => prices[priceKey(cat, name)] || 0;
 
 /** first draft of a bill: OPD fee (new or follow-up) + whatever was done at that visit (plaster, injection, dressing...) */
 export function linesFromRx(rx: Prescription | undefined, followUp: boolean, prices: Prices): InvLine[] {
@@ -71,3 +75,19 @@ export const stockUse = (inv?: Pick<Invoice, 'lines' | 'cancelled'>): Record<str
   const m: Record<string, number> = {}; if (!inv || inv.cancelled) return m;
   for (const l of inv.lines) if (l.stockId) m[l.stockId] = (m[l.stockId] || 0) + (Number(l.qty) || 0); return m;
 };
+
+/** numbers for a date range (inclusive, YYYY-MM-DD): billed by bill date, collected by payment date */
+export function rangeReport(invs: Invoice[], from: string, to: string, refOf: (patientId: string) => string = () => '') {
+  const byCat: Partial<Record<InvCat, number>> = {}; const byMode: Record<string, number> = {}; const byRef: Record<string, number> = {};
+  let billed = 0, collected = 0, due = 0, count = 0;
+  for (const inv of invs) {
+    if (inv.cancelled) continue;
+    for (const p of inv.payments) if (p.date >= from && p.date <= to) { byMode[p.mode] = (byMode[p.mode] || 0) + p.amount; collected += p.amount; }
+    if (inv.date < from || inv.date > to) continue;
+    const t = totals(inv); billed += t.total; count++; if (t.due > 0) due += t.due;
+    const f = t.sub ? t.total / t.sub : 1;
+    for (const l of inv.lines) byCat[l.cat] = (byCat[l.cat] || 0) + lineTotal(l) * f;
+    const r = refOf(inv.patientId).trim() || 'Not noted'; byRef[r] = (byRef[r] || 0) + t.total;
+  }
+  return { billed, collected, due, count, byCat, byMode, byRef };
+}

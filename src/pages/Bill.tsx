@@ -4,7 +4,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, Ban, FileDown, Plus, Trash2 } from 'lucide-react';
 import { db, useSettings } from '../lib/db';
 import { Badge, Btn, Card, useToast } from '../components/ui';
-import { CATS, MODES, catLabel, inr, learnPrices, linesFromRx, lineTotal, nextInvNo, rateFor, statusOf, stockUse, todayISO, totals, type Prices } from '../lib/billing';
+import { CATS, MODES, catLabel, inr, learnNames, learnPrices, linesFromRx, lineTotal, nextInvNo, rateFor, statusOf, stockUse, todayISO, totals, type Prices } from '../lib/billing';
 import { buildBillPdf } from '../lib/billPdf';
 import { visitTs } from '../lib/followup';
 import { download, toISODate, uid } from '../lib/util';
@@ -65,6 +65,7 @@ export default function Bill() {
       if (ids.size) await db.settings.put({ key: 'stock', value: st.map((x) => (ids.has(x.id) ? { ...x, qty: Math.max(0, x.qty - ((after[x.id] || 0) - (before[x.id] || 0))) } : x)) });
       const pr = ((await db.settings.get('prices'))?.value || {}) as Prices;
       await db.settings.put({ key: 'prices', value: learnPrices(pr, final.lines) });
+      await db.settings.put({ key: 'pricenames', value: learnNames(((await db.settings.get('pricenames'))?.value || {}) as Record<string, string>, final.lines) });
       await db.invoices.put(final); return final;
     });
     setInv(out); setSaved(true); toast(`Saved ${out.invNo}`); return out;
@@ -95,6 +96,7 @@ export default function Bill() {
               <input className="field" placeholder={`${catLabel(l.cat)} name`} value={l.name} onChange={(e) => { const name = e.target.value; const r = rateFor(prices, l.cat, name); setLine(l.id, { name, ...(l.rate === 0 && r ? { rate: r } : {}) }); }} />
               <button aria-label="Remove line" className="p-2 text-slate-400" onClick={() => upd({ lines: inv.lines.filter((x) => x.id !== l.id) })}><Trash2 size={16} /></button>
             </div>
+            {l.cat === 'opd' && <div className="flex gap-1.5">{[['OPD consultation (new)', 'New consult'], ['OPD follow-up', 'Follow-up']].map(([nm, lb]) => <button key={nm} type="button" onClick={() => setLine(l.id, { name: nm, rate: rateFor(prices, 'opd', nm) })} className={`rounded-full border px-3 py-1 text-xs font-bold ${l.name === nm ? 'border-brand bg-brand text-white' : 'border-slate-200 bg-white text-slate-600'}`}>{lb}</button>)}</div>}
             <div className="flex items-center gap-2 text-sm">
               <input type="number" min={0} aria-label="Quantity" className="field !w-16 text-center" value={l.qty} onChange={(e) => setLine(l.id, { qty: Math.max(0, +e.target.value) })} /> ×
               <input type="number" min={0} inputMode="decimal" aria-label="Rate" className="field !w-28" placeholder="₹ rate" value={l.rate || ''} onChange={(e) => setLine(l.id, { rate: Math.max(0, +e.target.value) })} />

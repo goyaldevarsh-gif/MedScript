@@ -129,7 +129,10 @@ export const ADVICE_HI: Record<string, string> = {
   "Check blood sugar regularly if diabetic": "मधुमेह हो तो ब्लड शुगर नियमित जाँचें",
 };
 export const ADVICE_CHIPS = ['Rest', 'Physiotherapy as advised', 'Hot fomentation', 'Ice application', 'Take medicines regularly', 'Avoid cold exposure', 'Avoid sitting on the floor', 'Sleep on a firm bed', 'Use a western commode', 'Do not take painkillers on an empty stomach', 'Take bath with lukewarm water', 'Bring all old reports on next visit', 'Contact the clinic if pain or swelling increases'];
-export const adviceHi = (en: string) => ADVICE_HI[en.trim()] || '';
+/** the doctor's own advice lines with their Hindi (set from Masters); the built-in list stays as it was */
+let customHi: Record<string, string> = {};
+export const setCustomHi = (m: Record<string, string>) => { customHi = m; };
+export const adviceHi = (en: string) => ADVICE_HI[en.trim()] || customHi[en.trim()] || '';
 /** Keep advice short: up to 2 normal points plus the "come back if..." warning line (max 3). */
 export function shortAdvice(list: string[]): string[] {
   const warn = list.find((a) => /^come back/i.test(a));

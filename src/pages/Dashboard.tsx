@@ -67,8 +67,10 @@ export default function Dashboard() {
         </Collapse>
       )}
       {today.length > 0 && (
-        <Collapse id="today" icon={<Clock size={16} />} title="Today's prescriptions" count={today.length} preview={today.slice(0, 3).map((r) => (r.patient.name || 'Unnamed').split(' ')[0]).join(', ')}>
-          {today.slice(0, 8).map((r) => <RxRow key={r.id} rx={r} />)}
+        <Collapse id="today" icon={<Clock size={16} />} title="Today's prescriptions" count={today.length} preview={`${today.filter((r) => !invs.some((i) => i.rxId === r.id && !i.cancelled)).length} not billed`}>
+          {today.slice(0, 8).map((r) => { const iv = invs.find((i) => i.rxId === r.id && !i.cancelled); const st = iv ? statusOf(iv) : null; return (
+            <div key={r.id} className="flex items-center gap-1"><div className="min-w-0 flex-1"><RxRow rx={r} /></div>
+              <button type="button" onClick={() => nav(iv ? `/bill/${iv.id}` : `/bill/new?patient=${r.patientId}&rx=${r.id}`)} className={`shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-extrabold ${st === 'paid' ? 'bg-emerald-100 text-emerald-800' : st ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-700'}`}>{st === 'paid' ? 'Paid' : st ? 'Due' : 'Bill'}</button></div>); })}
         </Collapse>
       )}
       <button type="button" onClick={() => setMore(!more)} className="w-full rounded-xl border border-dashed border-slate-300 py-2.5 text-sm font-bold text-slate-500">{more ? 'Show less' : 'More: recent patients, medicines, templates, history'}</button>

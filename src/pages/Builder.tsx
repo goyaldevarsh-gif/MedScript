@@ -12,6 +12,7 @@ import { decodeDesk, decodeOvIn, ovSaveUrl, ovSex, ovSide } from '../lib/orthova
 import BodyPicker from '../components/BodyPicker';
 import WoundCard from '../components/WoundCard';
 import DeleteRx from '../components/DeleteRx';
+import { addTests, useCustomAdvice, usePackages } from '../lib/masters';
 import AssessCard from '../components/AssessCard';
 import FollowUpCard from '../components/FollowUpCard';
 import { medKey, shortDate, visitTs } from '../lib/followup';
@@ -52,6 +53,7 @@ function Builder() {
   const { id } = useParams();
   const [sp] = useSearchParams();
   const nav = useNavigate();
+  const pkgs = usePackages(); const myAdvice = useCustomAdvice();
   const [askDelRx, setAskDelRx] = useState(false);
   const toast = useToast();
   const settings = useSettings();
@@ -368,6 +370,7 @@ function Builder() {
               {!readOnly && isOrtho(settings) && <ExamPicker clin={rx.clinical} value={rx.clinical.examination} onChange={(v) => setClin({ examination: v })} />}
               {!readOnly && isOrtho(settings) && <AssessCard rx={rx} update={update} />}
               <PrintField label="Investigations" value={rx.clinical.investigations} onChange={(v) => setClin({ investigations: v })} on={rx.print.investigations} setOn={(b) => update((r) => ({ ...r, print: { ...r.print, investigations: b } }))} />
+              {!readOnly && pkgs.length > 0 && <div className="flex flex-wrap gap-1.5">{pkgs.map((k) => <Chip key={k.id} onClick={() => setClin({ investigations: addTests(rx.clinical.investigations, k.tests) })}>+ {k.name}</Chip>)}</div>}
               {!readOnly && <TestPicker clin={rx.clinical} value={rx.clinical.investigations} onChange={(v) => setClin({ investigations: v })} usual={usualTests} patient={rx.patient} />}
               <PrintField label="Clinical notes (private by default)" value={rx.clinical.notes} onChange={(v) => setClin({ notes: v })} on={rx.print.notes} setOn={(b) => update((r) => ({ ...r, print: { ...r.print, notes: b } }))} />
               <label className="flex items-center gap-2 text-xs font-semibold text-slate-600"><input type="checkbox" checked={rx.print.complaint} onChange={(e) => update((r) => ({ ...r, print: { ...r.print, complaint: e.target.checked } }))} /> Print chief complaint on prescription</label>
@@ -408,7 +411,7 @@ function Builder() {
             <fieldset disabled={readOnly} className="space-y-3">
               <Field label="Advice (one point per line, 2-3 short points are enough)">
                 <textarea className="field min-h-[110px]" value={rx.clinical.advice.join('\n')} onChange={(e) => setClin({ advice: e.target.value.split('\n') })} placeholder={'Rest\nPhysiotherapy as advised\nHot fomentation'} />
-                {!readOnly && ortho && <div className="mt-2 flex flex-wrap gap-1.5">{topAdvice(settings?.adviceUse, ADVICE_CHIPS).filter((x) => !rx.clinical.advice.includes(x)).map((x) => <Chip key={x} onClick={() => setClin({ advice: [...rx.clinical.advice.filter((l) => l.trim()), x] })}>+ {x}</Chip>)}</div>}
+                {!readOnly && ortho && <div className="mt-2 flex flex-wrap gap-1.5">{topAdvice(settings?.adviceUse, [...myAdvice.map((a) => a.en), ...ADVICE_CHIPS]).filter((x) => !rx.clinical.advice.includes(x)).map((x) => <Chip key={x} onClick={() => setClin({ advice: [...rx.clinical.advice.filter((l) => l.trim()), x] })}>+ {x}</Chip>)}</div>}
               </Field>
               <Field label="Tests to bring on next visit (optional)"><input className="field" value={rx.clinical.nextTests || ''} onChange={(e) => setClin({ nextTests: e.target.value })} placeholder="e.g. CBC, ESR" /></Field>
               <div>

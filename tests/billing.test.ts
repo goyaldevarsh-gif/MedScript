@@ -26,3 +26,11 @@ describe('billing', () => {
   it('stock use ignores cancelled', () => { expect(stockUse(inv())).toEqual({ s1: 2 }); expect(stockUse(inv({ cancelled: true }))).toEqual({}); });
   it('prices are learnt by name', () => { const p = learnPrices({}, inv().lines); expect(rateFor(p, 'brace', 'knee brace')).toBe(400); expect(linesFromRx(undefined, true, { 'opd:opd follow-up': 300 })[0].rate).toBe(300); });
 });
+import { rangeReport } from '../src/lib/billing';
+describe('range report', () => {
+  it('sums a period, collected by payment date, referral by patient', () => {
+    const a = inv({ payments: [{ id: 'x', date: '2026-12-12', amount: 500, mode: 'Cash' }] });
+    const r = rangeReport([a, inv({ id: 'b', date: '2026-11-01' })], '2026-12-01', '2026-12-31', () => 'Dr. Sharma');
+    expect(r.count).toBe(1); expect(r.billed).toBe(1200); expect(r.collected).toBe(500); expect(r.due).toBe(700); expect(r.byRef['Dr. Sharma']).toBe(1200);
+  });
+});

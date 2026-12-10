@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, FilePlus2, Users, Layers, Settings as Cog, Plus, WifiOff, ChevronLeft, Menu, X, Receipt, Boxes } from 'lucide-react';
+import { LayoutDashboard, FilePlus2, Users, Layers, Settings as Cog, Plus, WifiOff, ChevronLeft, Menu, X, Receipt, Boxes, BarChart3, SlidersHorizontal } from 'lucide-react';
 import { Logo, Mark } from './Logo';
 import { cx } from '../lib/util';
 import { useOnline, useUpdate } from '../lib/pwa';
@@ -8,6 +8,8 @@ import DeskSync from './DeskSync';
 import SpecialtyPrompt from './SpecialtyPicker';
 import SetupWizard, { useWizardGate } from './SetupWizard';
 import { useEffect, useState } from 'react';
+import { useCustomAdvice } from '../lib/masters';
+import { setCustomHi } from '../data/advice';
 import { flushOv } from '../lib/ovsync';
 import { startSync, stopSync } from '../lib/sync';
 import { db } from '../lib/db';
@@ -17,6 +19,8 @@ const NAV = [
   { to: '/new', label: 'New Prescription', short: 'New Rx', icon: FilePlus2 },
   { to: '/patients', label: 'Patients', icon: Users },
   { to: '/bills', label: 'Billing', icon: Receipt },
+  { to: '/reports', label: 'Reports', icon: BarChart3 },
+  { to: '/masters', label: 'Masters', icon: SlidersHorizontal },
   { to: '/stock', label: 'Stock', icon: Boxes },
   { to: '/templates', label: 'My Templates', short: 'Templates', icon: Layers },
   { to: '/settings', label: 'Settings', icon: Cog },
@@ -27,6 +31,8 @@ export default function Layout() {
   const nav = useNavigate();
   const { pathname } = useLocation();
   const [menu, setMenu] = useState(false);
+  const customAdvice = useCustomAdvice();
+  useEffect(() => setCustomHi(Object.fromEntries(customAdvice.filter((a) => a.hi).map((a) => [a.en, a.hi]))), [customAdvice]);
   useEffect(() => setMenu(false), [pathname]);
   const inBuilder = pathname === '/new' || pathname.startsWith('/rx/');
   const online = useOnline();

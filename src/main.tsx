@@ -10,6 +10,8 @@ import Patients from './pages/Patients';
 import PatientDetail from './pages/PatientDetail';
 import Templates from './pages/Templates';
 import Stock from './pages/Stock';
+import Masters from './pages/Masters';
+import Reports from './pages/Reports';
 import Bills from './pages/Bills';
 import Bill from './pages/Bill';
 import SettingsPage from './pages/Settings';
@@ -39,6 +41,8 @@ function Boot() {
           <Route path="templates" element={<Templates />} />
           <Route path="bills" element={<Bills />} />
           <Route path="bill/:id" element={<Bill />} />
+          <Route path="masters" element={<Masters />} />
+          <Route path="reports" element={<Reports />} />
           <Route path="stock" element={<Stock />} />
           <Route path="settings" element={<SettingsPage />} />
           <Route path="*" element={<Dashboard />} />
