@@ -6,6 +6,7 @@ import { STARTERS, TOP10 } from '../data/templates';
 import { CATALOGUE } from '../data/catalogue';
 import { sha256, uid } from './util';
 import { itemFromMedicine } from './defaults';
+import { ADVICE_CHIPS } from '../data/advice';
 
 class MedDB extends Dexie {
   patients!: Table<Patient, string>;
@@ -142,6 +143,13 @@ export async function finalizeRx(rx: Prescription, snapshot: DoctorSnapshot, war
     await db.prescriptions.put(out);
     const use = { ...(s.adviceUse || {}) }; for (const a of new Set((rx.clinical.advice || []).map((x) => String(x).trim()).filter(Boolean))) use[a] = (use[a] || 0) + 1;
     await db.settings.put({ key: 'main', value: { ...s, rxCounter: n, adviceUse: use } });
+    // advice typed freely on a finished prescription is remembered as "My advice" so it comes back as a chip
+    try {
+      const mine = ((await db.settings.get('advicex'))?.value as { id: string; en: string; hi: string }[] | undefined) || [];
+      const known = new Set([...mine.map((a) => a.en.trim().toLowerCase()), ...ADVICE_CHIPS.map((a) => a.toLowerCase())]);
+      const fresh = [...new Set((rx.clinical.advice || []).map((x) => String(x).trim()).filter((x) => x && x.length <= 120 && !known.has(x.toLowerCase())))];
+      if (fresh.length) await db.settings.put({ key: 'advicex', value: [...mine, ...fresh.map((en) => ({ id: uid(), en, hi: '' }))] });
+    } catch { /* remembering advice must never block finalizing */ }
     await db.audit.add({ id: uid(), ts: authorizedAt, event: 'FINALIZED', rxId: out.id, rxNo, hash, details: `Authorised by ${snapshot.doctor.fullName} (Reg. ${snapshot.doctor.regNo}). Patient ${patient.name} (${patient.pid}). Signature:${rx.toggles.signature ? 'on' : 'off'} Stamp:${rx.toggles.stamp ? 'on' : 'off'}.${warnings.length ? ' Warnings acknowledged: ' + warnings.length : ''}` });
     await touchMedicines(out.items, true);
     return out;

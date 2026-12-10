@@ -34,7 +34,7 @@ function chain(ids: { base: string; prox: string; j1: string; mid?: string; j2?:
   return out;
 }
 
-const HAND_PALMAR_ONLY = ['thenar', 'hypo', 'palm', 'ctunnel'];
+const HAND_PALMAR_ONLY = ['thenar', 'hypo', 'palm', 'ctunnel', 'pisi'];
 const HAND_DORSAL_ONLY = ['mc1', 'mc2', 'mc3', 'mc4', 'mc5', 'snuff', 'carpus'];
 const FOOT_VIEW: Record<string, DView> = {
   ball: 'plantar', arch: 'plantar', heelp: 'plantar', pfo: 'plantar', achilles: 'back', heelb: 'back',
@@ -96,7 +96,7 @@ export const DETAIL_NAMES: Record<string, string> = (() => {
     if (k === 'th') n.h_th_ip = 'thumb - IP joint'; else { n[`h_${k}_dip`] = `${f} - DIP joint`; n[`h_${k}_mid`] = `${f} - middle phalanx`; n[`h_${k}_pip`] = `${f} - PIP joint`; }
   }
   Object.assign(n, {
-    h_thenar: 'thenar (thumb base) palm', h_hypo: 'hypothenar palm', h_palm: 'central palm', h_ctunnel: 'carpal tunnel / wrist crease', h_carpus: 'carpal bones', h_snuff: 'anatomical snuffbox',
+    h_thenar: 'thenar (thumb base) palm', h_hypo: 'hypothenar palm', h_palm: 'central palm', h_ctunnel: 'carpal tunnel / wrist crease', h_carpus: 'carpal bones', h_scaph: 'scaphoid', h_lunate: 'lunate', h_triq: 'triquetrum', h_pisi: 'pisiform', h_trpm: 'trapezium', h_trpd: 'trapezoid', h_capit: 'capitate', h_hamate: 'hamate', h_snuff: 'anatomical snuffbox',
     h_wrist: 'wrist joint', h_radius_d: 'distal radius', h_ulna_d: 'distal ulna',
     h_mc1: '1st metacarpal', h_mc2: '2nd metacarpal', h_mc3: '3rd metacarpal', h_mc4: '4th metacarpal', h_mc5: '5th metacarpal',
     f_hal_dist: 'big toe - distal phalanx', f_hal_ip: 'big toe - IP joint', f_hal_prox: 'big toe - proximal phalanx', f_hal_mtp: 'big toe - MTP joint',
