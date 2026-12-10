@@ -6,6 +6,7 @@ import { ArrowLeft, Pencil, Plus, Trash2, Copy, Send, Check, Receipt } from 'luc
 import { db, duplicateRx, useSettings } from '../lib/db';
 import { markSent, ovMsg, sendRx, wasSent } from '../lib/ovcloud';
 import { ovSendable } from '../lib/orthovault';
+import DeletePatient from '../components/DeletePatient';
 import { Btn, Card, Empty, Modal, useToast } from '../components/ui';
 import { uid } from '../lib/util';
 import PatientForm from '../components/PatientForm';
@@ -38,14 +39,6 @@ export default function PatientDetail() {
   if (p === undefined) return null;
   if (!p) return <div className="p-8 text-center text-slate-600">Patient not found. <Link to="/patients" className="font-bold text-brand">Back to patients</Link></div>;
   const finals = rxs.filter((r) => r.status === 'final').length;
-  async function remove() {
-    // a patient with finished prescriptions is deleted only after a typed confirmation; a short record of the deletion (no clinical data) stays in the audit log
-    await db.transaction('rw', [db.prescriptions, db.patients, db.audit], async () => {
-      await Promise.all(rxs.map((r) => db.prescriptions.delete(r.id))); await db.patients.delete(p!.id);
-      if (finals > 0) await db.audit.add({ id: uid(), ts: Date.now(), event: 'PATIENT_DELETED', rxId: '', rxNo: '', details: `Patient ${p!.name} (${p!.pid}) deleted with ${rxs.length} prescription${rxs.length === 1 ? '' : 's'} (${finals} finalized).` });
-    });
-    toast('Patient deleted'); nav('/patients');
-  }
   return (
     <div className="mx-auto max-w-4xl space-y-4 p-4 sm:p-6">
       <button onClick={() => nav('/patients')} className="flex items-center gap-1 text-sm font-bold text-slate-600"><ArrowLeft size={16} /> Patients</button>
@@ -74,19 +67,9 @@ export default function PatientDetail() {
           {!rxs.length && <Empty title="No prescriptions yet" text="Create the first prescription for this patient." action={<Btn onClick={() => nav(`/new?patient=${p.id}`)}><Plus size={16} /> New prescription</Btn>} />}
         </div>
       </div>
-      <Btn variant="danger" size="sm" onClick={() => { setTyped(''); if (finals === 0 && rxs.length === 0) remove(); else setAskDel(true); }}><Trash2 size={15} /> Delete patient</Btn>
+      <Btn variant="danger" size="sm" onClick={() => setAskDel(true)}><Trash2 size={15} /> Delete patient</Btn>
       {edit && <PatientForm initial={p} onClose={() => setEdit(false)} onSaved={() => { setEdit(false); toast('Patient updated'); }} />}
-      {askDel && (
-        <Modal title="Delete this patient?" onClose={() => setAskDel(false)} footer={<div className="flex gap-2 [&>button]:flex-1 sm:justify-end sm:[&>button]:flex-none"><Btn variant="secondary" onClick={() => setAskDel(false)}>Keep patient</Btn><Btn variant="danger" disabled={finals > 0 && typed.trim().toLowerCase() !== p.name.trim().toLowerCase()} onClick={remove}><Trash2 size={15} /> Delete for good</Btn></div>}>
-          <div className="space-y-3 text-sm text-slate-700">
-            <p><b>{p.name}</b> and {rxs.length} prescription{rxs.length === 1 ? '' : 's'}{finals > 0 ? <> (<b>{finals} finalized</b>)</> : ' (drafts only)'} will be removed from this device (and from synced devices, if cloud sync is on). This cannot be undone.</p>
-            {finals > 0 && <>
-              <p className="rounded-xl bg-amber-50 px-3 py-2 font-semibold text-amber-900">Finalized prescriptions are medical records. Take a backup first (Settings, Backup) if you may need them. A copy already sent to OrthoVault stays there.</p>
-              <label className="block"><span className="lbl">Type the patient's name to confirm</span><input className="field" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={p.name} /></label>
-            </>}
-          </div>
-        </Modal>
-      )}
+      {askDel && <DeletePatient p={p} onClose={() => setAskDel(false)} onDeleted={() => nav('/patients')} />}
     </div>
   );
 }

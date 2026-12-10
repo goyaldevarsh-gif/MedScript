@@ -241,3 +241,14 @@ export async function importAll(json: any, mode: 'replace' | 'merge') {
 export async function wipeAll() {
   await Promise.all([db.patients.clear(), db.prescriptions.clear(), db.medicines.clear(), db.meta.clear(), db.templates.clear(), db.settings.clear(), db.audit.clear()]);
 }
+
+/** Delete a patient with all their prescriptions. Returns a function that puts everything back (used by the Undo button). */
+export async function deletePatientCascade(p: Patient): Promise<{ finals: number; total: number; restore: () => Promise<void> }> {
+  const rxs = await db.prescriptions.where('patientId').equals(p.id).toArray();
+  const finals = rxs.filter((r) => r.status === 'final').length;
+  await db.transaction('rw', [db.prescriptions, db.patients, db.audit], async () => {
+    await db.prescriptions.bulkDelete(rxs.map((r) => r.id)); await db.patients.delete(p.id);
+    if (finals > 0) await db.audit.add({ id: uid(), ts: Date.now(), event: 'PATIENT_DELETED', rxId: '', rxNo: '', details: `Patient ${p.name} (${p.pid}) deleted with ${rxs.length} prescription${rxs.length === 1 ? '' : 's'} (${finals} finalized).` });
+  });
+  return { finals, total: rxs.length, restore: async () => { await db.transaction('rw', [db.prescriptions, db.patients], async () => { await db.patients.put(p); await db.prescriptions.bulkPut(rxs); }); } };
+}

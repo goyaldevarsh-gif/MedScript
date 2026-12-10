@@ -4,9 +4,9 @@ import Copyright from '../components/Copyright';
 import { ageNow, fmtAge } from '../lib/age';
 import { Link, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Plus, Users, Pill, Layers, Clock, AlertTriangle } from 'lucide-react';
+import { Plus, Users, Pill, Layers, Clock, AlertTriangle, X } from 'lucide-react';
 import { db, useMedicineIndex, useSettings } from '../lib/db';
-import { Card, Chip, Empty } from '../components/ui';
+import { Card, Chip, Empty, useToast } from '../components/ui';
 import RxRow from '../components/RxRow';
 import { isToday } from '../lib/util';
 import { TemplateIcon } from '../components/TemplateIcon';
@@ -19,6 +19,7 @@ import FollowUpDue from '../components/FollowUpDue';
 export default function Dashboard() {
   const nav = useNavigate();
   const [more, setMore] = useState(false);
+  const toast = useToast();
   const s = useSettings();
   const rxs = useLiveQuery(() => db.prescriptions.orderBy('updatedAt').reverse().limit(60).toArray(), []) || [];
   const patients = useLiveQuery(() => db.patients.orderBy('updatedAt').reverse().limit(5).toArray(), []) || [];
@@ -66,8 +67,10 @@ export default function Dashboard() {
         </Card>
       {drafts.length > 0 && (
         <Card className="p-4">
-          <SectionTitle title={`Unfinished (${drafts.length})`} />
-          <div className="grid grid-cols-1 gap-2 md:grid-cols-2">{drafts.slice(0, 4).map((r) => <RxRow key={r.id} rx={r} />)}</div>
+          <div className="mb-2 flex items-center justify-between"><SectionTitle title={`Unfinished (${drafts.length})`} /><button type="button" className="text-xs font-bold text-slate-500 underline" onClick={async () => { const all = await db.prescriptions.where('status').equals('draft').toArray(); if (!all.length || !confirm(`Discard all ${all.length} unfinished draft${all.length === 1 ? '' : 's'}? Finalized prescriptions are not touched.`)) return; await db.prescriptions.bulkDelete(all.map((x) => x.id)); toast(`${all.length} draft${all.length === 1 ? '' : 's'} discarded`, { action: { label: 'Undo', onClick: () => { void db.prescriptions.bulkPut(all); } }, ms: 9000 }); }}>Discard all</button></div>
+          <div className="grid grid-cols-1 gap-2 md:grid-cols-2">{drafts.slice(0, 6).map((r) => (
+            <div key={r.id} className="flex items-center gap-1"><div className="min-w-0 flex-1"><RxRow rx={r} /></div>
+              <button type="button" aria-label="Discard draft" className="p-2 text-slate-400 hover:text-red-600" onClick={async () => { await db.prescriptions.delete(r.id); toast('Draft discarded', { action: { label: 'Undo', onClick: () => { void db.prescriptions.put(r); } } }); }}><X size={18} /></button></div>))}</div>
         </Card>
       )}
       <button type="button" onClick={() => setMore(!more)} className="w-full rounded-xl border border-dashed border-slate-300 py-2.5 text-sm font-bold text-slate-500">{more ? 'Show less' : 'More: recent patients, medicines, templates, history'}</button>

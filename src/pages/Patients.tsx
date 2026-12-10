@@ -3,9 +3,11 @@ import { useState } from 'react';
 import { findPatients } from '../lib/find';
 import { Link, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Plus, Search, Users } from 'lucide-react';
+import { Plus, Search, Trash2, Users } from 'lucide-react';
 import { db } from '../lib/db';
 import { Btn, Empty } from '../components/ui';
+import DeletePatient from '../components/DeletePatient';
+import type { Patient } from '../lib/types';
 import PatientForm from '../components/PatientForm';
 import { fmtDate, norm } from '../lib/util';
 
@@ -15,6 +17,7 @@ export default function Patients() {
   const counts = useLiveQuery(async () => { const m = new Map<string, number>(); (await db.prescriptions.toArray()).forEach((r) => m.set(r.patientId, (m.get(r.patientId) || 0) + 1)); return m; }, []);
   const [q, setQ] = useState('');
   const [add, setAdd] = useState(false);
+  const [del, setDel] = useState<Patient | null>(null);
   const f = q.trim() ? findPatients(list || [], q) : (list || []);
   return (
     <div className="mx-auto max-w-4xl space-y-4 p-4 sm:p-6">
@@ -26,10 +29,12 @@ export default function Patients() {
             <div className="flex h-10 w-10 items-center justify-center rounded-full bg-navy text-sm font-extrabold text-white">{p.name.slice(0, 1).toUpperCase()}</div>
             <div className="min-w-0 flex-1"><div className="truncate text-[15px] font-extrabold">{p.name}</div><div className="truncate text-xs text-slate-500">{p.pid} · {fmtAge(ageNow(p).age, ageNow(p).ageUnit).toUpperCase()} · {p.sex || '—'}{p.phone && ` · ${p.phone}`} · {counts?.get(p.id) || 0} Rx · updated {fmtDate(p.updatedAt)}</div></div>
             <Btn size="sm" variant="secondary" onClick={(e) => { e.preventDefault(); nav(`/new?patient=${p.id}`); }}>New Rx</Btn>
+            <button type="button" aria-label={`Delete ${p.name}`} className="p-2 text-slate-400 hover:text-red-600" onClick={(e) => { e.preventDefault(); setDel(p); }}><Trash2 size={17} /></button>
           </Link>
         ))}
       </div>
       {list && !f.length && <Empty icon={<Users />} title={q ? 'No matching patient' : 'No patients yet'} text={q ? 'Check the spelling or add a new patient.' : 'Add a patient here, or simply create a prescription: the patient is saved automatically.'} action={<Btn onClick={() => setAdd(true)}><Plus size={16} /> Add patient</Btn>} />}
+      {del && <DeletePatient p={del} onClose={() => setDel(null)} />}
       {add && <PatientForm onClose={() => setAdd(false)} onSaved={(p, tid) => { setAdd(false); nav(tid !== undefined ? `/new?patient=${p.id}${tid ? `&template=${tid}` : ''}` : `/patients/${p.id}`); }} />}
     </div>
   );
