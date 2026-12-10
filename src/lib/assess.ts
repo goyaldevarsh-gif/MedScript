@@ -27,7 +27,7 @@ export function surgeryLine(a: Assessment | undefined, at: number): string {
   const s = a?.surgery; if (!s || (!s.what.trim() && !s.date)) return '';
   const n = podOn(s.date, at); const dt = s.date ? new Date(ymd(s.date)).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
   const pod = n === null ? '' : n < 0 ? `${-n} days to surgery` : n === 0 ? 'Day of surgery' : n < 14 ? `POD ${n}` : n < 84 ? `POD ${n} (${Math.floor(n / 7)} wk)` : `POD ${n} (${Math.floor(n / 30.4)} mo)`;
-  return [pod, [s.what.trim(), dt && `on ${dt}`].filter(Boolean).join(' ')].filter(Boolean).join(' · ');
+  return [pod, [s.what.trim(), dt && `on ${dt}`, s.implant?.trim() && `(${s.implant.trim()})`].filter(Boolean).join(' ')].filter(Boolean).join(' · ');
 }
 
 export const hasFindings = (a?: Assessment) => !!a && [a.motor, a.sens, a.twopd].some((m) => m && Object.values(m).some(Boolean)) || (a?.vas != null) || !!a?.score?.value?.trim();

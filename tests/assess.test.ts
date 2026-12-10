@@ -18,3 +18,4 @@ describe('assessment', () => {
   it('empty is empty', () => { expect(assessText({}, at)).toBe(''); expect(hasAssess({})).toBe(false); expect(hasAssess({ vas: 0 })).toBe(true); });
   it('limb guess', () => { expect(guessLimb('Distal radius fracture')).toBe('upper'); expect(guessLimb('ACL tear')).toBe('lower'); });
 });
+describe('implant', () => { it('shows in surgery line', () => { expect(surgeryLine({ surgery: { date: '2026-11-26', what: 'ORIF', implant: '3.5 LCP' } }, at)).toContain('(3.5 LCP)'); }); });

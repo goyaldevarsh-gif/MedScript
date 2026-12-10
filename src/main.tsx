@@ -9,6 +9,7 @@ import Builder from './pages/Builder';
 import Patients from './pages/Patients';
 import PatientDetail from './pages/PatientDetail';
 import Templates from './pages/Templates';
+import Stock from './pages/Stock';
 import SettingsPage from './pages/Settings';
 import Desk from './pages/Desk';
 import { seedIfNeeded } from './lib/db';
@@ -34,6 +35,7 @@ function Boot() {
           <Route path="patients" element={<Patients />} />
           <Route path="patients/:id" element={<PatientDetail />} />
           <Route path="templates" element={<Templates />} />
+          <Route path="stock" element={<Stock />} />
           <Route path="settings" element={<SettingsPage />} />
           <Route path="*" element={<Dashboard />} />
         </Route>

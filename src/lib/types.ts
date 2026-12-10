@@ -76,7 +76,7 @@ export interface DoctorSnapshot {
 /** structured findings kept with the visit (power, sensation, 2PD, scores, surgery date). Stored always, printed only when `print` is on. */
 export interface Assessment {
   limb?: 'upper' | 'lower'; motor?: Record<string, string>; sens?: Record<string, string>; twopd?: Record<string, string>;
-  vas?: number; score?: { name: string; value: string }; surgery?: { date: string; what: string }; print?: boolean;
+  vas?: number; score?: { name: string; value: string }; surgery?: { date: string; what: string; implant?: string }; print?: boolean;
 }
 export interface Wound {
   on: boolean; type?: string; status?: string; site?: string; autoSite?: string; dressing?: string; sutureDays?: number; note?: string; /** size in cm: length, width, depth */ len?: string; wid?: string; dep?: string;

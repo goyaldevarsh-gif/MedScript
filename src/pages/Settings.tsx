@@ -50,7 +50,7 @@ export default function SettingsPage() {
           {tab === 'favs' && <FavCard />}
           {tab === 'safety' && <SafetyRules s={s} />}
           {tab === 'backup' && <BackupCard s={s} />}
-          {tab === 'app' && <><OvLinkCard s={s} /><DeskCard s={s} /><AppCard /></>}
+          {tab === 'app' && <><Link to="/stock" className="mb-3 block rounded-2xl border border-slate-200 bg-white p-4 text-sm font-extrabold">Stock: splints, braces, bandages <span className="font-semibold text-slate-500">(count what you have)</span></Link><OvLinkCard s={s} /><DeskCard s={s} /><AppCard /></>}
         </div>
       </div>
     </div>

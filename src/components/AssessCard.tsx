@@ -79,6 +79,7 @@ export default function AssessCard({ rx, update }: { rx: Prescription; update: (
           <datalist id="score-list">{SCORES.map((s) => <option key={s} value={s} />)}</datalist></div>
         <div><span className="lbl">Surgery done (for POD)</span>
           <div className="flex gap-2"><input type="date" className="field !w-40" value={a.surgery?.date || ''} onChange={(e) => set({ surgery: { what: a.surgery?.what || '', date: e.target.value } })} /><input className="field" placeholder="e.g. ORIF DR plate" value={a.surgery?.what || ''} onChange={(e) => set({ surgery: { date: a.surgery?.date || '', what: e.target.value } })} /></div>
+          <input className="field mt-2" placeholder="Implant (optional) e.g. 3.5 mm LCP, 6 holes" value={a.surgery?.implant || ''} onChange={(e) => set({ surgery: { date: a.surgery?.date || '', what: a.surgery?.what || '', implant: e.target.value } })} />
           {prevSurg && <button type="button" className="mt-1 text-xs font-bold text-teal-700" onClick={() => set({ surgery: prevSurg })}>Same as before: {prevSurg.what || 'surgery'} {prevSurg.date ? `(${prevSurg.date})` : ''} · tap to use</button>}
           {a.surgery && (a.surgery.what || a.surgery.date) && <div className="mt-1 text-xs font-bold text-slate-600">{surgeryLine(a, at)}</div>}
         </div>
