@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { ClipboardList, ChevronDown, ChevronUp } from 'lucide-react';
 import { db } from '../lib/db';
 import type { Assessment, Prescription } from '../lib/types';
-import { DIGITS, GRADES, LL, SCORES, SENS, SENS_WORD, UL, cycle, guessLimb, hasAssess, PRESETS, regionOf, type Sec, rxAssessText, sidesFor, surgeryLine } from '../lib/assess';
+import { DIGITS, GRADES, MUSCLES, LL, SCORES, SENS, SENS_WORD, UL, cycle, guessLimb, hasAssess, PRESETS, regionOf, type Sec, rxAssessText, sidesFor, surgeryLine } from '../lib/assess';
 import { visitTs } from '../lib/followup';
 import { Chip } from './ui';
 import { cx } from '../lib/util';
@@ -19,11 +19,16 @@ export default function AssessCard({ rx, update }: { rx: Prescription; update: (
   const pre = PRESETS[region];
   const [more, setMore] = useState<Sec[]>([]);
   const [allRows, setAllRows] = useState(false);
+  const [nerve, setNerve] = useState('');
   const limb = a.limb || (region === 'other' ? guessLimb(txt) : pre.limb);
   const sides = sidesFor(rx.clinical.side);
   const set = (p: Partial<Assessment>) => update((r) => ({ ...r, assess: { ...(r.assess || {}), ...p } }));
   const base = limb === 'upper' ? UL : LL;
   const rows = allRows || !pre.rows || limb !== pre.limb ? base : base.filter(([c]) => pre.rows!.includes(c));
+  const baseCodes = [...UL, ...LL].map(([c]) => c);
+  const musc = [...new Set(Object.keys(a.motor || {}).map((k) => k.slice(0, -2)).filter((c) => !baseCodes.includes(c)))];
+  const mLabel = (c: string) => Object.values(MUSCLES).flat().find(([n]) => n === c)?.[1] || '';
+  const addMusc = (c: string) => set({ motor: { ...(a.motor || {}), ...Object.fromEntries(sides.map((sd) => [`${c}-${sd}`, a.motor?.[`${c}-${sd}`] || '5'])) } });
   const filled = (m?: Record<string, string>) => !!m && Object.values(m).some(Boolean);
   const prevSurg = useLiveQuery(async () => {
     if (!rx.patientId || a.surgery?.what || a.surgery?.date) return undefined;
@@ -63,6 +68,15 @@ export default function AssessCard({ rx, update }: { rx: Prescription; update: (
         <Grid rows={rows} sides={sides} val={(k) => a.motor?.[k] || ''} show={(v) => (v ? `${v}/5` : '·')} cls={(v) => tone(v, '5')} onTap={(k) => tap('motor', k, GRADES)} />
         {rows.length < base.length && <button type="button" className="mt-1 text-xs font-bold text-brand" onClick={() => setAllRows(true)}>+ other myotomes</button>}
       </div>}
+      {limb === 'upper' && region === 'hand' && (
+        <div>
+          <div className="mb-1 text-xs font-extrabold uppercase tracking-wide text-slate-500">Muscle power (tap only what you tested)</div>
+          <div className="flex flex-wrap gap-1">{Object.keys(MUSCLES).map((n) => <Chip key={n} active={nerve === n} onClick={() => setNerve(nerve === n ? '' : n)}>{n}</Chip>)}</div>
+          {nerve && <div className="mt-1.5 flex flex-wrap gap-1">{MUSCLES[nerve].map(([c, l]) => <button key={c} type="button" title={l} onClick={() => addMusc(c)} className={cx('rounded-full border px-2.5 py-1 text-xs font-bold', musc.includes(c) ? 'border-emerald-300 bg-emerald-50 text-emerald-800' : 'border-slate-300 bg-white text-slate-600')}>{musc.includes(c) ? '✓ ' : '+ '}{c}</button>)}</div>}
+          {musc.length > 0 && <div className="mt-2"><Grid rows={musc.map((c) => [c, mLabel(c)] as [string, string])} sides={sides} val={(k) => a.motor?.[k] || ''} show={(v) => (v ? `${v}/5` : '·')} cls={(v) => tone(v, '5')} onTap={(k) => tap('motor', k, GRADES)} /></div>}
+        </div>
+      )}
+
       {showSec('sens') && <div>
         <div className="mb-1 flex items-center justify-between"><span className="text-xs font-extrabold uppercase tracking-wide text-slate-500">Sensation (N normal · R reduced · A absent)</span><button type="button" className="text-xs font-bold text-brand" onClick={() => fill('sens', 'N')}>All normal</button></div>
         <Grid rows={rows} sides={sides} val={(k) => a.sens?.[k] || ''} show={(v) => (v ? SENS_WORD[v].charAt(0).toUpperCase() : '·')} cls={(v) => tone(v, 'N')} onTap={(k) => tap('sens', k, SENS)} />

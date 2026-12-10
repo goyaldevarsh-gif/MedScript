@@ -2,6 +2,12 @@ import type { Assessment, Prescription, Side } from './types';
 
 export const UL: [string, string][] = [['C5', 'Shoulder abd'], ['C6', 'Elbow flex / wrist ext'], ['C7', 'Elbow ext / wrist flex'], ['C8', 'Finger flex'], ['T1', 'Finger abd']];
 export const LL: [string, string][] = [['L2', 'Hip flex'], ['L3', 'Knee ext'], ['L4', 'Ankle DF'], ['L5', 'EHL'], ['S1', 'Plantar flex']];
+/** Single muscles, grouped by nerve, for the hand: only the ones tapped are added to the card. */
+export const MUSCLES: Record<string, [string, string][]> = {
+  Median: [['FPL', 'Thumb IP flex'], ['FDP II', 'Index DIP flex'], ['FDP III', 'Middle DIP flex'], ['FDS', 'PIP flex'], ['APB', 'Thumb abd'], ['Opponens', 'Thumb opp']],
+  Ulnar: [['FDP IV', 'Ring DIP flex'], ['FDP V', 'Little DIP flex'], ['FDI', 'Index abd'], ['Adductor pollicis', 'Thumb add (Froment)'], ['ADM', 'Little abd'], ['Interossei', 'Finger add/abd']],
+  Radial: [['EPL', 'Thumb ext'], ['EIP', 'Index ext'], ['EDC', 'Finger MCP ext'], ['ECRL/B', 'Wrist ext'], ['APL/EPB', 'Thumb abd/ext'], ['Brachioradialis', 'Elbow flex']],
+};
 export const DIGITS = ['Thumb', 'Index', 'Middle', 'Ring', 'Little'];
 export const GRADES = ['5', '4', '3', '2', '1', '0'];
 export const SENS = ['N', 'R', 'A']; // Normal / Reduced / Absent
