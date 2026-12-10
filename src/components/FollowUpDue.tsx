@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { BellRing, Check, MessageCircle } from 'lucide-react';
 import { db } from '../lib/db';
-import { Card } from './ui';
+import Collapse from './Collapse';
 import { followUpOn, hasWaNumber, openWhatsApp, reminderMessage } from '../lib/share';
 import { visitTs } from '../lib/followup';
 import type { Prescription } from '../lib/types';
@@ -28,8 +28,7 @@ export default function FollowUpDue() {
   if (!due.length) return null;
   const when = (d: number) => d === 0 ? 'due today' : d === 1 ? 'due tomorrow' : d > 0 ? `due in ${d} days` : `missed ${-d} day${d < -1 ? 's' : ''} ago`;
   return (
-    <Card className="p-4">
-      <div className="mb-2 flex items-center gap-2 text-sm font-extrabold uppercase tracking-wide text-slate-500"><BellRing size={16} /> Follow-ups to remind ({due.length})</div>
+    <Collapse id="followups" icon={<BellRing size={16} />} title="Follow-ups to remind" count={due.filter((x) => !wasSent(x.r.id)).length || due.length} tone={due.some((x) => x.diff < 0 && !wasSent(x.r.id)) ? 'red' : undefined} preview={due.slice(0, 3).map((x) => x.r.patient.name.split(' ')[0]).join(', ')}>
       <div className="space-y-2">{due.slice(0, 8).map(({ r, diff }) => {
         const sent = wasSent(r.id);
         return (
@@ -42,6 +41,6 @@ export default function FollowUpDue() {
             </button>
           </div>);
       })}</div>
-    </Card>
+    </Collapse>
   );
 }
