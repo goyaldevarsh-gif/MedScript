@@ -136,3 +136,9 @@ export function shortAdvice(list: string[]): string[] {
   const rest = list.filter((a) => a !== warn).slice(0, warn ? 2 : 3);
   return warn ? [...rest, warn] : rest;
 }
+
+/** advice shortcuts: the lines this doctor uses most come first (any line they ever typed and finished with), then the built-in suggestions; never more than `max` */
+export const topAdvice = (use: Record<string, number> | undefined, builtIn: string[], max = 8): string[] => {
+  const mine = Object.entries(use || {}).filter(([k]) => k.length <= 120).sort((a, b) => b[1] - a[1]).map(([k]) => k);
+  return [...new Set([...mine, ...builtIn])].slice(0, max);
+};

@@ -137,7 +137,8 @@ export async function finalizeRx(rx: Prescription, snapshot: DoctorSnapshot, war
     const hash = await sha256(JSON.stringify(body));
     const out: Prescription = { ...body, hash, patientId: patient.id, updatedAt: authorizedAt };
     await db.prescriptions.put(out);
-    await db.settings.put({ key: 'main', value: { ...s, rxCounter: n } });
+    const use = { ...(s.adviceUse || {}) }; for (const a of new Set((rx.clinical.advice || []).map((x) => String(x).trim()).filter(Boolean))) use[a] = (use[a] || 0) + 1;
+    await db.settings.put({ key: 'main', value: { ...s, rxCounter: n, adviceUse: use } });
     await db.audit.add({ id: uid(), ts: authorizedAt, event: 'FINALIZED', rxId: out.id, rxNo, hash, details: `Authorised by ${snapshot.doctor.fullName} (Reg. ${snapshot.doctor.regNo}). Patient ${patient.name} (${patient.pid}). Signature:${rx.toggles.signature ? 'on' : 'off'} Stamp:${rx.toggles.stamp ? 'on' : 'off'}.${warnings.length ? ' Warnings acknowledged: ' + warnings.length : ''}` });
     await touchMedicines(out.items, true);
     return out;

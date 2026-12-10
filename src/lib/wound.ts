@@ -11,6 +11,8 @@ export function woundLine(rx: Pick<Prescription, 'wound' | 'authorizedAt' | 'cre
   const w = rx.wound; if (!w || !w.on) return '';
   const parts: string[] = [];
   parts.push([w.type, 'wound'].filter(Boolean).join(' ') + (w.site ? ', ' + w.site : ''));
+  const dims = [w.len, w.wid, w.dep].map((x) => (x || '').trim());
+  if (dims.some(Boolean)) parts.push('Size: ' + (dims[0] || '-') + ' x ' + (dims[1] || '-') + (dims[2] ? ' x ' + dims[2] : '') + ' cm' + (dims[2] ? ' (L x W x D)' : ' (L x W)'));
   if (w.status) parts.push(w.status);
   if (w.dressing) parts.push('Dressing: ' + w.dressing.toLowerCase());
   if (w.sutureDays) parts.push(`Suture/staple removal: ${fmt((rx.visitAt || rx.authorizedAt || rx.createdAt) + w.sutureDays * 86400000)} (after ${w.sutureDays} days)`);

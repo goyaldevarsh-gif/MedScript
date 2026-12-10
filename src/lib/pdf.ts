@@ -216,12 +216,12 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
   const textW = CW - figW;
   const yClin = y; const pageAtClin = doc.getNumberOfPages();
   const LBL = 26;
-  const row = (label: string, text: string, bold = false) => {
+  const row = (label: string, text: string, bold = false, big = 1) => {
     if (!text.trim()) return;
     const w = textW - LBL;
-    ensure(heightOf(text, w, 9.2 * sc) + 1);
+    ensure(heightOf(text, w, 9.2 * sc * big) + 1);
     font('bold', 7.4 * sc, TEAL); doc.text(label.toUpperCase(), M, y + 3.1);
-    const y0 = y; para(text, M + LBL, w, bold ? 'bold' : 'normal', 9.2 * sc, NAVY, 0.9);
+    const y0 = y; para(text, M + LBL, w, bold ? 'bold' : 'normal', 9.2 * sc * big, NAVY, 0.9);
     if (y < y0 + 4.2) y = y0 + 4.2;
   };
   if (c.injury) {
@@ -236,8 +236,8 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
     y += 5.6;
   }
   if ((c.bodyParts || []).some((id) => detailOf(id))) row('Site', (c.bodyParts || []).map((id) => partLabel(id)).join('; '));
-  if (rx.print.complaint) row('Complaint', c.complaint);
-  if (c.diagnosis.trim()) row('Diagnosis', c.diagnosis + (c.side && c.side !== 'N/A' ? ` (${c.side})` : ''), true);
+  if (rx.print.complaint) row('Complaint', numbered(c.complaint));
+  if (c.diagnosis.trim()) row('Diagnosis', c.diagnosis.trim().toUpperCase() + (c.side && c.side !== 'N/A' ? ` (${c.side.toUpperCase()})` : ''), true, 1.12);
   row('Comorbidities', c.comorbidities || '');
   if (rx.print.examination) { const sh = splitHistory(c.examination); row('History', sh.hist); row('Examination', sh.exam.split(/[;\n]/).map((x) => x.trim()).filter((x) => x && !/:\s*$/.test(x)).join('; ')); }
   if (rx.print.investigations) row('Investigations', printTests(c.investigations));
@@ -327,9 +327,9 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
     ensure(12);
     font('bold', 8 * sc, TEAL); doc.text('ADVICE', M, y + 2.8); doc.setDrawColor(210, 218, 228); doc.setLineWidth(0.25); doc.line(M + 15, y + 2.1, PW - M, y + 2.1); y += 4.6;
     // one language for the whole advice block: Hindi only when every line has a Hindi version, else all lines stay as written
-    const hiAll = lang === 'hi' && advice.every((a) => DEV.test(a) || adviceHi(a));
+    const hiAll = lang === 'hi'; // each line in Hindi when it has a Hindi version, otherwise as written
     advice.forEach((a) => {
-      const text = hiAll && !DEV.test(a) ? adviceHi(a) : a;
+      const text = hiAll && !DEV.test(a) ? adviceHi(a) || a : a;
       // move to the next page first, so a bullet is never left alone at the foot of a page
       ensure(DEV.test(text) ? hiBlock(text, CW - 5, 9 * sc, NAVY, false).h : heightOf(text, CW - 5, 9 * sc, 'normal'));
       doc.setFillColor(...TEAL); doc.circle(M + 1.6, y + 2, 0.55, 'F');
@@ -443,6 +443,8 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
 
 /** Readable first: normal size; if it spills, try a little smaller (never below 0.8, and at most three extra renders: they are slow with Hindi text).
  *  Rather than shrink the print into tiny type, a long prescription is allowed to run onto a second page. */
+/** several complaints, one per line, print as 1. 2. 3.; a single complaint stays as written */
+const numbered = (t: string) => { const L = (t || '').split(/\n+/).map((x) => x.trim()).filter(Boolean); return L.length > 1 ? L.map((x, i) => `${i + 1}. ${x.replace(/^\d+[.)]\s*/, '')}`).join('\n') : (t || ''); };
 export async function buildPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts): Promise<{ blob: Blob; pages: number }> {
   let r = await renderPdf(rx, snap, opts, 1);
   // everything on ONE page matters most: the first render tells how much too long it is, so we scale to fit in one or two more renders

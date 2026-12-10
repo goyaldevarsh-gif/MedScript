@@ -109,6 +109,7 @@ export default function WoundCard({ rx, update, readOnly }: { rx: Prescription; 
             )}
             <div className="mt-1 flex items-center gap-2 text-xs font-semibold text-slate-500">{pins.length} marked{pins.length > 0 && <span className="text-slate-400">· {[...new Set(pins.map(regionOfPin).filter(Boolean))].join(', ')}</span>}{pins.length > 0 && !readOnly && <button className="font-bold text-brand underline" onClick={() => set({ pins: [], autoSite: '', ...(w.site === w.autoSite ? { site: '' } : {}) })}>Clear marks</button>}</div>
           </div>
+          <div><span className="lbl">Size in cm (optional)</span><div className="flex gap-1.5">{([['len', 'Length'], ['wid', 'Width'], ['dep', 'Depth']] as const).map(([k, l]) => <input key={k} type="number" min="0" step="0.1" inputMode="decimal" className="field" value={w[k] || ''} placeholder={l} aria-label={l + ' in cm'} onChange={(e) => set({ [k]: e.target.value })} />)}</div></div>
           <div><span className="lbl">Extra note (optional)</span><input className="field" value={w.note || ''} onChange={(e) => set({ note: e.target.value })} placeholder="e.g. Keep leg elevated" /></div>
           {line && <div className="rounded-xl bg-teal-50 p-3 text-sm font-semibold text-teal-900"><span className="text-xs font-extrabold uppercase tracking-wide text-teal-700">Prints as: </span>{line}</div>}
         </fieldset>

@@ -1,7 +1,7 @@
 import AgeInput, { DobInput } from '../components/AgeInput';
 import { ageOnDate } from '../lib/age';
 import { ageYears } from '../lib/age';
-import { ADVICE_CHIPS, shortAdvice } from '../data/advice';
+import { ADVICE_CHIPS, shortAdvice, topAdvice } from '../data/advice';
 import { eduUrl } from '../data/eduMap';
 import { isOrtho } from '../lib/defaults';
 import { markSent, ovMsg, sendRx } from '../lib/ovcloud';
@@ -350,14 +350,14 @@ function Builder() {
           <Card className="p-4">
             <fieldset disabled={readOnly} className="space-y-3">
               <div className="text-sm font-extrabold uppercase tracking-wide text-slate-500">Clinical details</div>
-              <Field label="Chief complaint"><input className="field" value={rx.clinical.complaint} onChange={(e) => setClin({ complaint: e.target.value })} placeholder="e.g. Pain in right knee for 3 months" /></Field>
+              <Field label="Chief complaint (one per line, printed as 1. 2. 3.)"><textarea className="field min-h-[44px]" rows={2} value={rx.clinical.complaint} onChange={(e) => setClin({ complaint: e.target.value })} placeholder="e.g. Pain in right knee for 3 months" /></Field>
               <Field label="Diagnosis"><input list="dx-list" className="field" value={rx.clinical.diagnosis} onChange={(e) => setClin({ diagnosis: e.target.value })} placeholder="Start typing…" /></Field>
               <Field label="Comorbidities (optional)"><input className="field" value={rx.clinical.comorbidities || ''} onChange={(e) => setClin({ comorbidities: e.target.value })} placeholder="e.g. Diabetes, Hypertension, Anaemia" />
                 <CondChips value={rx.clinical.comorbidities || ''} onChange={(v) => setClin({ comorbidities: v })} patient={rx.patient} /></Field>
               <datalist id="dx-list">{(ortho ? DX_ALL : []).map((d) => <option key={d} value={d} />)}</datalist>
               {ortho && <div>
                 <span className="lbl">Side</span>
-                <div className="flex flex-wrap gap-2">{(['Left', 'Right', 'Bilateral', 'N/A'] as Side[]).map((s) => <Chip key={s} active={rx.clinical.side === s} onClick={() => setClin({ side: s })}>{s}</Chip>)}</div>
+                <div className="flex flex-wrap gap-2">{(['Left', 'Right', 'Bilateral', 'N/A'] as Side[]).map((s) => <Chip key={s} active={rx.clinical.side === s || (rx.clinical.side === 'Bilateral' && (s === 'Left' || s === 'Right'))} onClick={() => setClin({ side: nextSide(rx.clinical.side, s) })}>{s}</Chip>)}</div>
               </div>}
               <PrintField label="Examination findings" value={rx.clinical.examination} onChange={(v) => setClin({ examination: v })} on={rx.print.examination} setOn={(b) => update((r) => ({ ...r, print: { ...r.print, examination: b } }))} />
               {!readOnly && isOrtho(settings) && <ExamPicker clin={rx.clinical} value={rx.clinical.examination} onChange={(v) => setClin({ examination: v })} />}
@@ -402,7 +402,7 @@ function Builder() {
             <fieldset disabled={readOnly} className="space-y-3">
               <Field label="Advice (one point per line, 2-3 short points are enough)">
                 <textarea className="field min-h-[110px]" value={rx.clinical.advice.join('\n')} onChange={(e) => setClin({ advice: e.target.value.split('\n') })} placeholder={'Rest\nPhysiotherapy as advised\nHot fomentation'} />
-                {!readOnly && ortho && <div className="mt-2 flex flex-wrap gap-1.5">{ADVICE_CHIPS.filter((x) => !rx.clinical.advice.includes(x)).map((x) => <Chip key={x} onClick={() => setClin({ advice: [...rx.clinical.advice.filter((l) => l.trim()), x] })}>+ {x}</Chip>)}</div>}
+                {!readOnly && ortho && <div className="mt-2 flex flex-wrap gap-1.5">{topAdvice(settings?.adviceUse, ADVICE_CHIPS).filter((x) => !rx.clinical.advice.includes(x)).map((x) => <Chip key={x} onClick={() => setClin({ advice: [...rx.clinical.advice.filter((l) => l.trim()), x] })}>+ {x}</Chip>)}</div>}
               </Field>
               <Field label="Tests to bring on next visit (optional)"><input className="field" value={rx.clinical.nextTests || ''} onChange={(e) => setClin({ nextTests: e.target.value })} placeholder="e.g. CBC, ESR" /></Field>
               <div>
@@ -446,6 +446,13 @@ function Builder() {
 
 /** a medicine that should run until the next visit: not SOS, not a taper, not set by hand */
 const needsFuDays = (i: RxItem, d: number) => !i.durManual && !i.useTaper && i.freq !== 'SOS' && (i.duration !== d || i.durationUnit !== 'days');
+/** Left and Right can both be switched on: the second one makes it Bilateral; tapping one of the two again takes it off */
+const nextSide = (cur: Side | undefined, tap: Side): Side => {
+  if (tap === 'N/A' || tap === 'Bilateral') return cur === tap ? 'N/A' : tap;
+  if (cur === 'Bilateral') return tap === 'Left' ? 'Right' : 'Left';
+  if ((cur === 'Left' && tap === 'Right') || (cur === 'Right' && tap === 'Left')) return 'Bilateral';
+  return cur === tap ? 'N/A' : tap;
+};
 const blankRxPatient = (): Patient => ({ id: '', pid: '', name: '', age: '', ageUnit: 'Y', sex: '', phone: '', weight: '', allergies: '', createdAt: Date.now(), updatedAt: Date.now() });
 
 function PrintField({ label, value, onChange, on, setOn }: { label: string; value: string; onChange: (v: string) => void; on: boolean; setOn: (b: boolean) => void }) {
