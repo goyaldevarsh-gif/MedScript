@@ -43,34 +43,32 @@ export default function Dashboard() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-4 p-4 sm:p-6">
-      <div>
-        <h1 className="text-2xl font-extrabold sm:text-3xl">{hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening'}{name ? `, ${/^dr/i.test(name) ? name : 'Dr. ' + name.split(' ')[0]}` : ''}</h1>
-        <p className="text-sm font-medium text-slate-600">Ready for the next patient.</p>
-      </div>
-      {incomplete && (
-        <Link to="/settings" className="flex items-center gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-bold text-amber-900">
-          <AlertTriangle size={18} /> Set up your doctor profile (name, qualifications, registration number) to print valid prescriptions. <span className="ml-auto underline">Set up</span>
-        </Link>
-      )}
+      <h1 className="text-xl font-extrabold sm:text-2xl">{hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening'}{name ? `, ${/^dr/i.test(name) ? name : 'Dr. ' + name.split(' ')[0]}` : ''}</h1>
       <button onClick={() => nav('/new', { state: { t: Date.now() } })} className="flex w-full items-center justify-center gap-3 rounded-2xl bg-gradient-to-r from-brand to-brand-600 px-6 py-6 text-xl font-extrabold text-white shadow-lg shadow-brand/25 transition active:scale-[.99] sm:py-7">
         <Plus size={28} /> Create New Prescription
       </button>
       <GettingStarted />
       <DeskQueue />
       <OvInbox />
+      <div className="grid grid-cols-3 gap-2 text-center">
+        <Link to="/patients" className="rounded-2xl border border-slate-200 bg-white p-2.5"><div className="text-xl font-extrabold">{today.length}</div><div className="text-[11px] font-bold uppercase tracking-wide text-slate-500">Seen today</div></Link>
+        <Link to="/bills" className="rounded-2xl border border-slate-200 bg-white p-2.5"><div className="text-xl font-extrabold">{inr(day.collected)}</div><div className="text-[11px] font-bold uppercase tracking-wide text-slate-500">Collected</div></Link>
+        <Link to="/bills" className="rounded-2xl border border-slate-200 bg-white p-2.5"><div className="text-xl font-extrabold text-rose-600">{inr(pendingSum)}</div><div className="text-[11px] font-bold uppercase tracking-wide text-slate-500">Pending</div></Link>
+      </div>
       <FollowUpDue />
 
-      <Card className="p-4">
-          <SectionTitle icon={<Clock size={16} />} title={`Today's prescriptions (${today.length})`} />
-          <div className="space-y-2">{today.slice(0, 5).map((r) => <RxRow key={r.id} rx={r} />)}
-            {!today.length && <Empty title="Nothing yet today" text="Prescriptions you create today will show up here." />}</div>
-        </Card>
       {drafts.length > 0 && (
         <Card className="p-4">
           <div className="mb-2 flex items-center justify-between"><SectionTitle title={`Unfinished (${drafts.length})`} /><button type="button" className="text-xs font-bold text-slate-500 underline" onClick={async () => { const all = await db.prescriptions.where('status').equals('draft').toArray(); if (!all.length || !confirm(`Discard all ${all.length} unfinished draft${all.length === 1 ? '' : 's'}? Finalized prescriptions are not touched.`)) return; await db.prescriptions.bulkDelete(all.map((x) => x.id)); toast(`${all.length} draft${all.length === 1 ? '' : 's'} discarded`, { action: { label: 'Undo', onClick: () => { void db.prescriptions.bulkPut(all); } }, ms: 9000 }); }}>Discard all</button></div>
           <div className="grid grid-cols-1 gap-2 md:grid-cols-2">{drafts.slice(0, 6).map((r) => (
             <div key={r.id} className="flex items-center gap-1"><div className="min-w-0 flex-1"><RxRow rx={r} /></div>
               <button type="button" aria-label="Discard draft" className="p-2 text-slate-400 hover:text-red-600" onClick={async () => { await db.prescriptions.delete(r.id); toast('Draft discarded', { action: { label: 'Undo', onClick: () => { void db.prescriptions.put(r); } } }); }}><X size={18} /></button></div>))}</div>
+        </Card>
+      )}
+      {today.length > 0 && (
+        <Card className="p-4">
+          <SectionTitle icon={<Clock size={16} />} title={`Today's prescriptions (${today.length})`} />
+          <div className="space-y-2">{today.slice(0, 4).map((r) => <RxRow key={r.id} rx={r} />)}</div>
         </Card>
       )}
       <button type="button" onClick={() => setMore(!more)} className="w-full rounded-xl border border-dashed border-slate-300 py-2.5 text-sm font-bold text-slate-500">{more ? 'Show less' : 'More: recent patients, medicines, templates, history'}</button>
