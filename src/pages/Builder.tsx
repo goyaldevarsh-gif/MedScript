@@ -11,6 +11,7 @@ import { findPatients } from '../lib/find';
 import { decodeDesk, decodeOvIn, ovSaveUrl, ovSex, ovSide } from '../lib/orthovault';
 import BodyPicker from '../components/BodyPicker';
 import WoundCard from '../components/WoundCard';
+import AssessCard from '../components/AssessCard';
 import FollowUpCard from '../components/FollowUpCard';
 import { medKey, shortDate, visitTs } from '../lib/followup';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -361,6 +362,7 @@ function Builder() {
               </div>}
               <PrintField label="Examination findings" value={rx.clinical.examination} onChange={(v) => setClin({ examination: v })} on={rx.print.examination} setOn={(b) => update((r) => ({ ...r, print: { ...r.print, examination: b } }))} />
               {!readOnly && isOrtho(settings) && <ExamPicker clin={rx.clinical} value={rx.clinical.examination} onChange={(v) => setClin({ examination: v })} />}
+              {!readOnly && isOrtho(settings) && <AssessCard rx={rx} update={update} />}
               <PrintField label="Investigations" value={rx.clinical.investigations} onChange={(v) => setClin({ investigations: v })} on={rx.print.investigations} setOn={(b) => update((r) => ({ ...r, print: { ...r.print, investigations: b } }))} />
               {!readOnly && <TestPicker clin={rx.clinical} value={rx.clinical.investigations} onChange={(v) => setClin({ investigations: v })} usual={usualTests} patient={rx.patient} />}
               <PrintField label="Clinical notes (private by default)" value={rx.clinical.notes} onChange={(v) => setClin({ notes: v })} on={rx.print.notes} setOn={(b) => update((r) => ({ ...r, print: { ...r.print, notes: b } }))} />

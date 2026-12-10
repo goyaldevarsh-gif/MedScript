@@ -73,13 +73,18 @@ export interface AppSettings {
 export interface DoctorSnapshot {
   doctor: Doctor; clinic: Clinic; signature: SignatureCfg; sealDataUrl: string; seal: SealCfg; layout: LayoutCfg;
 }
+/** structured findings kept with the visit (power, sensation, 2PD, scores, surgery date). Stored always, printed only when `print` is on. */
+export interface Assessment {
+  limb?: 'upper' | 'lower'; motor?: Record<string, string>; sens?: Record<string, string>; twopd?: Record<string, string>;
+  vas?: number; score?: { name: string; value: string }; surgery?: { date: string; what: string }; print?: boolean;
+}
 export interface Wound {
   on: boolean; type?: string; status?: string; site?: string; autoSite?: string; dressing?: string; sutureDays?: number; note?: string; /** size in cm: length, width, depth */ len?: string; wid?: string; dep?: string;
   pins?: { v: string; x: number; y: number; f?: 'hand' | 'foot'; side?: 'R' | 'L' }[];
 }
 export interface ProcNote { id: string; kind: 'plaster' | 'injection' | 'dressing' | 'aspiration' | 'other'; site: string; side: Side; drug: string; dose: string; consent: boolean; note: string; print: boolean; ts: number }
 export interface Prescription {
-  wound?: Wound; /** procedures done at this visit (plaster, injection, dressing, aspiration) */ procedures?: ProcNote[];
+  wound?: Wound; assess?: Assessment; /** procedures done at this visit (plaster, injection, dressing, aspiration) */ procedures?: ProcNote[];
   id: string; rxNo: string; status: 'draft' | 'final'; version: number; parentId?: string;
   /** doctor picked a visit date other than today (YYYY-MM-DD, draft only) */ visitDate?: string; /** the visit date of a finished prescription when it is not the day it was authorised. authorizedAt stays the real moment. */ visitAt?: number;
   patientId: string; patient: Patient; clinicId: string;

@@ -9,6 +9,7 @@ import { doseLabel, durationLabel, freqLabel } from '../lib/dosage';
 import { itemTitle } from '../lib/pdf';
 import { woundLine } from '../lib/wound';
 import { cx } from '../lib/util';
+import { rxAssessText, surgeryLine } from '../lib/assess';
 
 /** Shown for a returning patient: what was done last time, plus one-tap "continue same treatment". */
 export default function FollowUpCard({ patientId, curId, hasItems, clinicName, onApply }: {
@@ -34,6 +35,8 @@ export default function FollowUpCard({ patientId, curId, hasItems, clinicName, o
   const t = visitTs(prev);
   const fu = followUpStatus(prev);
   const wound = woundLine(prev);
+  const asm = rxAssessText(prev, Date.now()); const asNow = surgeryLine(prev.assess, Date.now());
+  const asThen = rxAssessText(prev, t);
   const chosen = prev.items.filter((i) => sel[i.id]);
   const dx = prev.clinical.diagnosis.trim();
   const side = prev.clinical.side && prev.clinical.side !== 'N/A' ? prev.clinical.side : '';
@@ -55,10 +58,12 @@ export default function FollowUpCard({ patientId, curId, hasItems, clinicName, o
 
       {open && (
         <div className="mt-3 space-y-3">
-          {(wound || prev.clinical.complaint.trim()) && (
+          {(wound || asm || prev.clinical.complaint.trim()) && (
             <div className="space-y-1 rounded-xl bg-slate-50 p-2.5 text-[13px] text-slate-700">
               {prev.clinical.complaint.trim() && <div><b className="text-slate-500">Was:</b> {prev.clinical.complaint}</div>}
               {wound && <div><b className="text-slate-500">Wound:</b> {wound}</div>}
+              {asThen && <div><b className="text-slate-500">Assessed then:</b> {asThen}</div>}
+              {asNow && <div><b className="text-slate-500">Now:</b> {asNow.split(' · ')[0]}</div>}
             </div>
           )}
           <div>
