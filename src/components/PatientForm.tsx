@@ -5,6 +5,8 @@ import type { Patient } from '../lib/types';
 import { Btn, Chip, Field, Modal } from './ui';
 import { blankPatient } from '../lib/defaults';
 import { upsertPatient } from '../lib/db';
+import { hasWaNumber, openWhatsApp } from '../lib/share';
+import { welcomeFor } from '../lib/booklink';
 import TemplatePicker from './TemplatePicker';
 import { LayoutTemplate, X } from 'lucide-react';
 
@@ -12,6 +14,7 @@ export default function PatientForm({ initial, onClose, onSaved }: { initial?: P
   const [p, setP] = useState<Patient>(initial || blankPatient());
   const [tpl, setTpl] = useState<{ id: string; name: string } | null>(null);
   const [pick, setPick] = useState(false);
+  const [welcome, setWelcomeOn] = useState(() => { try { return localStorage.getItem('ms-welcome') !== '0'; } catch { return true; } });
   const [err, setErr] = useState<Record<string, string>>({});
   const set = (x: Partial<Patient>) => setP({ ...p, ...x });
   async function save(withRx = false) {
@@ -22,7 +25,9 @@ export default function PatientForm({ initial, onClose, onSaved }: { initial?: P
     if (p.weight && (isNaN(Number(p.weight)) || Number(p.weight) <= 0)) e.weight = 'Enter weight in kg';
     setErr(e);
     if (Object.keys(e).length) return;
-    onSaved(await upsertPatient({ ...p, name: p.name.trim() }), withRx ? tpl?.id || '' : undefined);
+    const saved = await upsertPatient({ ...p, name: p.name.trim() });
+    if (!initial && welcome && hasWaNumber(saved.phone || '')) openWhatsApp(saved.phone || '', await welcomeFor(saved));
+    onSaved(saved, withRx ? tpl?.id || '' : undefined);
   }
   const E = ({ k }: { k: string }) => (err[k] ? <span className="mt-1 block text-xs font-semibold text-danger">{err[k]}</span> : null);
   return (
@@ -42,6 +47,10 @@ export default function PatientForm({ initial, onClose, onSaved }: { initial?: P
           <Field label="Referred by (optional)"><input className="field" value={p.referredBy || ''} onChange={(e) => set({ referredBy: e.target.value })} placeholder="Doctor or source" /></Field>
         </div>
         <Field label="Known allergies"><input className="field" value={p.allergies} onChange={(e) => set({ allergies: e.target.value })} placeholder="e.g. Penicillin" /></Field>
+        {!initial && hasWaNumber(p.phone || '') && (
+          <label className="flex items-start gap-2 text-sm font-semibold text-slate-700"><input type="checkbox" className="mt-1" checked={welcome} onChange={(e) => { setWelcomeOn(e.target.checked); try { localStorage.setItem('ms-welcome', e.target.checked ? '1' : '0'); } catch { /* ignore */ } }} />
+            <span>Open a welcome WhatsApp for this patient after saving<span className="block text-xs font-medium text-slate-500">Message says they are registered, their patient ID and the booking link. You just press send.</span></span></label>
+        )}
         {!initial && (
           <div>
             <span className="lbl">Start prescription with a template (optional)</span>

@@ -45,3 +45,16 @@ describe('range report', () => {
     expect(PRESET_FEES.length).toBeGreaterThan(10);
   });
 });
+import { welcomeMessage } from '../src/lib/share';
+import { bookLink, guessCqId } from '../src/pages/Booking';
+describe('welcome and booking link', () => {
+  it('welcome has registration, id, link, stop line and no medical detail', () => {
+    const m = welcomeMessage('Ravi', 'P-0001', 'Mittal Clinic', 'Dr. Goyal', 'https://x.io/clinic-q/#/c/mittal');
+    expect(m).toContain('registered successfully'); expect(m).toContain('P-0001'); expect(m).toContain('#/c/mittal'); expect(m).toContain('STOP');
+  });
+  it('booking link keeps one slash and the clinic code', () => {
+    expect(bookLink('https://x.io/clinic-q', 'brij')).toBe('https://x.io/clinic-q/#/c/brij');
+    expect(bookLink('https://x.io/clinic-q/#/old', 'mittal')).toBe('https://x.io/clinic-q/#/c/mittal');
+    expect(guessCqId({ id: 'u1', name: 'Shri Brij Fracture Hospital' } as never)).toBe('brij');
+  });
+});

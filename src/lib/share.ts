@@ -53,6 +53,14 @@ export function reminderMessage(rx: Prescription, doctorName: string, now = Date
     : [`Hello ${rx.patient.name},`, fu ? (over ? `A gentle reminder from ${dr}${c.name ? ` (${c.name})` : ''}: your follow-up was due on ${fuLabel(fu, false)}. Please visit when you can.` : `A gentle reminder from ${dr}${c.name ? ` (${c.name})` : ''}: your follow-up is due on ${fuLabel(fu, false)}.`) : '', rx.clinical.nextTests ? `Please bring: ${rx.clinical.nextTests}` : '', c.phone ? `To book or confirm: ${c.phone}` : ''];
   return lines.filter(Boolean).join('\n');
 }
+/** sent once when a patient is registered: no medical detail, how to book the next visit, and a way to say "no messages" */
+export function welcomeMessage(name: string, pid: string, clinicName: string, doctorName: string, bookUrl: string, hi = false): string {
+  const at = clinicName ? ` (${clinicName})` : '';
+  const lines = hi
+    ? [`नमस्ते ${name},`, `आप ${doctorName || 'आपके डॉक्टर'}${at} के यहाँ सफलतापूर्वक पंजीकृत हो गए हैं।`, pid ? `आपकी पेशेंट आईडी: ${pid}` : '', bookUrl ? `अगली अपॉइंटमेंट यहाँ से बुक करें: ${bookUrl}` : '', 'अगर आप ये संदेश नहीं चाहते तो बस "STOP" लिख दें।']
+    : [`Hello ${name},`, `You have been registered successfully with ${doctorName || 'your doctor'}${at}.`, pid ? `Your patient ID: ${pid}` : '', bookUrl ? `Book your next appointment here: ${bookUrl}` : '', 'If you do not want these messages, just reply STOP.'];
+  return lines.filter(Boolean).join('\n');
+}
 export function openWhatsApp(phone: string, text: string) { window.open(`https://wa.me/${waNumber(phone)}?text=${encodeURIComponent(text)}`, '_blank'); }
 
 export async function shareWhatsApp(rx: Prescription, blob: Blob, name: string, doctorName: string): Promise<'shared' | 'downloaded' | 'cancelled'> {

@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, FilePlus2, Users, Layers, Settings as Cog, Plus, WifiOff, ChevronLeft, Menu, X, Receipt, Boxes, BarChart3, SlidersHorizontal } from 'lucide-react';
+import { LayoutDashboard, FilePlus2, Users, Layers, Settings as Cog, Plus, WifiOff, ChevronLeft, Menu, X, Receipt, Boxes, BarChart3, SlidersHorizontal, QrCode } from 'lucide-react';
 import { Logo, Mark } from './Logo';
 import { cx } from '../lib/util';
 import { useOnline, useUpdate } from '../lib/pwa';
@@ -20,6 +20,7 @@ const NAV = [
   { to: '/patients', label: 'Patients', icon: Users },
   { to: '/bills', label: 'Billing', icon: Receipt },
   { to: '/reports', label: 'Reports', icon: BarChart3 },
+  { to: '/booking', label: 'Booking link & QR', icon: QrCode },
   { to: '/masters', label: 'Masters', icon: SlidersHorizontal },
   { to: '/stock', label: 'Stock', icon: Boxes },
   { to: '/templates', label: 'My Templates', short: 'Templates', icon: Layers },

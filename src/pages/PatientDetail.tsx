@@ -3,7 +3,9 @@ import { useState } from 'react';
 import type { Prescription } from '../lib/types';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { ArrowLeft, Pencil, Plus, Trash2, Copy, Send, Check, Receipt } from 'lucide-react';
+import { ArrowLeft, Pencil, Plus, Trash2, Copy, Send, Check, Receipt, MessageCircle } from 'lucide-react';
+import { hasWaNumber, openWhatsApp } from '../lib/share';
+import { welcomeFor } from '../lib/booklink';
 import { db, duplicateRx, useSettings } from '../lib/db';
 import { markSent, ovMsg, sendRx, wasSent } from '../lib/ovcloud';
 import { ovSendable } from '../lib/orthovault';
@@ -52,7 +54,7 @@ export default function PatientDetail() {
             <div className="text-sm font-medium text-slate-600">{p.pid} · {fmtAge(ageNow(p).age, ageNow(p).ageUnit).toUpperCase()} · {p.sex || '—'}{p.phone && ` · ${p.phone}`}{p.weight && ` · ${p.weight} kg`}</div>
             {p.allergies && <div className="mt-1 text-sm font-bold text-danger">Allergies: {p.allergies}</div>}
           </div>
-          <div className="flex w-full flex-wrap gap-2 sm:w-auto">{settings?.ovEmail && rxs.length > 0 && <Btn variant="secondary" size="sm" disabled={sending} onClick={toOv}>{inOv ? <Check size={15} /> : <Send size={15} />} {sending ? 'Sending…' : inOv ? 'In OrthoVault · resend all' : 'To OrthoVault'}</Btn>}<Btn variant="secondary" size="sm" onClick={() => setEdit(true)}><Pencil size={15} /> Edit</Btn><Btn size="sm" onClick={() => nav(`/new?patient=${p.id}`)}><Plus size={15} /> New prescription</Btn></div>
+          <div className="flex w-full flex-wrap gap-2 sm:w-auto">{settings?.ovEmail && rxs.length > 0 && <Btn variant="secondary" size="sm" disabled={sending} onClick={toOv}>{inOv ? <Check size={15} /> : <Send size={15} />} {sending ? 'Sending…' : inOv ? 'In OrthoVault · resend all' : 'To OrthoVault'}</Btn>}{hasWaNumber(p.phone || '') && <Btn variant="secondary" size="sm" onClick={async () => openWhatsApp(p.phone || '', await welcomeFor(p))}><MessageCircle size={15} /> Welcome</Btn>}<Btn variant="secondary" size="sm" onClick={() => setEdit(true)}><Pencil size={15} /> Edit</Btn><Btn size="sm" onClick={() => nav(`/new?patient=${p.id}`)}><Plus size={15} /> New prescription</Btn></div>
         </div>
       </Card>
       <div>
