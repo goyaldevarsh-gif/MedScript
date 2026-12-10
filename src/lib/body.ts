@@ -43,14 +43,14 @@ export function shapes(view: 'front' | 'back'): Shape[] {
   }
   return out;
 }
-const sty = (on: boolean) => (on ? 'fill="#e11d48" fill-opacity="0.88" stroke="#9f1239" stroke-width="1.2"' : 'fill="#eef2f7" stroke="#8a97a8" stroke-width="0.9"');
+const sty = (on: boolean, soft = false) => (on && soft ? 'fill="#e11d48" fill-opacity="0.8" stroke="#9f1239" stroke-width="1.1"' : soft ? 'fill="#fff" fill-opacity="0.28" stroke="#b08a6e" stroke-opacity="0.55" stroke-width="0.6"' : on ? 'fill="#e11d48" fill-opacity="0.88" stroke="#9f1239" stroke-width="1.2"' : 'fill="#eef2f7" stroke="#8a97a8" stroke-width="0.9"');
 /** a rotation in degrees (about the shape's centre) can follow the numbers: ellipse [cx, cy, rx, ry, rot], rectangle [x, y, w, h, radius, rot] */
 const rotOf = (s: Shape) => (s.t === 'e' ? s.a[4] : s.a[5]) || 0;
 const centre = (s: Shape): [number, number] => (s.t === 'e' ? [s.a[0], s.a[1]] : [s.a[0] + s.a[2] / 2, s.a[1] + s.a[3] / 2]);
-export function shapeEl(s: Shape, on: boolean) {
+export function shapeEl(s: Shape, on: boolean, soft = false) {
   const r = rotOf(s); const [cx, cy] = centre(s);
   const tf = r ? ` transform="rotate(${r} ${cx} ${cy})"` : '';
-  return s.t === 'e' ? `<ellipse cx="${s.a[0]}" cy="${s.a[1]}" rx="${s.a[2]}" ry="${s.a[3]}"${tf} ${sty(on)}/>` : `<rect x="${s.a[0]}" y="${s.a[1]}" width="${s.a[2]}" height="${s.a[3]}" rx="${s.a[4]}"${tf} ${sty(on)}/>`;
+  return s.t === 'e' ? `<ellipse cx="${s.a[0]}" cy="${s.a[1]}" rx="${s.a[2]}" ry="${s.a[3]}"${tf} ${sty(on, soft)}/>` : `<rect x="${s.a[0]}" y="${s.a[1]}" width="${s.a[2]}" height="${s.a[3]}" rx="${s.a[4]}"${tf} ${sty(on, soft)}/>`;
 }
 export const BODY_H = 270;
 /** SVG string with one or two views for printing */
