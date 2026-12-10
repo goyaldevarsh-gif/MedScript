@@ -11,12 +11,13 @@ import { findPatients } from '../lib/find';
 import { decodeDesk, decodeOvIn, ovSaveUrl, ovSex, ovSide } from '../lib/orthovault';
 import BodyPicker from '../components/BodyPicker';
 import WoundCard from '../components/WoundCard';
+import DeleteRx from '../components/DeleteRx';
 import AssessCard from '../components/AssessCard';
 import FollowUpCard from '../components/FollowUpCard';
 import { medKey, shortDate, visitTs } from '../lib/followup';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Check, Eye, FilePlus2, Layers, Save, ShieldCheck, Copy, FileEdit, Lock, Search, X, UserPlus, Loader2, ExternalLink, Receipt } from 'lucide-react';
+import { Check, Eye, FilePlus2, Layers, Save, ShieldCheck, Copy, FileEdit, Lock, Search, X, UserPlus, Loader2, ExternalLink, Receipt, Trash2 } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import type { Clinical, Lang, Medicine, Patient, Prescription, RxItem, Side, Template } from '../lib/types';
 import { blankRx, itemFromMedicine } from '../lib/defaults';
@@ -51,6 +52,7 @@ function Builder() {
   const { id } = useParams();
   const [sp] = useSearchParams();
   const nav = useNavigate();
+  const [askDelRx, setAskDelRx] = useState(false);
   const toast = useToast();
   const settings = useSettings();
   const ortho = isOrtho(settings);
@@ -329,6 +331,7 @@ function Builder() {
             {(settings.orthovaultUrl || settings.ovEmail) && <Btn size="sm" variant="secondary" onClick={() => saveToOv()}><ExternalLink size={15} /> Save to OrthoVault</Btn>}
             <Btn size="sm" variant="secondary" onClick={() => dupe(false)}><Copy size={15} /> Duplicate as draft</Btn>
             <Btn size="sm" variant="secondary" onClick={() => dupe(true)}><FileEdit size={15} /> Amend (new version)</Btn>
+            <Btn size="sm" variant="ghost" onClick={() => setAskDelRx(true)}><Trash2 size={15} /> Delete</Btn>
           </span>
         </div>
       )}
@@ -443,6 +446,7 @@ function Builder() {
       {preview && <PreviewModal rx={rx} onClose={() => setPreview(false)} onFinalize={!readOnly ? () => { setPreview(false); setReview(true); } : undefined} />}
       {review && <ReviewModal rx={rx} settings={settings} onClose={() => setReview(false)} onChangeToggles={(t) => update((r) => ({ ...r, toggles: t }))}
         onDone={(done) => { setReview(false); setRx(done); window.history.replaceState(null, '', `#/rx/${done.id}`); setPreview(true); }} />}
+      {askDelRx && <DeleteRx rx={rx} onClose={() => setAskDelRx(false)} onDeleted={() => nav(rx.patientId ? `/patients/${rx.patientId}` : '/')} />}
       {saveTpl && <SaveTemplateModal rx={rx} onClose={() => setSaveTpl(false)} />}
     </div>
   );

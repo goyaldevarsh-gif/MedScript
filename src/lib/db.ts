@@ -252,3 +252,12 @@ export async function deletePatientCascade(p: Patient): Promise<{ finals: number
   });
   return { finals, total: rxs.length, restore: async () => { await db.transaction('rw', [db.prescriptions, db.patients], async () => { await db.patients.put(p); await db.prescriptions.bulkPut(rxs); }); } };
 }
+
+/** Delete one prescription. A finalized one leaves a short audit line (no clinical data). Returns Undo. */
+export async function deleteRx(rx: Prescription): Promise<() => Promise<void>> {
+  await db.transaction('rw', [db.prescriptions, db.audit], async () => {
+    await db.prescriptions.delete(rx.id);
+    if (rx.status === 'final') await db.audit.add({ id: uid(), ts: Date.now(), event: 'RX_DELETED', rxId: rx.id, rxNo: rx.rxNo, details: `Prescription ${rx.rxNo} of ${rx.patient.name || 'patient'} deleted by the doctor.` });
+  });
+  return async () => { await db.prescriptions.put(rx); };
+}

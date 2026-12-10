@@ -1,11 +1,13 @@
 import { ageNow, fmtAge } from '../lib/age';
 import { useState } from 'react';
+import type { Prescription } from '../lib/types';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ArrowLeft, Pencil, Plus, Trash2, Copy, Send, Check, Receipt } from 'lucide-react';
 import { db, duplicateRx, useSettings } from '../lib/db';
 import { markSent, ovMsg, sendRx, wasSent } from '../lib/ovcloud';
 import { ovSendable } from '../lib/orthovault';
+import DeleteRx from '../components/DeleteRx';
 import DeletePatient from '../components/DeletePatient';
 import { Btn, Card, Empty, Modal, useToast } from '../components/ui';
 import { uid } from '../lib/util';
@@ -21,7 +23,7 @@ export default function PatientDetail() {
   const rxs = useLiveQuery(() => db.prescriptions.where('patientId').equals(id!).toArray().then((a) => a.sort((x, y) => (y.visitAt || y.authorizedAt || y.updatedAt) - (x.visitAt || x.authorizedAt || x.updatedAt))), [id]) || [];
   const settings = useSettings();
   const [edit, setEdit] = useState(false);
-  const [askDel, setAskDel] = useState(false); const [typed, setTyped] = useState('');
+  const [askDel, setAskDel] = useState(false); const [delRx, setDelRx] = useState<Prescription | null>(null);
   const [, bump] = useState(0);
   const [sending, setSending] = useState(false);
   const inOv = rxs.some((r) => wasSent(r.id));
@@ -60,6 +62,7 @@ export default function PatientDetail() {
             <div key={r.id} className="flex items-center gap-2">
               <div className="min-w-0 flex-1"><RxRow rx={r} showPatient={false} /></div>
               <SendToPatient rx={r} />
+              <Btn variant="ghost" size="sm" title="Delete prescription" onClick={() => setDelRx(r)}><Trash2 size={16} /></Btn>
               {r.status === 'final' && <Btn variant="ghost" size="sm" title="Make bill for this visit" onClick={() => nav(`/bill/new?patient=${p.id}&rx=${r.id}`)}><Receipt size={16} /></Btn>}
               <Btn variant="ghost" size="sm" title="Duplicate as draft" onClick={async () => { const c = await duplicateRx(r.id); toast('Duplicated as draft'); nav(`/rx/${c.id}`); }}><Copy size={16} /></Btn>
             </div>
@@ -69,6 +72,7 @@ export default function PatientDetail() {
       </div>
       <Btn variant="danger" size="sm" onClick={() => setAskDel(true)}><Trash2 size={15} /> Delete patient</Btn>
       {edit && <PatientForm initial={p} onClose={() => setEdit(false)} onSaved={() => { setEdit(false); toast('Patient updated'); }} />}
+      {delRx && <DeleteRx rx={delRx} onClose={() => setDelRx(null)} />}
       {askDel && <DeletePatient p={p} onClose={() => setAskDel(false)} onDeleted={() => nav('/patients')} />}
     </div>
   );
