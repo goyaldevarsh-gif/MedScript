@@ -21,6 +21,7 @@ export default function BodyPicker({ clin, set, readOnly }: { clin: Clinical; se
   const text = `${clin.diagnosis} ${clin.complaint}`;
   const sug = suggestDetail(text, sel);
   const [tab, setTab] = useState<Tab>(sug || 'body');
+  const [zoom, setZoom] = useState(false);
   const [side, setSide] = useState<'R' | 'L'>(clin.side === 'Left' ? 'L' : 'R');
   const [view, setView] = useState<DView>(sug ? bestView(sug, text) : 'dorsal');
   const touched = useRef({ tab: false, side: false, view: false });
@@ -73,8 +74,11 @@ export default function BodyPicker({ clin, set, readOnly }: { clin: Clinical; se
               <Chip tone="teal" active={side === 'L'} onClick={() => { touched.current.side = true; setSide('L'); }}>Left</Chip>
               <span className="mx-1 w-px self-stretch bg-slate-200" />
               {DETAIL_VIEWS[tab].map((v) => <Chip key={v} active={view === v} onClick={() => { touched.current.view = true; setView(v); }}>{viewLabel(tab, v)}</Chip>)}
+              <Chip tone="teal" active={zoom} onClick={() => setZoom((z) => !z)}>{zoom ? 'Zoom out' : 'Zoom in'}</Chip>
             </div>
-            <DetailFigure d={tab} view={DETAIL_VIEWS[tab].includes(view) ? view : DETAIL_VIEWS[tab][0]} side={side} sel={S} onToggle={toggle} readOnly={readOnly} />
+            <div className={zoom ? 'max-h-[75vh] overflow-auto rounded-lg bg-white' : ''}>
+              <DetailFigure d={tab} view={DETAIL_VIEWS[tab].includes(view) ? view : DETAIL_VIEWS[tab][0]} side={side} sel={S} onToggle={toggle} readOnly={readOnly} className={zoom ? 'h-[62rem] !max-w-none' : 'h-96'} />
+            </div>
             <div className="mt-1 text-center text-xs font-semibold text-slate-500">{tab === 'hand' ? 'Tap the exact finger, joint or area. Some areas show only on the palm side (thenar, carpal tunnel) or the back (metacarpals, snuffbox).' : 'Tap the exact toe, joint or area. Some areas show only on the sole (heel, arch) or the heel view (Achilles).'}</div>
           </div>
         )}
