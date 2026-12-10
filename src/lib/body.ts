@@ -44,8 +44,13 @@ export function shapes(view: 'front' | 'back'): Shape[] {
   return out;
 }
 const sty = (on: boolean) => (on ? 'fill="#e11d48" fill-opacity="0.88" stroke="#9f1239" stroke-width="1.2"' : 'fill="#eef2f7" stroke="#8a97a8" stroke-width="0.9"');
+/** a rotation in degrees (about the shape's centre) can follow the numbers: ellipse [cx, cy, rx, ry, rot], rectangle [x, y, w, h, radius, rot] */
+const rotOf = (s: Shape) => (s.t === 'e' ? s.a[4] : s.a[5]) || 0;
+const centre = (s: Shape): [number, number] => (s.t === 'e' ? [s.a[0], s.a[1]] : [s.a[0] + s.a[2] / 2, s.a[1] + s.a[3] / 2]);
 export function shapeEl(s: Shape, on: boolean) {
-  return s.t === 'e' ? `<ellipse cx="${s.a[0]}" cy="${s.a[1]}" rx="${s.a[2]}" ry="${s.a[3]}" ${sty(on)}/>` : `<rect x="${s.a[0]}" y="${s.a[1]}" width="${s.a[2]}" height="${s.a[3]}" rx="${s.a[4]}" ${sty(on)}/>`;
+  const r = rotOf(s); const [cx, cy] = centre(s);
+  const tf = r ? ` transform="rotate(${r} ${cx} ${cy})"` : '';
+  return s.t === 'e' ? `<ellipse cx="${s.a[0]}" cy="${s.a[1]}" rx="${s.a[2]}" ry="${s.a[3]}"${tf} ${sty(on)}/>` : `<rect x="${s.a[0]}" y="${s.a[1]}" width="${s.a[2]}" height="${s.a[3]}" rx="${s.a[4]}"${tf} ${sty(on)}/>`;
 }
 export const BODY_H = 270;
 /** SVG string with one or two views for printing */
@@ -55,7 +60,8 @@ export const pinEl = (p: Pin, r = 4.2) => `<circle cx="${p.x}" cy="${p.y}" r="${
 export function nearestRegion(list: Shape[], x: number, y: number): string {
   let best = '', bd = 1e9;
   for (const s of list) {
-    const d = s.t === 'e' ? Math.hypot((x - s.a[0]) / s.a[2], (y - s.a[1]) / s.a[3]) : Math.hypot((x - (s.a[0] + s.a[2] / 2)) / (s.a[2] / 2), (y - (s.a[1] + s.a[3] / 2)) / (s.a[3] / 2)) * 0.9;
+    const [cx, cy] = centre(s); const a = -rotOf(s) * Math.PI / 180; const dx = x - cx, dy = y - cy; const ux = dx * Math.cos(a) - dy * Math.sin(a), uy = dx * Math.sin(a) + dy * Math.cos(a);
+    const d = s.t === 'e' ? Math.hypot(ux / s.a[2], uy / s.a[3]) : Math.hypot(ux / (s.a[2] / 2), uy / (s.a[3] / 2)) * 0.9;
     if (d < bd) { bd = d; best = s.id; }
   }
   return bd < 2.2 ? partLabel(best) : '';
