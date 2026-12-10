@@ -1,6 +1,6 @@
 import Dexie, { type Table } from 'dexie';
 import { useLiveQuery } from 'dexie-react-hooks';
-import type { AppSettings, AuditEntry, DoctorSnapshot, MedMeta, Medicine, Patient, Prescription, RxItem, Template } from './types';
+import type { AppSettings, AuditEntry, DoctorSnapshot, MedMeta, Medicine, Patient, Prescription, RxItem, Template, Invoice } from './types';
 import { defaultSettings } from './defaults';
 import { STARTERS, TOP10 } from '../data/templates';
 import { CATALOGUE } from '../data/catalogue';
@@ -15,6 +15,7 @@ class MedDB extends Dexie {
   templates!: Table<Template, string>;
   settings!: Table<{ key: string; value: any }, string>;
   audit!: Table<AuditEntry, string>;
+  invoices!: Table<Invoice, string>;
   constructor() {
     super('medscript');
     this.version(1).stores({
@@ -26,6 +27,8 @@ class MedDB extends Dexie {
       settings: 'key',
       audit: 'id,ts,rxId',
     });
+    // billing is added as its own version so every existing table and all saved data stay exactly as they were
+    this.version(2).stores({ invoices: 'id,invNo,patientId,date' });
   }
 }
 export const db = new MedDB();
@@ -198,11 +201,11 @@ export function medicineToItem(m: Medicine): RxItem { return itemFromMedicine(m)
 
 /* ---------- Backup ---------- */
 export async function exportAll() {
-  const [patients, prescriptions, medicines, meta, templates, settings, audit] = await Promise.all([
-    db.patients.toArray(), db.prescriptions.toArray(), db.medicines.toArray(), db.meta.toArray(), db.templates.toArray(), db.settings.toArray(), db.audit.toArray(),
+  const [patients, prescriptions, medicines, meta, templates, settings, audit, invoices] = await Promise.all([
+    db.patients.toArray(), db.prescriptions.toArray(), db.medicines.toArray(), db.meta.toArray(), db.templates.toArray(), db.settings.toArray(), db.audit.toArray(), db.invoices.toArray(),
   ]);
   await updateSettings((s) => { s.lastBackupAt = Date.now(); });
-  return { app: 'MedScript', version: 1, exportedAt: new Date().toISOString(), data: { patients, prescriptions, medicines, meta, templates, settings, audit } };
+  return { app: 'MedScript', version: 1, exportedAt: new Date().toISOString(), data: { patients, prescriptions, medicines, meta, templates, settings, audit, invoices } };
 }
 export async function importAll(json: any, mode: 'replace' | 'merge') {
   if (!json || json.app !== 'MedScript' || !json.data) throw new Error('This is not a MedScript backup file.');
@@ -215,10 +218,11 @@ export async function importAll(json: any, mode: 'replace' | 'merge') {
     [db.prescriptions, ok(d.prescriptions, (r) => obj(r.patient) && obj(r.clinical) && Array.isArray(r.items) && (r.status === 'draft' || r.status === 'final'))],
     [db.medicines, ok(d.medicines, (r) => Array.isArray(r.ingredients))], [db.meta, ok(d.meta)],
     [db.templates, ok(d.templates, (r) => obj(r.clinical))], [db.audit, ok(d.audit)],
+    [db.invoices, ok(d.invoices, (r) => Array.isArray(r.lines) && Array.isArray(r.payments))],
   ];
   const settingsRows = Array.isArray(d.settings) ? d.settings.filter((r: any) => r && typeof r.key === 'string') : [];
   if (mode === 'replace' && !tables[0][1].length && !tables[1][1].length) throw new Error('This backup has no patients or prescriptions. Nothing was changed.');
-  await db.transaction('rw', [db.patients, db.prescriptions, db.medicines, db.meta, db.templates, db.settings, db.audit], async () => {
+  await db.transaction('rw', [db.patients, db.prescriptions, db.medicines, db.meta, db.templates, db.settings, db.audit, db.invoices], async () => {
     if (mode === 'replace') { for (const [t] of tables) await t.clear(); if (settingsRows.length) await db.settings.clear(); }
     for (const [t, rows] of tables) {
       if (mode === 'merge') {
@@ -227,7 +231,7 @@ export async function importAll(json: any, mode: 'replace' | 'merge') {
           const ex = await t.get(r.id);
           if (!ex) { await t.put(r); continue; }
           if (t === db.prescriptions) { if (ex.status === 'draft' && (r.updatedAt || 0) > (ex.updatedAt || 0)) await t.put(r); }
-          else if (t === db.patients || t === db.templates) { if ((r.updatedAt || 0) > (ex.updatedAt || 0)) await t.put(r); }
+          else if (t === db.patients || t === db.templates || t === db.invoices) { if ((r.updatedAt || 0) > (ex.updatedAt || 0)) await t.put(r); }
         }
       } else await t.bulkPut(rows);
     }

@@ -2,7 +2,7 @@ import { ageNow, fmtAge } from '../lib/age';
 import { useState } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { ArrowLeft, Pencil, Plus, Trash2, Copy, Send, Check } from 'lucide-react';
+import { ArrowLeft, Pencil, Plus, Trash2, Copy, Send, Check, Receipt } from 'lucide-react';
 import { db, duplicateRx, useSettings } from '../lib/db';
 import { markSent, ovMsg, sendRx, wasSent } from '../lib/ovcloud';
 import { ovSendable } from '../lib/orthovault';
@@ -67,6 +67,7 @@ export default function PatientDetail() {
             <div key={r.id} className="flex items-center gap-2">
               <div className="min-w-0 flex-1"><RxRow rx={r} showPatient={false} /></div>
               <SendToPatient rx={r} />
+              {r.status === 'final' && <Btn variant="ghost" size="sm" title="Make bill for this visit" onClick={() => nav(`/bill/new?patient=${p.id}&rx=${r.id}`)}><Receipt size={16} /></Btn>}
               <Btn variant="ghost" size="sm" title="Duplicate as draft" onClick={async () => { const c = await duplicateRx(r.id); toast('Duplicated as draft'); nav(`/rx/${c.id}`); }}><Copy size={16} /></Btn>
             </div>
           ))}

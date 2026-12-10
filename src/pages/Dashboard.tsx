@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import Copyright from '../components/Copyright';
 import { ageNow, fmtAge } from '../lib/age';
 import { Link, useNavigate } from 'react-router-dom';
@@ -11,10 +12,12 @@ import { TemplateIcon } from '../components/TemplateIcon';
 import OvInbox from '../components/OvInbox';
 import DeskQueue from '../components/DeskQueue';
 import SampleRx from '../components/SampleRx';
+import GettingStarted from '../components/GettingStarted';
 import FollowUpDue from '../components/FollowUpDue';
 
 export default function Dashboard() {
   const nav = useNavigate();
+  const [more, setMore] = useState(false);
   const s = useSettings();
   const rxs = useLiveQuery(() => db.prescriptions.orderBy('updatedAt').reverse().limit(60).toArray(), []) || [];
   const patients = useLiveQuery(() => db.patients.orderBy('updatedAt').reverse().limit(5).toArray(), []) || [];
@@ -47,18 +50,25 @@ export default function Dashboard() {
       <button onClick={() => nav('/new', { state: { t: Date.now() } })} className="flex w-full items-center justify-center gap-3 rounded-2xl bg-gradient-to-r from-brand to-brand-600 px-6 py-6 text-xl font-extrabold text-white shadow-lg shadow-brand/25 transition active:scale-[.99] sm:py-7">
         <Plus size={28} /> Create New Prescription
       </button>
+      <GettingStarted />
       <DeskQueue />
       <OvInbox />
-      <div className="flex justify-center"><SampleRx /></div>
-
       <FollowUpDue />
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <Card className="p-4">
+      <Card className="p-4">
           <SectionTitle icon={<Clock size={16} />} title={`Today's prescriptions (${today.length})`} />
           <div className="space-y-2">{today.slice(0, 5).map((r) => <RxRow key={r.id} rx={r} />)}
             {!today.length && <Empty title="Nothing yet today" text="Prescriptions you create today will show up here." />}</div>
         </Card>
+      {drafts.length > 0 && (
+        <Card className="p-4">
+          <SectionTitle title={`Unfinished (${drafts.length})`} />
+          <div className="grid grid-cols-1 gap-2 md:grid-cols-2">{drafts.slice(0, 4).map((r) => <RxRow key={r.id} rx={r} />)}</div>
+        </Card>
+      )}
+      <button type="button" onClick={() => setMore(!more)} className="w-full rounded-xl border border-dashed border-slate-300 py-2.5 text-sm font-bold text-slate-500">{more ? 'Show less' : 'More: recent patients, medicines, templates, history'}</button>
+      {more && <>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <Card className="p-4">
           <SectionTitle icon={<Users size={16} />} title="Recent patients" link={{ to: '/patients', label: 'All patients' }} />
           <div className="space-y-2">{patients.map((p) => (
@@ -86,12 +96,13 @@ export default function Dashboard() {
         <div className="grid grid-cols-1 gap-2 md:grid-cols-2">{finalRx.slice(0, 8).map((r) => <RxRow key={r.id} rx={r} />)}</div>
         {!finalRx.length && <Empty title="No prescriptions yet" text="Tap “Create New Prescription” to make your first one in under a minute." />}
       </Card>
-      {drafts.length > 0 && (
-        <Card className="p-4">
-          <SectionTitle title={`Unfinished (${drafts.length})`} />
-          <div className="grid grid-cols-1 gap-2 md:grid-cols-2">{drafts.slice(0, 4).map((r) => <RxRow key={r.id} rx={r} />)}</div>
-        </Card>
-      )}
+      <Card className="p-4">
+        <SectionTitle title="Recent prescriptions" />
+        <div className="grid grid-cols-1 gap-2 md:grid-cols-2">{finalRx.slice(0, 8).map((r) => <RxRow key={r.id} rx={r} />)}</div>
+        {!finalRx.length && <Empty title="No prescriptions yet" text="Tap “Create New Prescription” to make your first one in under a minute." />}
+      </Card>
+      <div className="flex justify-center"><SampleRx /></div>
+      </>}
       {(finals > 0 && (daysSinceBackup === null || daysSinceBackup > 7)) && (
         <Link to="/settings?tab=backup" className="block rounded-xl bg-slate-100 px-4 py-2.5 text-center text-xs font-bold text-slate-700">Your data lives on this device. {daysSinceBackup === null ? 'You have never taken a backup.' : `Last backup ${daysSinceBackup} days ago.`} Back up now →</Link>
       )}

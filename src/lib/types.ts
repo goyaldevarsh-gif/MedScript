@@ -99,3 +99,14 @@ export interface Template {
   clinical: Clinical; followUpDays: number; items: RxItem[]; createdAt: number; updatedAt: number;
 }
 export interface AuditEntry { id: string; ts: number; event: string; rxId: string; rxNo: string; details: string; hash?: string }
+
+/* ---------- Billing ---------- */
+export type InvCat = 'opd' | 'medicine' | 'brace' | 'plaster' | 'procedure' | 'surgery' | 'other';
+export interface InvLine { id: string; cat: InvCat; name: string; qty: number; rate: number; /** linked stock item: its count goes down when the bill is saved */ stockId?: string }
+/** a negative amount is a refund */
+export interface InvPayment { id: string; date: string; amount: number; mode: 'Cash' | 'UPI' | 'Card' | 'Other' }
+export interface Invoice {
+  id: string; invNo: string; patientId: string; patient: { name: string; phone: string; pid: string; age: string; sex: string };
+  rxId?: string; clinicId?: string; /** bill date YYYY-MM-DD, can be a past date */ date: string;
+  lines: InvLine[]; discount: number; payments: InvPayment[]; note?: string; cancelled?: boolean; createdAt: number; updatedAt: number;
+}

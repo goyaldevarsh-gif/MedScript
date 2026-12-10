@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, FilePlus2, Users, Layers, Settings as Cog, Plus, WifiOff, ChevronLeft } from 'lucide-react';
+import { LayoutDashboard, FilePlus2, Users, Layers, Settings as Cog, Plus, WifiOff, ChevronLeft, Menu, X, Receipt, Boxes } from 'lucide-react';
 import { Logo, Mark } from './Logo';
 import { cx } from '../lib/util';
 import { useOnline, useUpdate } from '../lib/pwa';
@@ -7,7 +7,7 @@ import { useSettings } from '../lib/db';
 import DeskSync from './DeskSync';
 import SpecialtyPrompt from './SpecialtyPicker';
 import SetupWizard, { useWizardGate } from './SetupWizard';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { flushOv } from '../lib/ovsync';
 import { startSync, stopSync } from '../lib/sync';
 import { db } from '../lib/db';
@@ -16,16 +16,18 @@ const NAV = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/new', label: 'New Prescription', short: 'New Rx', icon: FilePlus2 },
   { to: '/patients', label: 'Patients', icon: Users },
+  { to: '/bills', label: 'Billing', icon: Receipt },
+  { to: '/stock', label: 'Stock', icon: Boxes },
   { to: '/templates', label: 'My Templates', short: 'Templates', icon: Layers },
   { to: '/settings', label: 'Settings', icon: Cog },
 ];
 
-/** Phone tab bar: New Rx sits in the middle. */
-const MOBILE_NAV = [NAV[0], NAV[2], NAV[1], NAV[3], NAV[4]];
 
 export default function Layout() {
   const nav = useNavigate();
   const { pathname } = useLocation();
+  const [menu, setMenu] = useState(false);
+  useEffect(() => setMenu(false), [pathname]);
   const inBuilder = pathname === '/new' || pathname.startsWith('/rx/');
   const online = useOnline();
   const upd = useUpdate();
@@ -78,24 +80,28 @@ export default function Layout() {
         {/* Mobile header */}
         <header className="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-2.5 md:hidden">
           <div className="flex items-center gap-2">
+ {!inBuilder && <button aria-label="Menu" onClick={() => setMenu(true)} className="-ml-2 flex h-9 w-9 items-center justify-center rounded-full text-slate-700 active:bg-slate-100"><Menu size={22} /></button>}
             {inBuilder && <button aria-label="Back to dashboard" onClick={() => nav('/')} className="-ml-2 flex h-9 w-9 items-center justify-center rounded-full text-slate-700 active:bg-slate-100"><ChevronLeft size={24} /></button>}
             <Mark className="h-7 w-auto" /><span className="text-lg font-extrabold">MedScript</span>
           </div>
           {!online && <span className="flex items-center gap-1 rounded-md bg-amber-100 px-2 py-1 text-xs font-bold text-amber-800"><WifiOff size={13} /> Offline</span>}
         </header>
         <DeskSync />
-        <main className={cx('scroll-thin min-h-0 flex-1 overflow-y-auto md:pb-6', inBuilder ? 'pb-4' : 'pb-24')}><Outlet /></main>
-        {/* Mobile tab bar */}
-        <nav className={cx('safe-b fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white md:hidden', inBuilder ? 'hidden' : 'flex')}>
-          {MOBILE_NAV.map((n) => (
-            <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => cx('flex min-h-[56px] flex-1 flex-col items-center justify-end gap-0.5 pb-1.5 pt-2 text-[10.5px] font-bold', isActive ? 'text-brand' : 'text-slate-500')}>
-              {n.to === '/new' ? (
-                <span className="-mt-4 flex h-11 w-11 items-center justify-center rounded-full bg-brand text-white shadow-lg shadow-brand/40 ring-4 ring-white"><Plus size={22} /></span>
-              ) : <n.icon size={21} />}
-              {n.short || n.label}
-            </NavLink>
-          ))}
-        </nav>
+        <main className={cx('scroll-thin min-h-0 flex-1 overflow-y-auto md:pb-6', 'pb-4')}><Outlet /></main>
+        {menu && (
+          <div className="fixed inset-0 z-50 md:hidden" role="dialog" aria-label="Menu">
+            <div className="absolute inset-0 bg-black/40" onClick={() => setMenu(false)} />
+            <aside className="safe-b absolute inset-y-0 left-0 flex w-72 max-w-[85%] flex-col bg-navy p-4 text-white shadow-2xl">
+              <div className="flex items-center justify-between"><Logo light className="px-2 py-2" /><button aria-label="Close menu" onClick={() => setMenu(false)} className="rounded-full p-2 active:bg-white/10"><X size={20} /></button></div>
+              <nav className="mt-3 flex flex-col gap-1">
+                {NAV.map((n) => (
+                  <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => cx('flex items-center gap-3 rounded-xl px-3 py-3 text-[15px] font-semibold', isActive ? 'bg-white/15 text-white' : 'text-slate-300 active:bg-white/10')}><n.icon size={20} /> {n.label}</NavLink>
+                ))}
+              </nav>
+              <div className="mt-auto rounded-xl bg-white/10 p-3 text-xs text-slate-200"><div className="truncate font-bold text-white">{doc ? (/^dr/i.test(doc) ? doc : 'Dr. ' + doc) : 'Doctor profile not set'}</div></div>
+            </aside>
+          </div>
+        )}
       </div>
     </div>
   );

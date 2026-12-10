@@ -1,0 +1,73 @@
+import type { InvCat, InvLine, Invoice, InvPayment, Prescription } from './types';
+import { uid } from './util';
+import { kindLabel } from './procedures';
+
+export const CATS: { k: InvCat; l: string }[] = [
+  { k: 'opd', l: 'OPD fee' }, { k: 'medicine', l: 'Medicine' }, { k: 'brace', l: 'Brace / stock item' },
+  { k: 'plaster', l: 'Plaster / splint' }, { k: 'procedure', l: 'Procedure' }, { k: 'surgery', l: 'Surgery' }, { k: 'other', l: 'Other' },
+];
+export const catLabel = (k: InvCat) => CATS.find((c) => c.k === k)?.l || k;
+export const MODES: InvPayment['mode'][] = ['Cash', 'UPI', 'Card', 'Other'];
+export const inr = (n: number) => '₹' + (Math.round(n * 100) / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+export const todayISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+export const lineTotal = (l: InvLine) => (Number(l.qty) || 0) * (Number(l.rate) || 0);
+
+export function totals(inv: Pick<Invoice, 'lines' | 'discount' | 'payments'>) {
+  const sub = inv.lines.reduce((a, l) => a + lineTotal(l), 0);
+  const total = Math.max(0, sub - (Number(inv.discount) || 0));
+  const paid = inv.payments.reduce((a, p) => a + (Number(p.amount) || 0), 0);
+  return { sub, total, paid, due: Math.round((total - paid) * 100) / 100 };
+}
+export type InvStatus = 'cancelled' | 'paid' | 'partial' | 'pending' | 'refund due';
+export function statusOf(inv: Invoice): InvStatus {
+  if (inv.cancelled) return 'cancelled';
+  const t = totals(inv);
+  if (t.due < 0) return 'refund due';
+  if (t.total === 0 || t.due === 0) return 'paid';
+  return t.paid > 0 ? 'partial' : 'pending';
+}
+/** INV-2612-0007: year+month of the bill date, then a running number that never repeats */
+export function nextInvNo(existing: string[], date: string): string {
+  const pre = `INV-${date.slice(2, 4)}${date.slice(5, 7)}-`;
+  const max = existing.filter((n) => n.startsWith(pre)).reduce((m, n) => Math.max(m, parseInt(n.slice(pre.length), 10) || 0), 0);
+  return pre + String(max + 1).padStart(4, '0');
+}
+const key = (cat: string, name: string) => `${cat}:${name.trim().toLowerCase()}`;
+/** rates the doctor typed earlier, remembered by name so the next bill needs no typing */
+export type Prices = Record<string, number>;
+export const learnPrices = (prices: Prices, lines: InvLine[]): Prices => {
+  const out = { ...prices }; for (const l of lines) if (l.name.trim() && l.rate > 0) out[key(l.cat, l.name)] = l.rate; return out;
+};
+export const rateFor = (prices: Prices, cat: string, name: string) => prices[key(cat, name)] || 0;
+
+/** first draft of a bill: OPD fee (new or follow-up) + whatever was done at that visit (plaster, injection, dressing...) */
+export function linesFromRx(rx: Prescription | undefined, followUp: boolean, prices: Prices): InvLine[] {
+  const opdName = followUp ? 'OPD follow-up' : 'OPD consultation (new)';
+  const lines: InvLine[] = [{ id: uid(), cat: 'opd', name: opdName, qty: 1, rate: rateFor(prices, 'opd', opdName) }];
+  for (const p of rx?.procedures || []) {
+    const cat: InvCat = p.kind === 'plaster' ? 'plaster' : 'procedure';
+    const name = [kindLabel(p.kind), p.drug || p.site].filter(Boolean).join(' - ');
+    lines.push({ id: uid(), cat, name, qty: 1, rate: rateFor(prices, cat, name) });
+  }
+  return lines;
+}
+
+/** day-end: money received on a date by mode, plus what was billed that day by category */
+export function dayEnd(invs: Invoice[], date: string) {
+  const byMode: Record<string, number> = {}; let collected = 0; let billed = 0; const byCat: Partial<Record<InvCat, number>> = {};
+  for (const inv of invs) {
+    if (inv.cancelled) continue;
+    for (const p of inv.payments) if (p.date === date) { byMode[p.mode] = (byMode[p.mode] || 0) + p.amount; collected += p.amount; }
+    if (inv.date === date) {
+      const t = totals(inv); billed += t.total;
+      const f = t.sub ? t.total / t.sub : 1; // discount spread over the lines
+      for (const l of inv.lines) byCat[l.cat] = (byCat[l.cat] || 0) + lineTotal(l) * f;
+    }
+  }
+  return { byMode, collected, billed, byCat };
+}
+/** stock used by a bill, per stock item */
+export const stockUse = (inv?: Pick<Invoice, 'lines' | 'cancelled'>): Record<string, number> => {
+  const m: Record<string, number> = {}; if (!inv || inv.cancelled) return m;
+  for (const l of inv.lines) if (l.stockId) m[l.stockId] = (m[l.stockId] || 0) + (Number(l.qty) || 0); return m;
+};

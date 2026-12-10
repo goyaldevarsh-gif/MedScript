@@ -10,6 +10,8 @@ import Patients from './pages/Patients';
 import PatientDetail from './pages/PatientDetail';
 import Templates from './pages/Templates';
 import Stock from './pages/Stock';
+import Bills from './pages/Bills';
+import Bill from './pages/Bill';
 import SettingsPage from './pages/Settings';
 import Desk from './pages/Desk';
 import { seedIfNeeded } from './lib/db';
@@ -35,6 +37,8 @@ function Boot() {
           <Route path="patients" element={<Patients />} />
           <Route path="patients/:id" element={<PatientDetail />} />
           <Route path="templates" element={<Templates />} />
+          <Route path="bills" element={<Bills />} />
+          <Route path="bill/:id" element={<Bill />} />
           <Route path="stock" element={<Stock />} />
           <Route path="settings" element={<SettingsPage />} />
           <Route path="*" element={<Dashboard />} />
