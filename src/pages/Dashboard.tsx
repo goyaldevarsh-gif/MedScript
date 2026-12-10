@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { dayEnd, inr, statusOf, todayISO, totals } from '../lib/billing';
 import Copyright from '../components/Copyright';
 import { ageNow, fmtAge } from '../lib/age';
 import { Link, useNavigate } from 'react-router-dom';
@@ -22,6 +23,9 @@ export default function Dashboard() {
   const rxs = useLiveQuery(() => db.prescriptions.orderBy('updatedAt').reverse().limit(60).toArray(), []) || [];
   const patients = useLiveQuery(() => db.patients.orderBy('updatedAt').reverse().limit(5).toArray(), []) || [];
   const tpls = useLiveQuery(() => db.templates.toArray(), []) || [];
+  const invs = useLiveQuery(() => db.invoices.toArray(), []) || [];
+  const day = dayEnd(invs, todayISO());
+  const pendingSum = invs.filter((i) => ['pending', 'partial'].includes(statusOf(i))).reduce((a, i) => a + totals(i).due, 0);
   const idx = useMedicineIndex();
   const today = rxs.filter((r) => r.status === 'final' && isToday(r.authorizedAt || r.updatedAt));
   const recentMeds = idx ? [...idx.meta.values()].filter((m) => m.lastUsedAt).sort((a, b) => b.lastUsedAt - a.lastUsedAt).slice(0, 10).map((m) => idx.all.find((x) => x.id === m.id)).filter(Boolean) : [];

@@ -37,6 +37,10 @@ export default function PatientForm({ initial, onClose, onSaved }: { initial?: P
           <Field label="Phone"><input className="field" type="tel" value={p.phone} onChange={(e) => set({ phone: e.target.value })} /><E k="phone" /></Field>
           <Field label="Weight (kg)"><input className="field" type="number" value={p.weight} onChange={(e) => set({ weight: e.target.value })} /><E k="weight" /></Field>
         </div>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Locality (optional)"><input className="field" value={p.locality || ''} onChange={(e) => set({ locality: e.target.value })} placeholder="Area or village" /></Field>
+          <Field label="Referred by (optional)"><input className="field" value={p.referredBy || ''} onChange={(e) => set({ referredBy: e.target.value })} placeholder="Doctor or source" /></Field>
+        </div>
         <Field label="Known allergies"><input className="field" value={p.allergies} onChange={(e) => set({ allergies: e.target.value })} placeholder="e.g. Penicillin" /></Field>
         {!initial && (
           <div>

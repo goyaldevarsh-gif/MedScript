@@ -6,7 +6,7 @@ export type Lang = 'en' | 'hi' | 'both';
 
 export interface Patient {
   id: string; pid: string; name: string; age: string; ageUnit: 'Y' | 'M';
-  sex: Sex; phone: string; weight: string; allergies: string; ovId?: string; /** date of birth (YYYY-MM-DD), optional: when set, the age is worked out from it on every visit */ dob?: string;
+  sex: Sex; phone: string; weight: string; allergies: string; ovId?: string; /** who sent the patient (doctor, friend, camp...) and where they live: both optional */ referredBy?: string; locality?: string; /** date of birth (YYYY-MM-DD), optional: when set, the age is worked out from it on every visit */ dob?: string;
   createdAt: number; updatedAt: number;
 }
 export interface Ingredient { name: string; strength: string }

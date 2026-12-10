@@ -16,7 +16,7 @@ import FollowUpCard from '../components/FollowUpCard';
 import { medKey, shortDate, visitTs } from '../lib/followup';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Check, Eye, FilePlus2, Layers, Save, ShieldCheck, Copy, FileEdit, Lock, Search, X, UserPlus, Loader2, ExternalLink } from 'lucide-react';
+import { Check, Eye, FilePlus2, Layers, Save, ShieldCheck, Copy, FileEdit, Lock, Search, X, UserPlus, Loader2, ExternalLink, Receipt } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import type { Clinical, Lang, Medicine, Patient, Prescription, RxItem, Side, Template } from '../lib/types';
 import { blankRx, itemFromMedicine } from '../lib/defaults';
@@ -325,6 +325,7 @@ function Builder() {
           <ShieldCheck size={18} /> Authorised {rx.authorizedAt ? fmtDateTime(rx.visitAt || rx.authorizedAt) : ''} · locked{rx.version > 1 ? ` · version ${rx.version}` : ''}
           <span className="ml-auto flex flex-wrap gap-2">
             <Btn size="sm" onClick={() => setPreview(true)}><Eye size={15} /> View / share PDF</Btn>
+            {rx.patientId && <Btn size="sm" variant="secondary" onClick={async () => { const ex = (await db.invoices.where('patientId').equals(rx.patientId).toArray()).find((i) => i.rxId === rx.id); nav(ex ? `/bill/${ex.id}` : `/bill/new?patient=${rx.patientId}&rx=${rx.id}`); }}><Receipt size={15} /> Bill</Btn>}
             {(settings.orthovaultUrl || settings.ovEmail) && <Btn size="sm" variant="secondary" onClick={() => saveToOv()}><ExternalLink size={15} /> Save to OrthoVault</Btn>}
             <Btn size="sm" variant="secondary" onClick={() => dupe(false)}><Copy size={15} /> Duplicate as draft</Btn>
             <Btn size="sm" variant="secondary" onClick={() => dupe(true)}><FileEdit size={15} /> Amend (new version)</Btn>
