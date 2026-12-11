@@ -37,7 +37,7 @@ const waDigits = (v: string) => { const d = (v || '').replace(/\D/g, '').replace
 export default function Help() {
   const s = useSettings();
   const [q, setQ] = useState(''); const [open, setOpen] = useState<number | null>(null);
-  const [kind, setKind] = useState<'Question' | 'Problem' | 'Idea'>('Question'); const [text, setText] = useState(''); const [copied, setCopied] = useState(false);
+  const [kind, setKind] = useState<'Question' | 'Problem' | 'Idea'>('Question'); const [text, setText] = useState(''); const [copied, setCopied] = useState(false); const [need, setNeed] = useState(false);
   const saved = useLiveQuery(async () => ((await db.settings.get('support'))?.value || {}) as Partial<Contact>, []) || {};
   const contact: Contact = { wa: saved.wa || '', email: saved.email ?? DEFAULT_SUPPORT_EMAIL };
   const counts = useLiveQuery(async () => ({ pt: await db.patients.count(), rx: await db.prescriptions.count() }), []);
@@ -45,6 +45,15 @@ export default function Help() {
   const groups = [...new Set(list.map((f) => f.g))];
   const diag = `MedScript ${typeof __BUILD__ === 'string' ? __BUILD__ : ''}\n${navigator.userAgent}\nOnline: ${navigator.onLine ? 'yes' : 'no'} · Screen: ${innerWidth}x${innerHeight}${counts ? ` · Patients ${counts.pt}, Rx ${counts.rx}` : ''}${s?.doctor.fullName ? `\nDoctor: ${s.doctor.fullName}` : ''}`;
   const body = `[${kind}] ${text.trim() || '(write here)'}\n\n--\n${diag}\n(No patient details are included.)`;
+  const sendMail = () => {
+    if (!text.trim()) { setNeed(true); return; }
+    if (!contact.email.includes('@')) return;
+    const subject = 'MedScript ' + kind.toLowerCase();
+    const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    // Phones have a mail app; most desktops do not, so open Gmail's compose window there.
+    const url = mobile ? `mailto:${contact.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}` : `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(contact.email)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    window.open(url, mobile ? '_self' : '_blank');
+  };
   const save = (c: Partial<Contact>) => db.settings.put({ key: 'support', value: { ...contact, ...c } });
   return (
     <div className="mx-auto max-w-2xl space-y-3 p-4 pb-10">
@@ -65,10 +74,11 @@ export default function Help() {
       <Card className="space-y-2 p-3">
         <div className="text-base font-extrabold">Still stuck? Ask or report</div>
         <div className="flex gap-1.5">{(['Question', 'Problem', 'Idea'] as const).map((k) => <button key={k} onClick={() => setKind(k)} className={cx('rounded-full border px-3 py-1 text-xs font-bold', kind === k ? 'border-brand bg-brand text-white' : 'border-slate-200 bg-white text-slate-600')}>{k}</button>)}</div>
-        <textarea className="field min-h-24" placeholder="What happened, or what do you want to know? Do not write patient names." value={text} onChange={(e) => setText(e.target.value)} aria-label="Your message" />
+        <textarea className="field min-h-24" placeholder="What happened, or what do you want to know? Do not write patient names." value={text} onChange={(e) => { setText(e.target.value); setNeed(false); }} aria-label="Your message" />
+        {need && <div className="text-xs font-bold text-red-600">Write your message above first.</div>}
         <div className="flex flex-wrap gap-2">
-          {waDigits(contact.wa).length >= 10 && (<Btn size="sm" disabled={!text.trim()} onClick={() => window.open(`https://wa.me/${waDigits(contact.wa)}?text=${encodeURIComponent(body)}`, '_blank')}><MessageCircle size={15} /> WhatsApp</Btn>)}
-          <Btn size="sm" variant="secondary" disabled={!text.trim() || !contact.email.includes('@')} onClick={() => window.open(`mailto:${contact.email}?subject=${encodeURIComponent('MedScript ' + kind.toLowerCase())}&body=${encodeURIComponent(body)}`)}><Mail size={15} /> Email</Btn>
+          {waDigits(contact.wa).length >= 10 && (<Btn size="sm" onClick={() => text.trim() ? window.open(`https://wa.me/${waDigits(contact.wa)}?text=${encodeURIComponent(body)}`, '_blank') : setNeed(true)}><MessageCircle size={15} /> WhatsApp</Btn>)}
+          <Btn size="sm" variant="secondary" onClick={() => sendMail()}><Mail size={15} /> Email</Btn>
           <Btn size="sm" variant="ghost" onClick={async () => { try { await navigator.clipboard.writeText(diag); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* ignore */ } }}><Copy size={15} /> {copied ? 'Copied' : 'Copy app details'}</Btn>
         </div>
         <details className="text-xs text-slate-500"><summary className="cursor-pointer font-bold">Where do these go?</summary>
