@@ -39,7 +39,7 @@ export default function Help() {
   const [q, setQ] = useState(''); const [open, setOpen] = useState<number | null>(null);
   const [kind, setKind] = useState<'Question' | 'Problem' | 'Idea'>('Question'); const [text, setText] = useState(''); const [copied, setCopied] = useState(''); const [need, setNeed] = useState(false);
   const saved = useLiveQuery(async () => ((await db.settings.get('support'))?.value || {}) as Partial<Contact>, []) || {};
-  const contact: Contact = { wa: saved.wa || '', email: saved.email ?? DEFAULT_SUPPORT_EMAIL };
+  const contact: Contact = { wa: saved.wa || '', email: (saved.email || "").trim() || DEFAULT_SUPPORT_EMAIL };
   const counts = useLiveQuery(async () => ({ pt: await db.patients.count(), rx: await db.prescriptions.count() }), []);
   const list = useMemo(() => { const t = q.trim().toLowerCase(); return FAQ.map((f, i) => ({ ...f, i })).filter((f) => !t || (f.q + ' ' + f.a + ' ' + f.g).toLowerCase().includes(t)); }, [q]);
   const groups = [...new Set(list.map((f) => f.g))];
@@ -79,7 +79,7 @@ export default function Help() {
         </div>
         <details className="text-xs text-slate-500"><summary className="cursor-pointer font-bold">Where do these go?</summary>
           <div className="mt-1 flex flex-wrap items-center gap-2"><span className="font-semibold text-slate-700">{contact.email}</span><button className="font-bold text-brand underline" onClick={() => copy(contact.email, 'addr')}>{copied === 'addr' ? 'Copied' : 'Copy address'}</button></div>
-          <div className="mt-1 grid gap-2 sm:grid-cols-2"><input className="field" inputMode="tel" placeholder="WhatsApp number (optional)" defaultValue={contact.wa} onBlur={(e) => save({ wa: e.target.value.trim(), email: contact.email })} aria-label="Support WhatsApp number" /><input className="field" type="email" placeholder="Email" defaultValue={contact.email} onBlur={(e) => save({ wa: contact.wa, email: e.target.value.trim() })} aria-label="Support email" /></div>
+          <div className="mt-1 grid gap-2 sm:grid-cols-2"><input key={contact.wa} className="field" inputMode="tel" placeholder="WhatsApp number (optional)" defaultValue={contact.wa} onBlur={(e) => save({ wa: e.target.value.trim(), email: contact.email })} aria-label="Support WhatsApp number" /><input key={contact.email} className="field" type="email" placeholder="Email" defaultValue={contact.email} onBlur={(e) => save({ wa: contact.wa, email: e.target.value.trim() })} aria-label="Support email" /></div>
           <p className="mt-1">Email goes to the address above by default. Add a WhatsApp number too if you want that button. Messages open in your own mail or WhatsApp app, ready to send. The app version and phone details go along, never patient information.</p></details>
       </Card>
     </div>
