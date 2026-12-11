@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, FilePlus2, Users, Layers, Settings as Cog, Plus, WifiOff, ChevronLeft, Menu, X, Receipt, Boxes, BarChart3, SlidersHorizontal, QrCode, LifeBuoy } from 'lucide-react';
+import { LayoutDashboard, FilePlus2, Users, Layers, Settings as Cog, Plus, WifiOff, ChevronLeft, Menu, X, Receipt, Boxes, BarChart3, SlidersHorizontal, QrCode, LifeBuoy, ChevronDown } from 'lucide-react';
 import { Logo, Mark } from './Logo';
 import { cx } from '../lib/util';
 import { useOnline, useUpdate } from '../lib/pwa';
@@ -35,6 +35,34 @@ const GROUPS: { title: string; tos: string[] }[] = [
   { title: 'Set up', tos: ['/booking', '/masters', '/templates', '/settings', '/help'] },
 ];
 const groupedNav = () => GROUPS.map((g) => ({ title: g.title, items: g.tos.map((t) => NAV.find((n) => n.to === t)).filter(Boolean) as typeof NAV }));
+
+/** Collapsible menu sections. Open/closed is remembered; the section holding the current page is always open. */
+function NavGroups({ onGo, pad }: { onGo?: () => void; pad: string }) {
+  const { pathname } = useLocation();
+  const [shut, setShut] = useState<Record<string, boolean>>(() => { try { return JSON.parse(localStorage.getItem('ms-navshut') || 'null') || { 'Money & stock': true, 'Set up': true }; } catch { return { 'Money & stock': true, 'Set up': true }; } });
+  const toggle = (t: string) => setShut((o) => { const n = { ...o, [t]: !o[t] }; try { localStorage.setItem('ms-navshut', JSON.stringify(n)); } catch { /* ignore */ } return n; });
+  const here = (to: string) => (to === '/' ? pathname === '/' : pathname === to || pathname.startsWith(to + '/'));
+  return (
+    <nav className="flex flex-col">
+      {groupedNav().map((g) => {
+        const hasHere = g.items.some((n) => here(n.to)); const isOpen = !shut[g.title] || hasHere;
+        return (
+          <div key={g.title} className="mb-1">
+            <button onClick={() => toggle(g.title)} aria-expanded={isOpen} className="flex w-full items-center justify-between rounded-lg px-3 pb-1 pt-2 text-[11px] font-extrabold uppercase tracking-wider text-slate-400 hover:text-white">
+              {g.title}<ChevronDown size={14} className={cx('transition', isOpen ? '' : '-rotate-90')} />
+            </button>
+            {isOpen && g.items.map((n) => (
+              <NavLink key={n.to} to={n.to} end={n.end} onClick={onGo}
+                className={({ isActive }) => cx('flex items-center gap-3 rounded-xl px-3 text-[14.5px] font-semibold transition', pad, isActive ? 'bg-white/15 text-white' : 'text-slate-300 hover:bg-white/10 hover:text-white')}>
+                <n.icon size={18} /> {n.label}
+              </NavLink>
+            ))}
+          </div>
+        );
+      })}
+    </nav>
+  );
+}
 
 export default function Layout() {
   const nav = useNavigate();
@@ -77,19 +105,7 @@ export default function Layout() {
         <button onClick={() => nav('/new')} className="mt-4 flex items-center justify-center gap-2 rounded-xl bg-brand px-4 py-3 text-[15px] font-bold shadow-lg shadow-brand/30 transition hover:bg-brand-600 active:scale-[.98]">
           <Plus size={18} /> New Prescription
         </button>
-        <nav className="mt-4 flex flex-col">
-          {groupedNav().map((g) => (
-            <div key={g.title} className="mb-2">
-              <div className="px-3 pb-1 pt-2 text-[11px] font-extrabold uppercase tracking-wider text-slate-400">{g.title}</div>
-              {g.items.map((n) => (
-                <NavLink key={n.to} to={n.to} end={n.end}
-                  className={({ isActive }) => cx('flex items-center gap-3 rounded-xl px-3 py-2 text-[14.5px] font-semibold transition', isActive ? 'bg-white/15 text-white' : 'text-slate-300 hover:bg-white/10 hover:text-white')}>
-                  <n.icon size={18} /> {n.label}
-                </NavLink>
-              ))}
-            </div>
-          ))}
-        </nav>
+        <div className="mt-4"><NavGroups pad="py-2" /></div>
         <div className="mt-auto shrink-0 rounded-xl bg-white/10 p-3 text-xs text-slate-200">
           <div className="truncate font-bold text-white">{doc ? (/^dr/i.test(doc) ? doc : 'Dr. ' + doc) : 'Doctor profile not set'}</div>
           <div className="mt-0.5 text-slate-300">{online ? 'Works offline · data stored on this device' : 'Offline mode · data is safe on this device'}</div>
@@ -113,16 +129,7 @@ export default function Layout() {
             <div className="absolute inset-0 bg-black/40" onClick={() => setMenu(false)} />
             <aside className="safe-b scroll-thin absolute inset-y-0 left-0 flex w-72 max-w-[85%] flex-col overflow-y-auto bg-navy p-4 text-white shadow-2xl">
               <div className="flex items-center justify-between"><Logo light className="px-2 py-2" /><button aria-label="Close menu" onClick={() => setMenu(false)} className="rounded-full p-2 active:bg-white/10"><X size={20} /></button></div>
-              <nav className="mt-2 flex flex-col">
-                {groupedNav().map((g) => (
-                  <div key={g.title} className="mb-1">
-                    <div className="px-3 pb-1 pt-2 text-[11px] font-extrabold uppercase tracking-wider text-slate-400">{g.title}</div>
-                    {g.items.map((n) => (
-                      <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => cx('flex items-center gap-3 rounded-xl px-3 py-3 text-[15px] font-semibold', isActive ? 'bg-white/15 text-white' : 'text-slate-300 active:bg-white/10')}><n.icon size={20} /> {n.label}</NavLink>
-                    ))}
-                  </div>
-                ))}
-              </nav>
+              <div className="mt-2"><NavGroups pad="py-2.5" onGo={() => setMenu(false)} /></div>
               <div className="mt-auto rounded-xl bg-white/10 p-3 text-xs text-slate-200"><div className="truncate font-bold text-white">{doc ? (/^dr/i.test(doc) ? doc : 'Dr. ' + doc) : 'Doctor profile not set'}</div></div>
             </aside>
           </div>
