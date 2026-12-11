@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, FilePlus2, Users, Layers, Settings as Cog, Plus, WifiOff, ChevronLeft, Menu, X, Receipt, Boxes, BarChart3, SlidersHorizontal, QrCode, LifeBuoy, ChevronDown } from 'lucide-react';
+import { LayoutDashboard, FilePlus2, Users, Layers, Settings as Cog, Plus, WifiOff, ChevronLeft, Menu, X, Receipt, Boxes, BarChart3, SlidersHorizontal, QrCode, LifeBuoy, ChevronDown, CalendarDays } from 'lucide-react';
 import { Logo, Mark } from './Logo';
 import { cx } from '../lib/util';
 import { useOnline, useUpdate } from '../lib/pwa';
@@ -17,6 +17,7 @@ import { db } from '../lib/db';
 const NAV = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/new', label: 'New Prescription', short: 'New Rx', icon: FilePlus2 },
+  { to: '/appointments', label: 'Appointments', icon: CalendarDays },
   { to: '/patients', label: 'Patients', icon: Users },
   { to: '/bills', label: 'Billing', icon: Receipt },
   { to: '/reports', label: 'Reports', icon: BarChart3 },
@@ -30,7 +31,7 @@ const NAV = [
 
 /** Menu sections: what he uses all day, money, then set-up. */
 const GROUPS: { title: string; tos: string[] }[] = [
-  { title: 'Clinic', tos: ['/', '/new', '/patients'] },
+  { title: 'Clinic', tos: ['/', '/new', '/appointments', '/patients'] },
   { title: 'Money & stock', tos: ['/bills', '/reports', '/stock'] },
   { title: 'Set up', tos: ['/booking', '/masters', '/templates', '/settings', '/help'] },
 ];

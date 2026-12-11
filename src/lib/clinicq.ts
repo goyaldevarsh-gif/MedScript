@@ -25,6 +25,8 @@ export const cqMsg = (e: unknown) => {
   if (c.includes('invalid-credential') || c.includes('wrong-password') || c.includes('user-not-found') || c.includes('invalid-email')) return 'Email or password is wrong.';
   if (c === 'not-staff') return 'This account is not a ClinicQ staff account.';
   if (c.includes('permission-denied')) return 'ClinicQ refused access (check the staff account).';
+  if (c === 'cq-full') return 'That slot is full. Pick another time.';
+  if (c === 'cq-duplicate') return 'This patient already has an appointment that day.';
   if (c.includes('timeout')) return 'Timed out. Check internet.';
   if (c.includes('unavailable') || c.includes('network')) return 'No internet.';
   return 'ClinicQ: ' + ((e as Error)?.message || 'unknown error');
@@ -104,3 +106,53 @@ export async function cqAutoSend(rx: import('./types').Prescription) {
     const rec = recordFromRx(rx, w.clinicId); if (rec) await cqSendRecord(rec);
   } catch { /* the manual button is still there */ }
 }
+
+/* ---- Appointments page (staff of ONE clinic; same rules as ClinicQ's own staff screen) ---- */
+import type { CqClinic, Day } from './cqAppts';
+const clean = <T extends object>(o: T): T => JSON.parse(JSON.stringify(o));
+const memberKey = (n: string) => 'x' + n.trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+/** clinic name, doctors and their slot timings (public document) */
+export async function cqClinic(clinicId: string): Promise<CqClinic | null> {
+  const { fs, F } = await load(); const s = await F.getDoc(F.doc(fs, 'clinics', clinicId));
+  if (!s.exists()) return null; const d = s.data() as { name?: string; doctors?: CqClinic['doctors'] };
+  return { id: clinicId, name: d.name || '', doctors: d.doctors || [] };
+}
+/** public counter of one day: how many are booked in each slot */
+export async function cqDay(clinicId: string, doctorId: string, date: string): Promise<Day | null> {
+  const { fs, F } = await load(); const s = await F.getDoc(F.doc(fs, 'clinics', clinicId, 'days', `${doctorId}_${date}`));
+  return s.exists() ? (s.data() as Day) : null;
+}
+/** live bookings between two dates (one field, so no index is needed) */
+export async function cqWatchRange(clinicId: string, from: string, to: string, cb: (a: CqAppt[]) => void, onErr: (e: unknown) => void): Promise<() => void> {
+  const { fs, F } = await load();
+  return F.onSnapshot(F.query(F.collection(fs, 'clinics', clinicId, 'appts'), F.where('date', '>=', from), F.where('date', '<=', to)),
+    (s) => cb(s.docs.map((d) => d.data() as CqAppt).sort((x, y) => x.date.localeCompare(y.date) || x.time.localeCompare(y.time) || x.token - y.token)), onErr);
+}
+export interface StaffBook { doctorId: string; date: string; time: string; type: string; name: string; age: string; phone: string; reason?: string }
+/** Staff books (or moves) a patient. One transaction: takes the slot, hands out the next token, and, when moving, frees the old place and marks the old booking rescheduled. */
+export async function cqStaffBook(clinicId: string, cap: number, inp: StaffBook, old?: CqAppt): Promise<CqAppt> {
+  const { fs, F } = await load();
+  const id = globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2) + Date.now().toString(36);
+  const mk = memberKey(inp.name); const col = (...p: string[]) => F.doc(fs, 'clinics', clinicId, ...(p as [string, ...string[]]));
+  const dayRef = col('days', `${inp.doctorId}_${inp.date}`); const peopleRef = F.doc(dayRef, 'people', `${inp.phone}_${mk}`); const apptRef = col('appts', id);
+  const oldDayRef = old ? col('days', `${old.doctorId}_${old.date}`) : null; const sameDay = !!oldDayRef && oldDayRef.path === dayRef.path;
+  const oldPid = old?.memberId ? `${old.phone}_${old.memberId}` : '';
+  return F.runTransaction(fs, async (tx) => {
+    const daySnap = await tx.get(dayRef); const pSnap = await tx.get(peopleRef); const oldSnap = oldDayRef && !sameDay ? await tx.get(oldDayRef) : null;
+    const day: Day = daySnap.exists() ? (daySnap.data() as Day) : { last: 0, slots: {} }; const slots = { ...day.slots };
+    if (old && !old.walkIn) {
+      if (sameDay) slots[old.time] = Math.max(0, (slots[old.time] ?? 0) - 1);
+      else if (oldSnap?.exists() && oldDayRef) { const od = oldSnap.data() as Day; tx.set(oldDayRef, { last: od.last, slots: { ...od.slots, [old.time]: Math.max(0, (od.slots[old.time] ?? 0) - 1) } }); }
+    }
+    if (pSnap.exists() && pSnap.data().apptId !== old?.id) throw Object.assign(new Error('dup'), { code: 'cq-duplicate' });
+    if ((slots[inp.time] ?? 0) >= cap) throw Object.assign(new Error('full'), { code: 'cq-full' });
+    const token = day.last + 1; slots[inp.time] = (slots[inp.time] ?? 0) + 1;
+    const appt = clean({ ...inp, clinicId, memberId: mk, id, token, status: 'waiting', createdAt: Date.now() }) as unknown as CqAppt;
+    tx.set(dayRef, { last: token, slots }); tx.set(peopleRef, { apptId: id }); tx.set(apptRef, appt);
+    if (old) { tx.update(col('appts', old.id), { status: 'cancelled', cancelledBy: 'rescheduled' }); if (oldPid && oldPid !== `${inp.phone}_${mk}`) tx.delete(F.doc(oldDayRef!, 'people', oldPid)); }
+    return appt;
+  });
+}
+
+/** the patient is at the clinic (no reception desk needed): mark Arrived */
+export const cqMarkArrived = (a: CqAppt) => patch(a, { arrivedAt: Date.now() });

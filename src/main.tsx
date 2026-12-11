@@ -11,6 +11,7 @@ import PatientDetail from './pages/PatientDetail';
 import Templates from './pages/Templates';
 import Stock from './pages/Stock';
 import Booking from './pages/Booking';
+import Appointments from './pages/Appointments';
 import Help from './pages/Help';
 import Masters from './pages/Masters';
 import Reports from './pages/Reports';
@@ -44,6 +45,7 @@ function Boot() {
           <Route path="bills" element={<Bills />} />
           <Route path="bill/:id" element={<Bill />} />
           <Route path="masters" element={<Masters />} />
+          <Route path="appointments" element={<Appointments />} />
           <Route path="booking" element={<Booking />} />
           <Route path="help" element={<Help />} />
           <Route path="reports" element={<Reports />} />
