@@ -1,0 +1,77 @@
+import { useMemo, useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { ChevronDown, Copy, LifeBuoy, Mail, MessageCircle, Search } from 'lucide-react';
+import { db, useSettings } from '../lib/db';
+import { Btn, Card } from '../components/ui';
+import { cx } from '../lib/util';
+
+declare const __BUILD__: string;
+
+interface Q { g: string; q: string; a: string }
+/** Plain answers to what people ask most. Only things the app really does. */
+
+export const FAQ: Q[] = [
+  { g: 'Getting started', q: 'How do I make a prescription quickly?', a: 'New Prescription → pick the patient (or add one) → type the diagnosis → add medicines from your templates or chips → Finalize. Each finished prescription can be shared as a PDF on WhatsApp.' },
+  { g: 'Getting started', q: 'I do not see a new feature or my change', a: 'Close the app completely (swipe it away) and open it again. The app updates itself in the background and shows the new version on the next open.' },
+  { g: 'Getting started', q: 'How do I put it on my phone like an app?', a: 'Android Chrome: menu → Install app. iPhone Safari: Share → Add to Home Screen. After that it opens full screen and works without internet.' },
+  { g: 'Prescriptions', q: 'Can I edit a prescription after finalizing?', a: 'A finalized prescription is locked so the record stays true. Open the patient, tap the copy icon on that prescription ("Duplicate as draft"), change what you need and finalize the new one.' },
+  { g: 'Prescriptions', q: 'How do I delete a prescription or a patient?', a: 'Prescription: tap the bin icon, press Continue, tick "Yes, I really want to delete" and confirm. Patient: bin icon in the Patients list or on the patient page. Both show an Undo for a few seconds.' },
+  { g: 'Prescriptions', q: 'What is the Assessment card?', a: 'Power, sensation, 2PD, outcome score and surgery date for the visit. It shows only what the diagnosis needs (hand shows 2PD, knee shows power). Tap "+ Power", "+ Sensation" or "+ Score" to add more. It prints only if you switch print on.' },
+  { g: 'Billing & stock', q: 'How do I make a bill?', a: 'From a finalized prescription tap the Bill button, or open Billing → New bill. OPD fee, medicines, braces, plaster, procedures and surgery all go on one bill. You can set an earlier date, take part payments and make refunds.' },
+  { g: 'Billing & stock', q: 'Where do I set my fees?', a: 'Masters → Fees. Fill the common items once. If two clinics charge differently, choose the clinic at the top and change only what differs.' },
+  { g: 'Billing & stock', q: 'How does stock work?', a: 'Open Stock and add items with counts. When a bill uses a stock item, the count goes down by itself, and comes back if you cancel the bill. Items below the "low at" number are flagged.' },
+  { g: 'Booking & desk', q: 'How do patients book an appointment?', a: 'Menu → Booking link & QR. Print the QR poster for the clinic or send the link on WhatsApp. Bookings show on the reception desk, where you mark Arrived and start the prescription.' },
+  { g: 'Booking & desk', q: 'What is the welcome message?', a: 'When you add a new patient with a mobile number, a tick opens a ready WhatsApp message (registered, patient ID, booking link). You only press send. Untick it any time.' },
+  { g: 'Booking & desk', q: 'How do I remind patients about follow-up?', a: 'The Dashboard lists follow-ups due. Tap the reminder on a row and WhatsApp opens with the message ready.' },
+  { g: 'Data & safety', q: 'Where is my data stored?', a: 'On this device, in the app itself. Clearing browser data or losing the phone deletes it. Download a backup regularly: Settings → Backup & restore.' },
+  { g: 'Data & safety', q: 'How do I move to a new phone or laptop?', a: 'On the old device: Settings → Backup & restore → download the backup file. On the new device open the app, same page, and restore that file.' },
+  { g: 'Problems', q: 'The PDF or print looks wrong', a: 'Use "Ask or report" below. Say what looked wrong and the phone model. Leave patient names out.' },
+  { g: 'Problems', q: 'The app is slow or stuck', a: 'Close it fully and reopen. If it still happens, use "Ask or report". It adds the app version for you.' },
+];
+
+type Contact = { wa: string; email: string };
+const waDigits = (v: string) => { const d = (v || '').replace(/\D/g, '').replace(/^0+/, ''); return d.length === 10 ? '91' + d : d; };
+
+export default function Help() {
+  const s = useSettings();
+  const [q, setQ] = useState(''); const [open, setOpen] = useState<number | null>(null);
+  const [kind, setKind] = useState<'Question' | 'Problem' | 'Idea'>('Question'); const [text, setText] = useState(''); const [copied, setCopied] = useState(false);
+  const contact = (useLiveQuery(async () => ((await db.settings.get('support'))?.value || { wa: '', email: '' }) as Contact, []) || { wa: '', email: '' }) as Contact;
+  const counts = useLiveQuery(async () => ({ pt: await db.patients.count(), rx: await db.prescriptions.count() }), []);
+  const list = useMemo(() => { const t = q.trim().toLowerCase(); return FAQ.map((f, i) => ({ ...f, i })).filter((f) => !t || (f.q + ' ' + f.a + ' ' + f.g).toLowerCase().includes(t)); }, [q]);
+  const groups = [...new Set(list.map((f) => f.g))];
+  const diag = `MedScript ${typeof __BUILD__ === 'string' ? __BUILD__ : ''}\n${navigator.userAgent}\nOnline: ${navigator.onLine ? 'yes' : 'no'} · Screen: ${innerWidth}x${innerHeight}${counts ? ` · Patients ${counts.pt}, Rx ${counts.rx}` : ''}${s?.doctor.fullName ? `\nDoctor: ${s.doctor.fullName}` : ''}`;
+  const body = `[${kind}] ${text.trim() || '(write here)'}\n\n--\n${diag}\n(No patient details are included.)`;
+  const save = (c: Partial<Contact>) => db.settings.put({ key: 'support', value: { ...contact, ...c } });
+  return (
+    <div className="mx-auto max-w-2xl space-y-3 p-4 pb-10">
+      <h1 className="flex items-center gap-2 text-2xl font-extrabold"><LifeBuoy size={24} /> Help & support</h1>
+      <div className="relative"><Search size={16} className="absolute left-3 top-3 text-slate-400" /><input className="field !pl-9" placeholder="Search, e.g. bill, backup, delete" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search help" /></div>
+      {groups.map((g) => (
+        <Card key={g} className="p-0">
+          <div className="border-b border-slate-100 px-3 py-2 text-xs font-extrabold uppercase tracking-wide text-slate-500">{g}</div>
+          {list.filter((f) => f.g === g).map((f) => (
+            <div key={f.i} className="border-b border-slate-100 last:border-0">
+              <button className="flex w-full items-center justify-between gap-2 px-3 py-3 text-left text-sm font-bold" aria-expanded={open === f.i || !!q.trim()} onClick={() => setOpen(open === f.i ? null : f.i)}>{f.q}<ChevronDown size={16} className={cx('shrink-0 text-slate-400 transition', (open === f.i || q.trim()) && 'rotate-180')} /></button>
+              {(open === f.i || q.trim()) && <p className="px-3 pb-3 text-sm leading-relaxed text-slate-600">{f.a}</p>}
+            </div>
+          ))}
+        </Card>
+      ))}
+      {!list.length && <Card className="p-4 text-sm text-slate-500">Nothing matches "{q}". Ask below and it can be added here.</Card>}
+      <Card className="space-y-2 p-3">
+        <div className="text-base font-extrabold">Still stuck? Ask or report</div>
+        <div className="flex gap-1.5">{(['Question', 'Problem', 'Idea'] as const).map((k) => <button key={k} onClick={() => setKind(k)} className={cx('rounded-full border px-3 py-1 text-xs font-bold', kind === k ? 'border-brand bg-brand text-white' : 'border-slate-200 bg-white text-slate-600')}>{k}</button>)}</div>
+        <textarea className="field min-h-24" placeholder="What happened, or what do you want to know? Do not write patient names." value={text} onChange={(e) => setText(e.target.value)} aria-label="Your message" />
+        <div className="flex flex-wrap gap-2">
+          <Btn size="sm" disabled={!text.trim() || waDigits(contact.wa).length < 10} onClick={() => window.open(`https://wa.me/${waDigits(contact.wa)}?text=${encodeURIComponent(body)}`, '_blank')}><MessageCircle size={15} /> WhatsApp</Btn>
+          <Btn size="sm" variant="secondary" disabled={!text.trim() || !contact.email.includes('@')} onClick={() => window.open(`mailto:${contact.email}?subject=${encodeURIComponent('MedScript ' + kind.toLowerCase())}&body=${encodeURIComponent(body)}`)}><Mail size={15} /> Email</Btn>
+          <Btn size="sm" variant="ghost" onClick={async () => { try { await navigator.clipboard.writeText(diag); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* ignore */ } }}><Copy size={15} /> {copied ? 'Copied' : 'Copy app details'}</Btn>
+        </div>
+        <details className="text-xs text-slate-500" open={!contact.wa && !contact.email}><summary className="cursor-pointer font-bold">Who gets these messages?</summary>
+          <div className="mt-1 grid gap-2 sm:grid-cols-2"><input className="field" inputMode="tel" placeholder="WhatsApp number" defaultValue={contact.wa} onBlur={(e) => save({ wa: e.target.value.trim() })} aria-label="Support WhatsApp number" /><input className="field" type="email" placeholder="Email (optional)" defaultValue={contact.email} onBlur={(e) => save({ email: e.target.value.trim() })} aria-label="Support email" /></div>
+          <p className="mt-1">Set this once. Messages open in your own WhatsApp or mail app, ready to send. The app version and phone details go along, never patient information.</p></details>
+      </Card>
+    </div>
+  );
+}
