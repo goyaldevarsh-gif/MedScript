@@ -1,12 +1,13 @@
 import { db, getSettings } from './db';
 import type { AppSettings } from './types';
 import { cloud } from './ovcloud';
+import { isKKey, mergeFirst } from './syncmerge';
 
 /* Cross-device sync for the doctor's OWN account (same login as OrthoVault).
    Every record is one small doc at users/{uid}/msSync/{key}: { t, id, v (JSON), u (time), del? }.
    Newest edit wins. Big images inside finalised Rx snapshots are not uploaded (they are re-attached from settings). */
-type Tbl = 'p' | 'r' | 't' | 'm' | 'c' | 's';
-const TABLES = { p: db.patients, r: db.prescriptions, t: db.templates, m: db.meta, c: db.medicines } as const;
+type Tbl = 'p' | 'r' | 't' | 'm' | 'c' | 's' | 'i' | 'k';
+const TABLES = { p: db.patients, r: db.prescriptions, t: db.templates, m: db.meta, c: db.medicines, i: db.invoices } as const;
 const SKIP_SETTINGS = new Set(['ovEmail', 'orthovaultUrl', 'lastBackupAt', 'seeded']);
 const syncable = (t: Tbl, row: any) => t === 't' ? !row.builtIn : t === 'c' ? row.source === 'custom' || row.source === 'import' : true;
 
@@ -44,6 +45,7 @@ export function touch(key: string) { if (applying || !started) return; queue.add
 async function docFor(key: string): Promise<{ t: string; id: string; v: string } | null> {
   const t = key[0] as Tbl, id = key.slice(2);
   if (t === 's') { const s: any = await getSettings(); return id in s ? { t, id, v: JSON.stringify(s[id]) } : null; }
+  if (t === 'k') { if (!isKKey(id)) return null; const r = await db.settings.get(id); return r && r.value != null ? { t, id, v: JSON.stringify(r.value) } : null; }
   const row: any = await (TABLES as any)[t].get(id);
   if (!row || !syncable(t, row)) return null;
   return { t, id, v: JSON.stringify(t === 'r' ? slim(row) : row) };
@@ -52,7 +54,7 @@ async function push(key: string, force = false) {
   const c = await cloud(); if (!c) return;
   const d = await docFor(key);
   const hs = lget(HK), us = lget(UK);
-  if (!d) { if (!us[key]) return; const u = Date.now(); await c.F.setDoc(c.F.doc(c.fs, 'users', c.uid, 'msSync', key.replace('/', '_')), { t: key[0], id: key.slice(2), del: true, u }); us[key] = u; delete hs[key]; lset(UK, us); lset(HK, hs); return; }
+  if (!d) { if (!us[key] || key[0] === 'k') return; const u = Date.now(); await c.F.setDoc(c.F.doc(c.fs, 'users', c.uid, 'msSync', key.replace('/', '_')), { t: key[0], id: key.slice(2), del: true, u }); us[key] = u; delete hs[key]; lset(UK, us); lset(HK, hs); return; }
   const h = hash(d.v); if (!force && hs[key] === h) return;
   if (d.v.length > 900000) { console.warn('sync: too large', key); return; }
   const u = Date.now();
@@ -80,6 +82,9 @@ async function applyDoc(d: any) {
     let val = JSON.parse(d.v);
     if (d.id === 'rxCounter' || d.id === 'patientCounter') val = Math.max(Number(cur[d.id]) || 0, Number(val) || 0);
     await db.settings.put({ key: 'main', value: { ...(row?.value || cur), [d.id]: val } });
+  } else if (d.t === 'k') {
+    if (d.del || !isKKey(d.id)) return;
+    await db.settings.put({ key: d.id, value: JSON.parse(d.v) });
   } else {
     const tb: any = (TABLES as any)[d.t]; if (!tb) return;
     if (d.del) await tb.delete(d.id); else await tb.put(d.t === 'r' ? await refill(JSON.parse(d.v)) : JSON.parse(d.v));
@@ -97,6 +102,11 @@ async function onRemote(docs: any[]) {
     for (const d of sorted) {
       const key = d.t + ':' + d.id; remoteKeys.add(key);
       if ((us[key] || 0) >= d.u) continue;
+      if (d.t === 'k' && !d.del && isKKey(d.id) && !us[key]) { // first meeting of a fees/stock row: keep both sides
+        const local = (await db.settings.get(d.id))?.value; const merged = mergeFirst(local, JSON.parse(d.v));
+        await db.settings.put({ key: d.id, value: merged });
+        const u2 = lget(UK), h2 = lget(HK); u2[key] = d.u; h2[key] = ''; lset(UK, u2); lset(HK, h2); queue.add(key); continue;
+      }
       if (!us[key] && !d.del && d.t !== 's') { // first meeting: keep the newer of local vs cloud
         const local: any = await (TABLES as any)[d.t]?.get(d.id);
         if (local?.updatedAt && local.updatedAt > d.u) { queue.add(key); continue; }
@@ -106,7 +116,8 @@ async function onRemote(docs: any[]) {
     if (first) { // push everything the cloud has never seen
       first = false;
       const us2 = lget(UK);
-      for (const t of ['p', 'r', 't', 'm', 'c'] as const) for (const row of await (TABLES as any)[t].toArray()) if (syncable(t, row) && !remoteKeys.has(t + ':' + row.id)) queue.add(t + ':' + row.id);
+      for (const t of ['p', 'r', 't', 'm', 'c', 'i'] as const) for (const row of await (TABLES as any)[t].toArray()) if (syncable(t, row) && !remoteKeys.has(t + ':' + row.id)) queue.add(t + ':' + row.id);
+      for (const r of await db.settings.toArray()) if (isKKey(r.key) && !remoteKeys.has('k:' + r.key)) queue.add('k:' + r.key);
       for (const k of Object.keys(await getSettings())) if (!SKIP_SETTINGS.has(k) && !remoteKeys.has('s:' + k) && !us2['s:' + k]) queue.add('s:' + k);
     }
   } finally { applying = false; }
@@ -116,14 +127,15 @@ async function onRemote(docs: any[]) {
 let hooked = false;
 function hook() {
   if (hooked) return; hooked = true;
-  for (const t of ['p', 'r', 't', 'm', 'c'] as const) {
+  for (const t of ['p', 'r', 't', 'm', 'c', 'i'] as const) {
     const tb: any = (TABLES as any)[t];
     tb.hook('creating', (pk: any, obj: any) => { touch(t + ':' + (pk ?? obj.id)); });
     tb.hook('updating', (_m: any, pk: any) => { touch(t + ':' + pk); });
     tb.hook('deleting', (pk: any) => { touch(t + ':' + pk); });
   }
   const onS = () => touch('s:*');
-  db.settings.hook('creating', onS); db.settings.hook('updating', onS);
+  db.settings.hook('creating', (pk: any, obj: any) => { onS(); const k = String(pk ?? obj?.key ?? ''); if (isKKey(k)) touch('k:' + k); });
+  db.settings.hook('updating', (_m: any, pk: any) => { onS(); if (isKKey(String(pk))) touch('k:' + pk); });
 }
 
 /** Starts live two-way sync for the signed-in account. Safe to call repeatedly. */

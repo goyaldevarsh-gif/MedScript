@@ -28,7 +28,7 @@ export default function OvLinkCard({ s }: { s: AppSettings }) {
         <div className="space-y-3">
           <div className="rounded-xl bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-800">Linked as {s.ovEmail}</div>
           <div className="flex flex-wrap gap-2"><Btn onClick={check}>Test connection</Btn><Btn variant="secondary" onClick={() => { syncNow(); startSync(s.ovEmail || ''); }}>Sync now</Btn><Btn variant="secondary" onClick={unlink}>Unlink this device</Btn></div>
-          <div className="rounded-xl bg-blue-50 px-4 py-3 text-sm font-bold text-blue-900">Auto-sync: {sync}<div className="mt-1 text-xs font-semibold text-blue-800">Patients, prescriptions, templates, logo, signature and settings stay the same on every device where you sign in with this account.</div></div>
+          <div className="rounded-xl bg-blue-50 px-4 py-3 text-sm font-bold text-blue-900">Auto-sync: {sync}<div className="mt-1 text-xs font-semibold text-blue-800">Patients, prescriptions, bills, fees, stock, templates, logo, signature and settings stay the same on every device where you sign in with this account.</div></div>
           {chk && <div className="rounded-xl bg-slate-100 px-4 py-3 text-sm font-bold text-slate-800">{chk}</div>}
         </div>
       ) : (
