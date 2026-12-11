@@ -22,6 +22,7 @@ function printPoster(c: Clinic, doctor: string, qr: string, link: string) {
 
 /** One place to get the patient booking link and QR of each clinic: copy it, send it on WhatsApp, or print the QR for the reception desk. */
 export default function Booking() {
+  useEffect(() => { try { localStorage.setItem('ms-booking-seen', '1'); } catch { /* ignore */ } }, []);
   const s = useSettings();
   const base = useLiveQuery(async () => ((await db.settings.get('bookbase'))?.value as string) || DEFAULT_BOOK_BASE, []) || DEFAULT_BOOK_BASE;
   const ids = (useLiveQuery(async () => ((await db.settings.get('bookids'))?.value || {}) as Record<string, string>, []) || {}) as Record<string, string>;

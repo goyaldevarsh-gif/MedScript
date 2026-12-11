@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { ChevronDown, Copy, LifeBuoy, Mail, MessageCircle, Search } from 'lucide-react';
+import { Check, ChevronDown, Copy, LifeBuoy, Mail, MessageCircle, Search } from 'lucide-react';
 import { db, useSettings } from '../lib/db';
+import { cqWho } from '../lib/clinicq';
 import { Btn, Card } from '../components/ui';
 import { cx } from '../lib/util';
 
@@ -30,13 +31,13 @@ export const FAQ: Q[] = [
   { g: 'Problems', q: 'The app is slow or stuck', a: 'Close it fully and reopen. If it still happens, use "Ask or report". It adds the app version for you.' },
 ];
 
-const SETUP: { t: string; d: string; to: string }[] = [
-  { t: 'Your name, registration no. and clinic', d: 'These print on every prescription. Add your signature too.', to: '/settings' },
-  { t: 'Your fees', d: 'OPD fee, brace, plaster, procedures. Set once, the bill fills itself.', to: '/masters' },
-  { t: 'Stock you keep (optional)', d: 'Splints, braces, bandages. Counts go down as you bill.', to: '/stock' },
-  { t: 'Booking link and QR', d: 'Print the QR for the clinic wall or send the link on WhatsApp.', to: '/booking' },
-  { t: 'Appointments: sign in once', d: 'Use the ClinicQ staff login for your clinic. It is given by whoever set up ClinicQ for you.', to: '/appointments' },
-  { t: 'Take your first backup', d: 'Data lives on this device. A backup file keeps it safe.', to: '/settings' },
+const SETUP: { id: string; t: string; d: string; to: string }[] = [
+  { id: 'me', t: 'Your name, registration no. and clinic', d: 'These print on every prescription. Add your signature too.', to: '/settings' },
+  { id: 'fees', t: 'Your fees', d: 'OPD fee, brace, plaster, procedures. Set once, the bill fills itself.', to: '/masters' },
+  { id: 'stock', t: 'Stock you keep (optional)', d: 'Splints, braces, bandages. Counts go down as you bill.', to: '/stock' },
+  { id: 'book', t: 'Booking link and QR', d: 'Print the QR for the clinic wall or send the link on WhatsApp.', to: '/booking' },
+  { id: 'appt', t: 'Appointments: sign in once', d: 'Use the ClinicQ staff login for your clinic. It is given by whoever set up ClinicQ for you.', to: '/appointments' },
+  { id: 'backup', t: 'Take your first backup', d: 'Data lives on this device. A backup file keeps it safe.', to: '/settings' },
 ];
 const DAY: { t: string; d: string }[] = [
   { t: 'Appointments', d: 'Patient bookings from the QR or link appear here by themselves. Walk-in or phone booking: tap New appointment.' },
@@ -47,18 +48,34 @@ const DAY: { t: string; d: string }[] = [
   { t: 'Follow-up', d: 'Dashboard lists who is due. Tap Remind and WhatsApp opens with the message ready.' },
 ];
 function StartHere() {
-  const [open, setOpen] = useState(true);
+  const s = useSettings(); const [open, setOpen] = useState(true); const [cq, setCq] = useState(false);
+  useEffect(() => { cqWho().then((w) => setCq(!!w)).catch(() => setCq(false)); }, []);
+  const prices = useLiveQuery(async () => Object.keys(((await db.settings.get('prices'))?.value as Record<string, number>) || {}).length, [], 0);
+  const stock = useLiveQuery(async () => (((await db.settings.get('stock'))?.value as unknown[]) || []).length, [], 0);
+  const c = s?.clinics.find((x) => x.id === s.defaultClinicId) || s?.clinics[0];
+  let seenBook = false; try { seenBook = localStorage.getItem('ms-booking-seen') === '1'; } catch { /* ignore */ }
+  const done: Record<string, boolean> = {
+    me: !!(s && s.doctor.fullName.trim() && s.doctor.regNo.trim() && c?.name.trim() && c?.address.trim() && s.signature.dataUrl),
+    fees: (prices || 0) > 0, stock: (stock || 0) > 0, book: seenBook, appt: cq, backup: !!s?.lastBackupAt,
+  };
+  const left = SETUP.filter((x) => !done[x.id]); const n = SETUP.length - left.length;
   return (
     <Card className="p-0">
-      <button className="flex w-full items-center justify-between px-3 py-3 text-left" onClick={() => setOpen(!open)} aria-expanded={open}>
-        <span className="text-base font-extrabold">Start here: new to MedScript?</span><ChevronDown size={18} className={cx('text-slate-400 transition', open && 'rotate-180')} />
+      <button className="flex w-full items-center justify-between gap-2 px-3 py-3 text-left" onClick={() => setOpen(!open)} aria-expanded={open}>
+        <span><span className="block text-base font-extrabold">{left.length ? 'Start here: new to MedScript?' : 'Setup complete ✓'}</span>
+          <span className="block text-xs font-semibold text-slate-500">{left.length ? `Setup ${n} of ${SETUP.length} done · ${left.length} left` : 'Everything is set. The daily flow is below.'}</span></span>
+        <ChevronDown size={18} className={cx('shrink-0 text-slate-400 transition', open && 'rotate-180')} />
       </button>
+      <div className="mx-3 mb-2 h-1.5 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-brand transition-all" style={{ width: `${(n / SETUP.length) * 100}%` }} /></div>
       {open && (
         <div className="space-y-4 border-t border-slate-100 px-3 pb-4 pt-3">
-          <div>
-            <div className="mb-1.5 text-xs font-extrabold uppercase tracking-wide text-slate-500">Set up once (about 10 minutes)</div>
-            <ol className="space-y-1.5">{SETUP.map((x, i) => <li key={x.t}><Link to={x.to} className="flex gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2 active:bg-slate-50"><span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-50 text-xs font-extrabold text-brand">{i + 1}</span><span><span className="block text-sm font-bold">{x.t}</span><span className="block text-xs text-slate-500">{x.d}</span></span></Link></li>)}</ol>
-          </div>
+          {left.length > 0 && (
+            <div>
+              <div className="mb-1.5 text-xs font-extrabold uppercase tracking-wide text-slate-500">Still to do</div>
+              <ol className="space-y-1.5">{left.map((x) => <li key={x.id}><Link to={x.to} className="flex gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2 active:bg-slate-50"><span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 border-slate-300" /><span><span className="block text-sm font-bold">{x.t}</span><span className="block text-xs text-slate-500">{x.d}</span></span></Link></li>)}</ol>
+            </div>
+          )}
+          {n > 0 && <div className="space-y-0.5">{SETUP.filter((x) => done[x.id]).map((x) => <div key={x.id} className="flex items-center gap-2 px-1 text-xs font-semibold text-emerald-700"><Check size={14} /> {x.t.replace(' (optional)', '')}</div>)}</div>}
           <div>
             <div className="mb-1.5 text-xs font-extrabold uppercase tracking-wide text-slate-500">Every patient, one flow</div>
             <ol className="space-y-1.5">{DAY.map((x, i) => <li key={x.t} className="flex gap-3 rounded-xl bg-slate-50 px-3 py-2"><span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-800 text-xs font-extrabold text-white">{i + 1}</span><span><span className="block text-sm font-bold">{x.t}</span><span className="block text-xs text-slate-600">{x.d}</span></span></li>)}</ol>
