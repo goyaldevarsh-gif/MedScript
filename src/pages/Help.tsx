@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ChevronDown, Copy, LifeBuoy, Mail, MessageCircle, Search } from 'lucide-react';
 import { db, useSettings } from '../lib/db';
@@ -29,6 +30,46 @@ export const FAQ: Q[] = [
   { g: 'Problems', q: 'The app is slow or stuck', a: 'Close it fully and reopen. If it still happens, use "Ask or report". It adds the app version for you.' },
 ];
 
+const SETUP: { t: string; d: string; to: string }[] = [
+  { t: 'Your name, registration no. and clinic', d: 'These print on every prescription. Add your signature too.', to: '/settings' },
+  { t: 'Your fees', d: 'OPD fee, brace, plaster, procedures. Set once, the bill fills itself.', to: '/masters' },
+  { t: 'Stock you keep (optional)', d: 'Splints, braces, bandages. Counts go down as you bill.', to: '/stock' },
+  { t: 'Booking link and QR', d: 'Print the QR for the clinic wall or send the link on WhatsApp.', to: '/booking' },
+  { t: 'Appointments: sign in once', d: 'Use the ClinicQ staff login for your clinic. It is given by whoever set up ClinicQ for you.', to: '/appointments' },
+  { t: 'Take your first backup', d: 'Data lives on this device. A backup file keeps it safe.', to: '/settings' },
+];
+const DAY: { t: string; d: string }[] = [
+  { t: 'Appointments', d: 'Patient bookings from the QR or link appear here by themselves. Walk-in or phone booking: tap New appointment.' },
+  { t: 'Arrived', d: 'When the patient reaches the clinic, tap Arrived on their card.' },
+  { t: 'Start prescription', d: 'The next button on the same card. Diagnosis, medicines, advice, then Finalize.' },
+  { t: 'Create bill', d: 'After the prescription is final the same card shows Create bill. Fees and stock fill in by themselves.' },
+  { t: 'Paid or Due', d: 'The card shows Paid or the amount due. Tap it to take payment.' },
+  { t: 'Follow-up', d: 'Dashboard lists who is due. Tap Remind and WhatsApp opens with the message ready.' },
+];
+function StartHere() {
+  const [open, setOpen] = useState(true);
+  return (
+    <Card className="p-0">
+      <button className="flex w-full items-center justify-between px-3 py-3 text-left" onClick={() => setOpen(!open)} aria-expanded={open}>
+        <span className="text-base font-extrabold">Start here: new to MedScript?</span><ChevronDown size={18} className={cx('text-slate-400 transition', open && 'rotate-180')} />
+      </button>
+      {open && (
+        <div className="space-y-4 border-t border-slate-100 px-3 pb-4 pt-3">
+          <div>
+            <div className="mb-1.5 text-xs font-extrabold uppercase tracking-wide text-slate-500">Set up once (about 10 minutes)</div>
+            <ol className="space-y-1.5">{SETUP.map((x, i) => <li key={x.t}><Link to={x.to} className="flex gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2 active:bg-slate-50"><span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-50 text-xs font-extrabold text-brand">{i + 1}</span><span><span className="block text-sm font-bold">{x.t}</span><span className="block text-xs text-slate-500">{x.d}</span></span></Link></li>)}</ol>
+          </div>
+          <div>
+            <div className="mb-1.5 text-xs font-extrabold uppercase tracking-wide text-slate-500">Every patient, one flow</div>
+            <ol className="space-y-1.5">{DAY.map((x, i) => <li key={x.t} className="flex gap-3 rounded-xl bg-slate-50 px-3 py-2"><span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-800 text-xs font-extrabold text-white">{i + 1}</span><span><span className="block text-sm font-bold">{x.t}</span><span className="block text-xs text-slate-600">{x.d}</span></span></li>)}</ol>
+            <p className="mt-2 text-xs text-slate-500">No appointment (walk-in)? Use New Prescription directly. The bill and follow-up work the same.</p>
+          </div>
+        </div>
+      )}
+    </Card>
+  );
+}
+
 type Contact = { wa: string; email: string };
 /** Where problems and questions land unless the doctor sets another address. */
 const DEFAULT_SUPPORT_EMAIL = 'orthovault1@gmail.com';
@@ -54,6 +95,7 @@ export default function Help() {
   return (
     <div className="mx-auto max-w-2xl space-y-3 p-4 pb-10">
       <h1 className="flex items-center gap-2 text-2xl font-extrabold"><LifeBuoy size={24} /> Help & support</h1>
+      <StartHere />
       <div className="relative"><Search size={16} className="absolute left-3 top-3 text-slate-400" /><input className="field !pl-9" placeholder="Search, e.g. bill, backup, delete" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search help" /></div>
       {groups.map((g) => (
         <Card key={g} className="p-0">
