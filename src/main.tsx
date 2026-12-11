@@ -13,6 +13,7 @@ import Stock from './pages/Stock';
 import Booking from './pages/Booking';
 import Appointments from './pages/Appointments';
 import Help from './pages/Help';
+import Guide from './pages/Guide';
 import Masters from './pages/Masters';
 import Reports from './pages/Reports';
 import Bills from './pages/Bills';
@@ -48,6 +49,7 @@ function Boot() {
           <Route path="appointments" element={<Appointments />} />
           <Route path="booking" element={<Booking />} />
           <Route path="help" element={<Help />} />
+          <Route path="guide" element={<Guide />} />
           <Route path="reports" element={<Reports />} />
           <Route path="stock" element={<Stock />} />
           <Route path="settings" element={<SettingsPage />} />

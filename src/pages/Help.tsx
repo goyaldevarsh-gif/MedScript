@@ -113,6 +113,7 @@ export default function Help() {
     <div className="mx-auto max-w-2xl space-y-3 p-4 pb-10">
       <h1 className="flex items-center gap-2 text-2xl font-extrabold"><LifeBuoy size={24} /> Help & support</h1>
       <StartHere />
+      <Link to="/guide" className="block rounded-xl border border-teal-200 bg-teal-50 px-3 py-2.5 text-sm font-bold text-teal-900">Read the full user guide, step by step →</Link>
       <div className="relative"><Search size={16} className="absolute left-3 top-3 text-slate-400" /><input className="field !pl-9" placeholder="Search, e.g. bill, backup, delete" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search help" /></div>
       {groups.map((g) => (
         <Card key={g} className="p-0">
