@@ -36,7 +36,7 @@ const SETUP: { id: string; t: string; d: string; to: string }[] = [
   { id: 'fees', t: 'Your fees', d: 'OPD fee, brace, plaster, procedures. Set once, the bill fills itself.', to: '/masters' },
   { id: 'stock', t: 'Stock you keep (optional)', d: 'Splints, braces, bandages. Counts go down as you bill.', to: '/stock' },
   { id: 'book', t: 'Booking link and QR', d: 'Print the QR for the clinic wall or send the link on WhatsApp.', to: '/booking' },
-  { id: 'appt', t: 'Appointments: sign in once', d: 'Use the ClinicQ staff login for your clinic. It is given by whoever set up ClinicQ for you.', to: '/appointments' },
+  { id: 'appt', t: 'Appointments: sign in once', d: 'Open Appointments and enter your email and a password. A new email creates your account and your clinic.', to: '/appointments' },
   { id: 'backup', t: 'Take your first backup', d: 'Data lives on this device. A backup file keeps it safe.', to: '/settings' },
 ];
 const DAY: { t: string; d: string }[] = [
