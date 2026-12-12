@@ -5,14 +5,14 @@ const DAY = 86400000;
 const now = Date.UTC(2026, 11, 12);
 
 describe('licence decision', () => {
-  it('is in trial for 30 days from account creation', () => {
+  it('is in trial for 15 days from account creation', () => {
     expect(decide(now, 0, false, now).state).toBe('trial');
     expect(decide(now, 0, false, now).days).toBe(TRIAL_DAYS);
-    expect(decide(now - 29 * DAY, 0, false, now).days).toBe(1);
+    expect(decide(now - 14 * DAY, 0, false, now).days).toBe(1);
   });
   it('locks after the trial when nothing was paid', () => {
-    expect(decide(now - 31 * DAY, 0, false, now).state).toBe('expired');
-    expect(decide(now - 30 * DAY, 0, false, now).state).toBe('expired');
+    expect(decide(now - 16 * DAY, 0, false, now).state).toBe('expired');
+    expect(decide(now - 15 * DAY, 0, false, now).state).toBe('expired');
   });
   it('a paid or granted licence unlocks even after the trial', () => {
     expect(decide(now - 90 * DAY, now + DAY, false, now).state).toBe('ok');
