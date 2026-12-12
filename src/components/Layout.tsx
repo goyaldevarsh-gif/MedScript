@@ -12,6 +12,8 @@ import { useCustomAdvice } from '../lib/masters';
 import { setCustomHi } from '../data/advice';
 import { flushOv } from '../lib/ovsync';
 import { startSync, stopSync } from '../lib/sync';
+import { useLicence } from '../lib/licence';
+import LicenceGate, { TrialStrip } from './LicenceGate';
 import { db } from '../lib/db';
 
 const NAV = [
@@ -79,6 +81,7 @@ export default function Layout() {
   const upd = useUpdate();
   const s = useSettings();
   const [wizard, closeWizard] = useWizardGate();
+  const [lic, recheckLic] = useLicence();
   const doc = s?.doctor.fullName;
   const ovEmail = s?.ovEmail;
   useEffect(() => { // one-off tidy: drop empty drafts (no medicines) left behind by older versions
@@ -94,6 +97,7 @@ export default function Layout() {
   }, [ovEmail, online]);
   return (
     <div className="flex h-full">
+      <LicenceGate st={lic} recheck={recheckLic} />
       {wizard === false && <SpecialtyPrompt />}
       {wizard === true && <SetupWizard onClose={closeWizard} />}
       {upd.available && (
@@ -116,6 +120,7 @@ export default function Layout() {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
+        <TrialStrip st={lic} />
         {/* Mobile header */}
         <header className="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-2.5 md:hidden">
           <div className="flex items-center gap-2">

@@ -71,6 +71,30 @@ export async function cqRegister(email: string, password: string, clinicName: st
   batch.set(b.F.doc(b.fs, 'staff', uid), { clinicId: id });
   await batch.commit();
 }
+
+/* ---- licence (trial, paid, free). Rules: a doctor reads only licenses/{own email}; only admins write. ---- */
+export interface Licence { email: string; plan: string; until: number }
+export async function cqAuthInfo(): Promise<{ uid: string; email: string; created: number } | null> {
+  const b = await load(); await b.auth.authStateReady();
+  const u = b.auth.currentUser; if (!u) return null;
+  return { uid: u.uid, email: (u.email || '').toLowerCase(), created: Date.parse(u.metadata.creationTime || '') || 0 };
+}
+export async function cqLicenceRead(email: string): Promise<Licence | null> {
+  const b = await load(); const d = await b.F.getDoc(b.F.doc(b.fs, 'licenses', email.toLowerCase()));
+  return d.exists() ? (d.data() as Licence) : null;
+}
+export async function cqIsAdmin(uid: string): Promise<boolean> {
+  const b = await load(); try { return (await b.F.getDoc(b.F.doc(b.fs, 'admins', uid))).exists(); } catch { return false; }
+}
+export async function cqLicenceList(): Promise<Licence[]> {
+  const b = await load(); const s = await b.F.getDocs(b.F.collection(b.fs, 'licenses'));
+  return s.docs.map((d) => d.data() as Licence).sort((x, y) => y.until - x.until);
+}
+export async function cqLicenceSave(email: string, plan: string, until: number) {
+  const b = await load(); const e = email.trim().toLowerCase();
+  await b.F.setDoc(b.F.doc(b.fs, 'licenses', e), { email: e, plan, until, source: 'admin', updatedAt: Date.now() });
+}
+export async function cqLicenceRemove(email: string) { const b = await load(); await b.F.deleteDoc(b.F.doc(b.fs, 'licenses', email.trim().toLowerCase())); }
 export async function cqSignOut() { const b = await load(); await b.A.signOut(b.auth); }
 
 /** live bookings of one day (a single equality filter: no index needed) */

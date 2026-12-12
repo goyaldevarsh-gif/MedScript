@@ -10,6 +10,7 @@ import Patients from './pages/Patients';
 import PatientDetail from './pages/PatientDetail';
 import Templates from './pages/Templates';
 import Stock from './pages/Stock';
+import Admin from './pages/Admin';
 import Booking from './pages/Booking';
 import Appointments from './pages/Appointments';
 import Help from './pages/Help';
@@ -52,6 +53,7 @@ function Boot() {
           <Route path="guide" element={<Guide />} />
           <Route path="reports" element={<Reports />} />
           <Route path="stock" element={<Stock />} />
+          <Route path="admin" element={<Admin />} />
           <Route path="settings" element={<SettingsPage />} />
           <Route path="*" element={<Dashboard />} />
         </Route>
