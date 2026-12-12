@@ -48,6 +48,13 @@ export default function Dashboard() {
       <button onClick={() => nav('/new', { state: { t: Date.now() } })} className="flex w-full items-center justify-center gap-3 rounded-2xl bg-gradient-to-r from-brand to-brand-600 px-6 py-6 text-xl font-extrabold text-white shadow-lg shadow-brand/25 transition active:scale-[.99] sm:py-7">
         <Plus size={28} /> Create New Prescription
       </button>
+      {s && !s.ovEmail && (
+        <Link to="/appointments" className="block rounded-2xl border border-brand/30 bg-brand/5 p-4">
+          <div className="text-base font-extrabold">Create your account (1 minute)</div>
+          <div className="mt-0.5 text-sm text-slate-600">One email and password. It backs up your data, works on all your devices and turns on appointments.</div>
+          <div className="mt-2 text-sm font-extrabold text-brand">Create account</div>
+        </Link>
+      )}
       <GettingStarted />
       <DeskQueue />
       <OvInbox />
