@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { db, getSettings } from './db';
 import { cqAuthInfo, cqIsAdmin, cqLicenceRead } from './clinicq';
+import { reportUsage } from './usage';
 
 /* 15 days free from the day the account is created, then a paid licence (or a free one given by the admin) is needed.
    Existing installs (already set up, or with patients) are grandfathered and never locked. Data is never deleted:
@@ -66,6 +67,7 @@ export async function checkLicence(): Promise<LicState> {
   let info; try { info = await cqAuthInfo(); } catch { return offlineState(readCache()); }
   if (!info) return { state: 'signedout' };
   const start = await deviceTrialStart(info.created, info.email);
+  void reportUsage(info.uid, info.email, info.created);
   let until = 0, admin = false;
   try {
     admin = await cqIsAdmin(info.uid);

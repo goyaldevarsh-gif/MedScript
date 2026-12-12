@@ -257,3 +257,10 @@ export async function cqStaffBook(clinicId: string, cap: number, inp: StaffBook,
 
 /** the patient is at the clinic (no reception desk needed): mark Arrived */
 export const cqMarkArrived = (a: CqAppt) => patch(a, { arrivedAt: Date.now() });
+
+/* Anonymous usage counts, one document per signed-in doctor (usage/{uid}). Only the owner can read them all. */
+export async function cqUsagePut(uid: string, u: object) { const b = await load(); await b.F.setDoc(b.F.doc(b.fs, 'usage', uid), u); }
+export async function cqUsageList(): Promise<import('./usage').Usage[]> {
+  const b = await load(); const s = await b.F.getDocs(b.F.collection(b.fs, 'usage'));
+  return s.docs.map((d) => d.data() as import('./usage').Usage).sort((x, y) => y.lastSeen - x.lastSeen);
+}
