@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Ban, FileDown, Plus, Trash2 } from 'lucide-react';
+import { ArrowLeft, Ban, FileDown, Plus, Printer, Trash2 } from 'lucide-react';
 import { db, useSettings } from '../lib/db';
 import { Badge, Btn, Card, useToast } from '../components/ui';
 import { CATS, MODES, catLabel, inr, learnNames, learnPrices, linesFromRx, lineTotal, nextInvNo, rateFor, statusOf, stockUse, todayISO, totals, type Prices } from '../lib/billing';
 import { buildBillPdf } from '../lib/billPdf';
 import { visitTs } from '../lib/followup';
+import { printBlob } from '../lib/share';
 import { download, toISODate, uid } from '../lib/util';
 import { useStock, type StockItem } from './Stock';
 import type { InvCat, InvLine, InvPayment, Invoice } from '../lib/types';
@@ -77,6 +78,10 @@ export default function Bill() {
     if ((navigator as any).canShare?.({ files: [f] })) { try { await navigator.share({ files: [f], title: name }); return; } catch { /* cancelled */ } }
     download(blob, name);
   }
+  async function print() {
+    const cur = saved ? inv! : await save(); if (!s || !cur) return;
+    printBlob(await buildBillPdf(cur, s));
+  }
   const st = statusOf(inv);
 
   return (
@@ -131,6 +136,7 @@ export default function Bill() {
       {inv.invNo && <Btn variant="ghost" size="sm" onClick={async () => { if (!inv.cancelled && !confirm('Cancel this bill? Stock used goes back.')) return; await save({ ...inv, cancelled: !inv.cancelled }); }}><Ban size={15} /> {inv.cancelled ? 'Restore bill' : 'Cancel bill'}</Btn>}
 
       <div className="safe-b fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 px-3 py-2.5 backdrop-blur md:left-64"><div className="mx-auto flex max-w-3xl gap-2">
+        <Btn variant="secondary" className="flex-1" onClick={print}><Printer size={16} /> Print</Btn>
         <Btn variant="secondary" className="flex-1" onClick={share}><FileDown size={16} /> Bill PDF</Btn>
         <Btn className="flex-1" disabled={saved && !!inv.invNo} onClick={async () => { await save(); nav('/bills'); }}>{saved && inv.invNo ? 'Saved' : 'Save bill'}</Btn>
       </div></div>

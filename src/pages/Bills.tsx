@@ -16,11 +16,14 @@ export default function Bills() {
   const [date, setDate] = useState(todayISO());
   const [pendingOnly, setPendingOnly] = useState(false);
   const [pick, setPick] = useState(false);
+  const [q, setQ] = useState('');
   const all = useLiveQuery(() => db.invoices.orderBy('date').reverse().toArray(), []) || [];
   const day = useMemo(() => dayEnd(all, date), [all, date]);
   const pending = all.filter((i) => ['pending', 'partial'].includes(statusOf(i)));
   const pendingSum = pending.reduce((a, i) => a + totals(i).due, 0);
-  const list = (pendingOnly ? pending : all.filter((i) => i.date === date)).sort((a, b) => b.createdAt - a.createdAt);
+  const term = q.trim().toLowerCase();
+  const found = term ? all.filter((i) => [i.patient.name, i.patient.phone, i.patient.pid, i.invNo].some((v) => (v || '').toLowerCase().includes(term))) : null;
+  const list = (found ?? (pendingOnly ? pending : all.filter((i) => i.date === date))).sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
   return (
     <div className="mx-auto max-w-3xl space-y-3 p-4 pb-10">
       <div className="flex items-center justify-between"><h1 className="text-2xl font-extrabold">Billing</h1><Btn onClick={() => setPick(true)}><Plus size={16} /> New bill</Btn></div>
@@ -30,6 +33,7 @@ export default function Bills() {
         <button aria-label="Next day" className="h-9 w-9 rounded-lg border border-slate-200 bg-white" onClick={() => setDate(shift(date, 1))}><ChevronRight size={16} className="mx-auto" /></button>
         <button className="text-xs font-bold text-brand" onClick={() => setDate(todayISO())}>Today</button>
       </div>
+      <div className="relative"><Search size={16} className="absolute left-3 top-3 text-slate-400" /><input className="field !pl-9" placeholder="Search all bills: name, mobile, patient ID or bill no." value={q} onChange={(e) => setQ(e.target.value)} /></div>
       <div className="grid grid-cols-3 gap-2">
         <Stat label="Collected" value={inr(day.collected)} sub={Object.entries(day.byMode).map(([m, v]) => `${m} ${inr(v)}`).join(' · ')} />
         <Stat label="Billed" value={inr(day.billed)} sub={Object.entries(day.byCat).map(([k, v]) => `${catLabel(k as any)} ${inr(v as number)}`).join(' · ')} />
@@ -40,11 +44,11 @@ export default function Bills() {
       <div className="space-y-2">
         {list.map((i) => { const st = statusOf(i); const t = totals(i); return (
           <Link key={i.id} to={`/bill/${i.id}`} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 hover:border-brand">
-            <div className="min-w-0 flex-1"><div className="truncate text-[15px] font-extrabold">{i.patient.name}</div><div className="text-xs text-slate-500">{i.invNo}{pendingOnly ? ` · ${i.date}` : ''} · {i.lines.filter((l) => l.name.trim()).map((l) => l.name).join(', ').slice(0, 60)}</div></div>
+            <div className="min-w-0 flex-1"><div className="truncate text-[15px] font-extrabold">{i.patient.name}</div><div className="text-xs text-slate-500">{i.invNo}{pendingOnly || found ? ` · ${i.date}` : ''} · {i.lines.filter((l) => l.name.trim()).map((l) => l.name).join(', ').slice(0, 60)}</div></div>
             <div className="text-right"><div className="font-extrabold">{inr(t.total)}</div><Badge tone={TONE[st]}>{st === 'partial' || st === 'pending' ? `${st}: ${inr(t.due)}` : st}</Badge></div>
             {(st === 'pending' || st === 'partial') && hasWaNumber(i.patient.phone) && <button type="button" aria-label="WhatsApp reminder" className="rounded-lg bg-teal-600 p-2 text-white" onClick={(e) => { e.preventDefault(); openWhatsApp(i.patient.phone, `Hello ${i.patient.name}, a gentle reminder: balance of ${inr(t.due)} is pending for ${i.invNo} (${i.date}). Please pay when you can. Thank you.`); }}><MessageCircle size={15} /></button>}
           </Link>); })}
-        {!list.length && <Empty title={pendingOnly ? 'Nothing pending' : 'No bills on this day'} text="Tap New bill, or use Bill on a patient's visit." />}
+        {!list.length && <Empty title={found ? 'No bill matches' : pendingOnly ? 'Nothing pending' : 'No bills on this day'} text="Tap New bill, or use Bill on a patient's visit." />}
       </div>
       {pick && <PatientPick onClose={() => setPick(false)} onPick={(id) => nav(`/bill/new?patient=${id}&date=${date}`)} />}
     </div>

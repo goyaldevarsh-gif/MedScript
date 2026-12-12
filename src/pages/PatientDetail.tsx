@@ -7,11 +7,12 @@ import { ArrowLeft, Pencil, Plus, Trash2, Copy, Send, Check, Receipt, MessageCir
 import { hasWaNumber, openWhatsApp } from '../lib/share';
 import { welcomeFor } from '../lib/booklink';
 import { db, duplicateRx, useSettings } from '../lib/db';
+import { inr, statusOf, totals } from '../lib/billing';
 import { markSent, ovMsg, sendRx, wasSent } from '../lib/ovcloud';
 import { ovSendable } from '../lib/orthovault';
 import DeleteRx from '../components/DeleteRx';
 import DeletePatient from '../components/DeletePatient';
-import { Btn, Card, Empty, Modal, useToast } from '../components/ui';
+import { Badge, Btn, Card, Empty, Modal, useToast } from '../components/ui';
 import { uid } from '../lib/util';
 import PatientForm from '../components/PatientForm';
 import RxRow from '../components/RxRow';
@@ -23,6 +24,7 @@ export default function PatientDetail() {
   const toast = useToast();
   const p = useLiveQuery(() => db.patients.get(id!), [id]);
   const rxs = useLiveQuery(() => db.prescriptions.where('patientId').equals(id!).toArray().then((a) => a.sort((x, y) => (y.visitAt || y.authorizedAt || y.updatedAt) - (x.visitAt || x.authorizedAt || x.updatedAt))), [id]) || [];
+  const bills = useLiveQuery(() => db.invoices.where('patientId').equals(id!).toArray().then((a) => a.sort((x, y) => y.date.localeCompare(x.date) || y.createdAt - x.createdAt)), [id]) || [];
   const settings = useSettings();
   const [edit, setEdit] = useState(false);
   const [askDel, setAskDel] = useState(false); const [delRx, setDelRx] = useState<Prescription | null>(null);
@@ -72,6 +74,18 @@ export default function PatientDetail() {
           {!rxs.length && <Empty title="No prescriptions yet" text="Create the first prescription for this patient." action={<Btn onClick={() => nav(`/new?patient=${p.id}`)}><Plus size={16} /> New prescription</Btn>} />}
         </div>
       </div>
+      {bills.length > 0 && (
+        <div>
+          <div className="mb-2 text-sm font-extrabold uppercase tracking-wide text-slate-500">Bills ({bills.length})</div>
+          <div className="space-y-2">
+            {bills.map((b) => { const st = statusOf(b); const t = totals(b); return (
+              <Link key={b.id} to={`/bill/${b.id}`} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 hover:border-brand">
+                <div className="min-w-0 flex-1"><div className="text-[15px] font-extrabold">{b.invNo}</div><div className="text-xs text-slate-500">{b.date}</div></div>
+                <div className="text-right"><div className="font-extrabold">{inr(t.total)}</div><Badge tone={({ paid: 'green', partial: 'amber', pending: 'red', cancelled: 'slate', 'refund due': 'blue' } as const)[st]}>{st === 'partial' || st === 'pending' ? `${st}: ${inr(t.due)}` : st}</Badge></div>
+              </Link>); })}
+          </div>
+        </div>
+      )}
       <Btn variant="danger" size="sm" onClick={() => setAskDel(true)}><Trash2 size={15} /> Delete patient</Btn>
       {edit && <PatientForm initial={p} onClose={() => setEdit(false)} onSaved={() => { setEdit(false); toast('Patient updated'); }} />}
       {delRx && <DeleteRx rx={delRx} onClose={() => setDelRx(null)} />}
