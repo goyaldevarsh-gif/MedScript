@@ -11,7 +11,7 @@ export default function RequestsCard({ clinicId, clinicName, onBook }: { clinicI
   useEffect(() => { let un = () => {}; cqRequestsWatch(clinicId, setRows, () => {}).then((u) => { un = u; }).catch(() => {}); return () => un(); }, [clinicId]);
   if (!set) return null;
   const save = (p: Partial<CqSettings>) => cqClinicSetting(clinicId, p).then(() => setSet({ ...set, ...p })).catch((e) => setErr(cqMsg(e)));
-  const msg = (r: CqRequest) => `Hello ${r.name}, this is ${clinicName}. We received your appointment request${r.when ? ` for ${r.when}` : ''}. Please reply with a time that suits you and we will confirm.`;
+  const msg = (r: CqRequest) => `Hello ${r.name}, this is ${clinicName}. We received your appointment request${r.when ? ` for ${r.when}` : ''}. ${r.date && r.time ? 'Reply YES to confirm this slot, or tell us a time that suits you better.' : 'Please reply with a time that suits you and we will confirm.'}`;
   return (
     <div className="space-y-2">
       {rows.length > 0 && (
@@ -20,7 +20,7 @@ export default function RequestsCard({ clinicId, clinicName, onBook }: { clinicI
           {rows.map((r) => (
             <div key={r.id} className="rounded-xl bg-white p-3 text-sm">
               <div className="font-bold">{r.name}{r.age ? `, ${r.age}` : ''} · {r.phone}</div>
-              <div className="text-slate-600">{r.when || 'No day given'}{r.reason ? ` · ${r.reason}` : ''}</div>
+              <div className="text-slate-600">{r.date && r.time ? <b className="text-slate-900">Slot: {r.when}</b> : (r.when || 'No day given')}{r.reason ? ` · ${r.reason}` : ''}</div>
               <div className="mt-2 flex flex-wrap gap-2">
                 <Btn size="sm" onClick={() => onBook(r)}><UserPlus size={14} /> Book</Btn>
                 <Btn size="sm" variant="secondary" onClick={() => window.open(waTo(r.phone, msg(r)), '_blank')}><MessageCircle size={14} /> WhatsApp</Btn>

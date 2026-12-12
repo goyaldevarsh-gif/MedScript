@@ -89,7 +89,7 @@ export async function cqGoogle(email: string, clinicName: string, doctorName: st
 }
 
 /* ---- appointment requests from patients without OTP (clinic opt-in) ---- */
-export interface CqRequest { id: string; name: string; age: string; phone: string; when: string; reason: string; createdAt: number; status: string }
+export interface CqRequest { id: string; name: string; age: string; phone: string; when: string; reason: string; createdAt: number; status: string; doctorId?: string; date?: string; time?: string }
 export interface CqSettings { openRequests: boolean; whatsapp: string }
 export async function cqClinicSettings(clinicId: string): Promise<CqSettings> {
   const { fs, F } = await load(); const d = (await F.getDoc(F.doc(fs, 'clinics', clinicId))).data() as { openRequests?: boolean; whatsapp?: string } | undefined;

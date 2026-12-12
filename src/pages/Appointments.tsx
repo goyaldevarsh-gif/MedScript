@@ -29,7 +29,7 @@ export default function Appointments() {
   const [date, setDate] = useState(ymd(new Date())); const [view, setView] = useState<'day' | 'week'>('day');
   const [appts, setAppts] = useState<CqAppt[]>([]); const [err, setErr] = useState(''); const [busy, setBusy] = useState('');
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [form, setForm] = useState<{ old?: CqAppt; prefill?: { name: string; age: string; phone: string; reason: string }; reqId?: string } | null>(null); const [sent, setSent] = useState<{ a: CqAppt; kind: MsgKind } | null>(null);
+  const [form, setForm] = useState<{ old?: CqAppt; prefill?: { name: string; age: string; phone: string; reason: string; doctorId?: string; date?: string; time?: string }; reqId?: string } | null>(null); const [sent, setSent] = useState<{ a: CqAppt; kind: MsgKind } | null>(null);
   const wk = weekStart(date); const wkEnd = addDays(wk, 6); const today = ymd(new Date());
 
   useEffect(() => { cqWho().then((w) => setWho(w)).catch((e) => { setWho(null); setErr(cqMsg(e)); }); }, []);
@@ -82,7 +82,7 @@ export default function Appointments() {
       </div>
       <div className="text-xs font-semibold text-slate-500">{clinic?.name || who.clinicName || who.clinicId} · bookings from the patient link and from here are one list</div>
       {err && <div className="rounded-xl bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">{err}</div>}
-      <RequestsCard clinicId={who.clinicId} clinicName={clinic?.name || who.clinicName} onBook={(r) => setForm({ prefill: { name: r.name, age: r.age, phone: r.phone, reason: r.reason }, reqId: r.id })} />
+      <RequestsCard clinicId={who.clinicId} clinicName={clinic?.name || who.clinicName} onBook={(r) => setForm({ prefill: { name: r.name, age: r.age, phone: r.phone, reason: r.reason, doctorId: r.doctorId, date: r.date, time: r.time }, reqId: r.id })} />
 
       <div className="flex items-center gap-1.5">
         <Btn size="sm" variant="secondary" aria-label="Previous" onClick={() => setDate(addDays(date, view === 'week' ? -7 : -1))}><ChevronLeft size={16} /></Btn>
@@ -183,14 +183,14 @@ function SignIn({ err, onDone }: { err: string; onDone: (e: string, p: string) =
   );
 }
 
-function ApptForm({ clinic, pats, old, prefill, date: d0, onClose, onBooked }: { clinic: CqClinic; pats: Patient[]; old?: CqAppt; prefill?: { name: string; age: string; phone: string; reason: string }; date: string; onClose: () => void; onBooked: (a: CqAppt, moved: boolean) => void }) {
-  const [docId, setDocId] = useState(old?.doctorId || clinic.doctors[0]?.id || ''); const doc = clinic.doctors.find((d) => d.id === docId);
+function ApptForm({ clinic, pats, old, prefill, date: d0, onClose, onBooked }: { clinic: CqClinic; pats: Patient[]; old?: CqAppt; prefill?: { name: string; age: string; phone: string; reason: string; doctorId?: string; date?: string; time?: string }; date: string; onClose: () => void; onBooked: (a: CqAppt, moved: boolean) => void }) {
+  const [docId, setDocId] = useState(old?.doctorId || (prefill?.doctorId && clinic.doctors.some((d) => d.id === prefill.doctorId) ? prefill.doctorId : '') || clinic.doctors[0]?.id || ''); const doc = clinic.doctors.find((d) => d.id === docId);
   const [q, setQ] = useState(''); const [name, setName] = useState(old?.name || prefill?.name || ''); const [phone, setPhone] = useState(old?.phone || prefill?.phone || ''); const [age, setAge] = useState(old?.age || prefill?.age || '');
   const [reason, setReason] = useState(old?.reason || prefill?.reason || ''); const [type, setType] = useState(old?.type || 'OPD');
-  const [date, setDate] = useState(d0 < ymd(new Date()) ? ymd(new Date()) : d0); const [time, setTime] = useState(''); const [day, setDay] = useState<Day | null>(null);
+  const [date, setDate] = useState((prefill?.date && prefill.date >= ymd(new Date()) ? prefill.date : '') || (d0 < ymd(new Date()) ? ymd(new Date()) : d0)); const [time, setTime] = useState(''); const wantTime = useRef(prefill?.time || ''); const [day, setDay] = useState<Day | null>(null);
   const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
   const sug = useMemo(() => { const t = q.trim().toLowerCase(); return t.length < 2 ? [] : pats.filter((p) => p.name.toLowerCase().includes(t) || d10(p.phone).includes(t.replace(/\D/g, '') || '§')).slice(0, 5); }, [q, pats]);
-  useEffect(() => { setTime(''); setDay(null); if (doc) cqDay(clinic.id, doc.id, date).then(setDay).catch(() => setDay(null)); }, [docId, date]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setTime(wantTime.current); wantTime.current = ''; setDay(null); if (doc) cqDay(clinic.id, doc.id, date).then(setDay).catch(() => setDay(null)); }, [docId, date]); // eslint-disable-line react-hooks/exhaustive-deps
   const slots = doc ? slotInfos(doc.schedule, date, day, new Date(), old ? { date: old.date, time: old.time } : undefined) : [];
   const ok = name.trim() && hasPhone(phone) && time && doc;
   async function save() {
