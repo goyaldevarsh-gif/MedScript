@@ -97,7 +97,7 @@ export default function Desk() {
           <button type="button" onClick={() => setTab('b')} className={cx('flex w-full items-center justify-between rounded-lg px-3 py-2.5', tab === 'b' ? 'bg-white/15' : 'text-white/70 hover:bg-white/10')}>Bookings <span>{cqPending}</span></button>
         </div>
         <div className="mt-auto rounded-xl bg-white/10 p-3 text-sm"><div className="flex items-center gap-2 font-extrabold"><Clock size={16} /> {clock}</div><div className="mt-1 flex items-center gap-2 text-xs font-semibold text-white/70"><span className={cx('h-2 w-2 rounded-full', lerr ? 'bg-amber-400' : 'bg-emerald-400')} /> {lerr ? 'Offline' : 'Live'}</div></div>
-      <div className="mt-auto pt-6 text-center text-[10px] font-semibold leading-snug text-white/40">© {new Date().getFullYear()} OrthoVault<br />Dr. Devarsh Goyal<br />All rights reserved</div>
+      <div className="mt-auto pt-6 text-center text-[10px] font-semibold leading-snug text-white/40">© {new Date().getFullYear()} OrthoVault<br />All rights reserved</div>
       </aside>
 
       <main className="min-w-0 flex-1 p-4 sm:p-6">
