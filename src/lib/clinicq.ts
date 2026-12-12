@@ -59,6 +59,10 @@ export async function cqRegister(email: string, password: string, clinicName: st
     if (!((e as { code?: string })?.code || '').includes('email-already-in-use')) throw e;
     uid = (await b.A.signInWithEmailAndPassword(b.auth, email.trim(), password)).user.uid;
   }
+  await ensureClinic(b, uid, clinicName, doctorName);
+}
+
+async function ensureClinic(b: Boot, uid: string, clinicName: string, doctorName: string) {
   if ((await b.F.getDoc(b.F.doc(b.fs, 'staff', uid))).exists()) return;
   const id = 'c-' + uid;
   const days: Record<number, { start: string; end: string }[]> = {};
@@ -72,6 +76,17 @@ export async function cqRegister(email: string, password: string, clinicName: st
   await batch.commit();
 }
 
+
+
+/** Google sign-in for the appointments account; the Google account must be the same one used for the sync account. */
+export async function cqGoogle(email: string, clinicName: string, doctorName: string) {
+  const b = await load();
+  const p = new b.A.GoogleAuthProvider(); p.setCustomParameters({ login_hint: email });
+  const r = await b.A.signInWithPopup(b.auth, p);
+  if ((r.user.email || '').toLowerCase() !== email.toLowerCase()) { await b.A.signOut(b.auth); throw Object.assign(new Error('Please choose the same Google account both times.'), { code: 'wrong-google' }); }
+  await ensureClinic(b, r.user.uid, clinicName, doctorName);
+  await clinicOf(b, r.user.uid);
+}
 
 /* ---- appointment requests from patients without OTP (clinic opt-in) ---- */
 export interface CqRequest { id: string; name: string; age: string; phone: string; when: string; reason: string; createdAt: number; status: string }

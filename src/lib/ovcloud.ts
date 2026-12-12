@@ -46,6 +46,13 @@ export async function ovSignUp(email: string, password: string): Promise<string>
   const cred = await b.A.createUserWithEmailAndPassword(b.auth, email.trim(), password);
   return cred.user.email || email.trim();
 }
+/** Google sign-in for the sync account (same project, same uid as an email login with the same address) */
+export async function ovGoogle(): Promise<string> {
+  const b = await load();
+  const p = new b.A.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
+  const cred = await b.A.signInWithPopup(b.auth, p);
+  return cred.user.email || '';
+}
 export async function ovSignOut() {
   try { const b = await load(); await b.A.signOut(b.auth); } catch { /* ignore */ }
 }

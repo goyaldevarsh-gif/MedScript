@@ -12,7 +12,7 @@ export default function LicenceGate({ st, recheck }: { st: LicState; recheck: ()
     <div className="fixed inset-0 z-[200] overflow-y-auto bg-white p-5">
       <div className="mx-auto max-w-md space-y-4 py-6">
         <h1 className="text-2xl font-extrabold">Start your {TRIAL_DAYS}-day free trial</h1>
-        <p className="text-sm text-slate-600">Create your account with an email and a password. No payment now. This one login keeps your data safe, works on all your devices and turns on appointments.</p>
+        <p className="text-sm text-slate-600">Sign in with Google, or create an account with an email and a password. No payment now. This one login keeps your data safe, works on all your devices and turns on appointments.</p>
         <AccountForm s={s} onDone={recheck} />
       </div>
     </div>
