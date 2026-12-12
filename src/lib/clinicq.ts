@@ -113,7 +113,9 @@ export async function cqLicenceRead(email: string): Promise<Licence | null> {
   return d.exists() ? (d.data() as Licence) : null;
 }
 export async function cqIsAdmin(uid: string): Promise<boolean> {
-  const b = await load(); try { return (await b.F.getDoc(b.F.doc(b.fs, 'admins', uid))).exists(); } catch { return false; }
+  const b = await load();
+  try { if ((await b.F.getDoc(b.F.doc(b.fs, 'admins', uid))).exists()) return true; } catch { /* fall through */ }
+  try { await b.F.getDocs(b.F.query(b.F.collection(b.fs, 'licenses'), b.F.limit(1))); return true; } catch { return false; }
 }
 /** why the admin check failed, in plain words (shown only on the private admin page) */
 export async function cqAdminWhy(): Promise<string> {
