@@ -4,12 +4,13 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { CalendarDays, CalendarPlus, ChevronLeft, ChevronRight, MessageCircle, Plus, RefreshCw, X } from 'lucide-react';
 import { db, updateSettings, useSettings } from '../lib/db';
 import AccountForm from '../components/AccountForm';
+import RequestsCard from '../components/RequestsCard';
 import { matchPatient } from '../lib/desk';
 import { enc } from '../lib/orthovault';
 import { statusOf, inr, totals } from '../lib/billing';
 import { Btn, Card, Chip, Modal, useToast } from '../components/ui';
 import { cx } from '../lib/util';
-import { cqCancel, cqClinic, cqDay, cqMarkArrived, cqMsg, cqPublishLive, cqSetStatus, cqSignIn, cqStaffBook, cqWatchRange, cqWho } from '../lib/clinicq';
+import { cqCancel, cqClinic, cqDay, cqRequestDone, cqMarkArrived, cqMsg, cqPublishLive, cqSetStatus, cqSignIn, cqStaffBook, cqWatchRange, cqWho } from '../lib/clinicq';
 import { fmt12, fmtQ, liveRows, toDeskIn, type CqAppt } from '../lib/clinicqLogic';
 import { addDays, apptMessage, countsByDay, dayLabel, hasPhone, parseYmd, slotInfos, stageOf, STAGE_LABEL, waTo, weekStart, ymd, type CqClinic, type Day, type MsgKind, type Stage } from '../lib/cqAppts';
 import type { Invoice, Patient, Prescription } from '../lib/types';
@@ -26,7 +27,7 @@ export default function Appointments() {
   const [clinic, setClinic] = useState<CqClinic | null>(null);
   const [date, setDate] = useState(ymd(new Date())); const [view, setView] = useState<'day' | 'week'>('day');
   const [appts, setAppts] = useState<CqAppt[]>([]); const [err, setErr] = useState(''); const [busy, setBusy] = useState('');
-  const [form, setForm] = useState<{ old?: CqAppt } | null>(null); const [sent, setSent] = useState<{ a: CqAppt; kind: MsgKind } | null>(null);
+  const [form, setForm] = useState<{ old?: CqAppt; prefill?: { name: string; age: string; phone: string; reason: string }; reqId?: string } | null>(null); const [sent, setSent] = useState<{ a: CqAppt; kind: MsgKind } | null>(null);
   const wk = weekStart(date); const wkEnd = addDays(wk, 6); const today = ymd(new Date());
 
   useEffect(() => { cqWho().then((w) => setWho(w)).catch((e) => { setWho(null); setErr(cqMsg(e)); }); }, []);
@@ -79,6 +80,7 @@ export default function Appointments() {
       </div>
       <div className="text-xs font-semibold text-slate-500">{clinic?.name || who.clinicName || who.clinicId} · bookings from the patient link and from here are one list</div>
       {err && <div className="rounded-xl bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">{err}</div>}
+      <RequestsCard clinicId={who.clinicId} clinicName={clinic?.name || who.clinicName} onBook={(r) => setForm({ prefill: { name: r.name, age: r.age, phone: r.phone, reason: r.reason }, reqId: r.id })} />
 
       <div className="flex items-center gap-1.5">
         <Btn size="sm" variant="secondary" aria-label="Previous" onClick={() => setDate(addDays(date, view === 'week' ? -7 : -1))}><ChevronLeft size={16} /></Btn>
@@ -133,8 +135,8 @@ export default function Appointments() {
         );
       })}
 
-      {form && clinic && <ApptForm clinic={clinic} pats={pats} old={form.old} date={form.old ? form.old.date : date} onClose={() => setForm(null)}
-        onBooked={(a, moved) => { setForm(null); setDate(a.date); setSent({ a, kind: moved ? 'resched' : 'confirm' }); toast(moved ? 'Moved' : 'Booked'); }} />}
+      {form && clinic && <ApptForm clinic={clinic} pats={pats} old={form.old} prefill={form.prefill} date={form.old ? form.old.date : date} onClose={() => setForm(null)}
+        onBooked={(a, moved) => { if (form.reqId) cqRequestDone(clinic.id, form.reqId, 'done').catch(() => {}); setForm(null); setDate(a.date); setSent({ a, kind: moved ? 'resched' : 'confirm' }); toast(moved ? 'Moved' : 'Booked'); }} />}
       {sent && (
         <Modal title={sent.kind === 'cancel' ? 'Cancelled' : sent.kind === 'resched' ? 'Moved' : 'Booked'} onClose={() => setSent(null)}>
           <div className="space-y-3 text-sm"><div className="font-bold">{sent.a.name} · {dayLabel(sent.a.date)}, {fmt12(sent.a.time)} · {fmtQ(sent.a.token)}</div>
@@ -178,10 +180,10 @@ function SignIn({ err, onDone }: { err: string; onDone: (e: string, p: string) =
   );
 }
 
-function ApptForm({ clinic, pats, old, date: d0, onClose, onBooked }: { clinic: CqClinic; pats: Patient[]; old?: CqAppt; date: string; onClose: () => void; onBooked: (a: CqAppt, moved: boolean) => void }) {
+function ApptForm({ clinic, pats, old, prefill, date: d0, onClose, onBooked }: { clinic: CqClinic; pats: Patient[]; old?: CqAppt; prefill?: { name: string; age: string; phone: string; reason: string }; date: string; onClose: () => void; onBooked: (a: CqAppt, moved: boolean) => void }) {
   const [docId, setDocId] = useState(old?.doctorId || clinic.doctors[0]?.id || ''); const doc = clinic.doctors.find((d) => d.id === docId);
-  const [q, setQ] = useState(''); const [name, setName] = useState(old?.name || ''); const [phone, setPhone] = useState(old?.phone || ''); const [age, setAge] = useState(old?.age || '');
-  const [reason, setReason] = useState(old?.reason || ''); const [type, setType] = useState(old?.type || 'OPD');
+  const [q, setQ] = useState(''); const [name, setName] = useState(old?.name || prefill?.name || ''); const [phone, setPhone] = useState(old?.phone || prefill?.phone || ''); const [age, setAge] = useState(old?.age || prefill?.age || '');
+  const [reason, setReason] = useState(old?.reason || prefill?.reason || ''); const [type, setType] = useState(old?.type || 'OPD');
   const [date, setDate] = useState(d0 < ymd(new Date()) ? ymd(new Date()) : d0); const [time, setTime] = useState(''); const [day, setDay] = useState<Day | null>(null);
   const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
   const sug = useMemo(() => { const t = q.trim().toLowerCase(); return t.length < 2 ? [] : pats.filter((p) => p.name.toLowerCase().includes(t) || d10(p.phone).includes(t.replace(/\D/g, '') || '§')).slice(0, 5); }, [q, pats]);

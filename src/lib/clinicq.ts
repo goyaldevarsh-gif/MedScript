@@ -72,6 +72,22 @@ export async function cqRegister(email: string, password: string, clinicName: st
   await batch.commit();
 }
 
+
+/* ---- appointment requests from patients without OTP (clinic opt-in) ---- */
+export interface CqRequest { id: string; name: string; age: string; phone: string; when: string; reason: string; createdAt: number; status: string }
+export interface CqSettings { openRequests: boolean; whatsapp: string }
+export async function cqClinicSettings(clinicId: string): Promise<CqSettings> {
+  const { fs, F } = await load(); const d = (await F.getDoc(F.doc(fs, 'clinics', clinicId))).data() as { openRequests?: boolean; whatsapp?: string } | undefined;
+  return { openRequests: !!d?.openRequests, whatsapp: d?.whatsapp || '' };
+}
+export async function cqClinicSetting(clinicId: string, patch: Partial<CqSettings>) { const { fs, F } = await load(); await F.updateDoc(F.doc(fs, 'clinics', clinicId), patch); }
+export async function cqRequestsWatch(clinicId: string, cb: (r: CqRequest[]) => void, onErr: (e: unknown) => void): Promise<() => void> {
+  const { fs, F } = await load();
+  return F.onSnapshot(F.query(F.collection(fs, 'clinics', clinicId, 'requests'), F.where('status', '==', 'new')),
+    (s) => cb(s.docs.map((d) => d.data() as CqRequest).sort((a, b) => b.createdAt - a.createdAt)), onErr);
+}
+export async function cqRequestDone(clinicId: string, id: string, status: 'done' | 'dismissed') { const { fs, F } = await load(); await F.updateDoc(F.doc(fs, 'clinics', clinicId, 'requests', id), { status }); }
+
 /* ---- licence (trial, paid, free). Rules: a doctor reads only licenses/{own email}; only admins write. ---- */
 export interface Licence { email: string; plan: string; until: number }
 export async function cqAuthInfo(): Promise<{ uid: string; email: string; created: number } | null> {
