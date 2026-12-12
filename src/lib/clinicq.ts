@@ -69,7 +69,7 @@ async function ensureClinic(b: Boot, uid: string, clinicName: string, doctorName
   for (let d = 1; d <= 6; d++) days[d] = [{ start: '10:00', end: '13:00' }];
   const batch = b.F.writeBatch(b.fs);
   batch.set(b.F.doc(b.fs, 'clinics', id), {
-    id, name: clinicName.trim() || 'My Clinic', area: '', city: '', ownerUid: uid, caps: { d1: 2 },
+    id, name: clinicName.trim() || 'My Clinic', area: '', city: '', ownerUid: uid, openRequests: true, caps: { d1: 2 },
     doctors: [{ id: 'd1', name: doctorName.trim() || 'Doctor', qualification: '', speciality: '', schedule: { days, slotMinutes: 15, perSlot: 2, dressing: false } }],
   });
   batch.set(b.F.doc(b.fs, 'staff', uid), { clinicId: id });
