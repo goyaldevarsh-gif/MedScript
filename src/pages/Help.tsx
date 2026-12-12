@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Check, ChevronDown, Copy, LifeBuoy, Mail, MessageCircle, Search } from 'lucide-react';
 import { db, useSettings } from '../lib/db';
+import { sendSupport } from '../lib/support';
 import { cqWho } from '../lib/clinicq';
 import { Btn, Card } from '../components/ui';
 import { cx } from '../lib/util';
@@ -95,7 +96,7 @@ const waDigits = (v: string) => { const d = (v || '').replace(/\D/g, '').replace
 export default function Help() {
   const s = useSettings();
   const [q, setQ] = useState(''); const [open, setOpen] = useState<number | null>(null);
-  const [kind, setKind] = useState<'Question' | 'Problem' | 'Idea'>('Question'); const [text, setText] = useState(''); const [copied, setCopied] = useState(''); const [need, setNeed] = useState(false);
+  const [kind, setKind] = useState<'Question' | 'Problem' | 'Idea'>('Question'); const [text, setText] = useState(''); const [copied, setCopied] = useState(''); const [need, setNeed] = useState(false); const [reply, setReply] = useState(''); const [sent, setSent] = useState<'' | 'busy' | 'ok' | 'fail'>('');
   const saved = useLiveQuery(async () => ((await db.settings.get('support'))?.value || {}) as Partial<Contact>, []) || {};
   const contact: Contact = { wa: saved.wa || '', email: (saved.email || "").trim() || DEFAULT_SUPPORT_EMAIL };
   const counts = useLiveQuery(async () => ({ pt: await db.patients.count(), rx: await db.prescriptions.count() }), []);
@@ -108,6 +109,13 @@ export default function Help() {
   // Phones have a mail app; most desktops do not, so open Gmail's compose window there.
   const mailHref = mobile ? `mailto:${contact.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}` : `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(contact.email)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   const copy = async (t: string, tag: string) => { try { await navigator.clipboard.writeText(t); setCopied(tag); setTimeout(() => setCopied(''), 1800); } catch { /* ignore */ } };
+  const send = async () => {
+    if (!text.trim()) return setNeed(true);
+    const who = (reply.trim() || s?.ovEmail || '').trim();
+    if (!who) return setSent('fail');
+    setSent('busy');
+    try { await sendSupport({ kind, message: text.trim(), reply: who, diag }); setSent('ok'); setText(''); } catch { setSent('fail'); }
+  };
   const save = (c: Partial<Contact>) => db.settings.put({ key: 'support', value: { ...contact, ...c } });
   return (
     <div className="mx-auto max-w-2xl space-y-3 p-4 pb-10">
@@ -132,6 +140,10 @@ export default function Help() {
         <div className="flex gap-1.5">{(['Question', 'Problem', 'Idea'] as const).map((k) => <button key={k} onClick={() => setKind(k)} className={cx('rounded-full border px-3 py-1 text-xs font-bold', kind === k ? 'border-brand bg-brand text-white' : 'border-slate-200 bg-white text-slate-600')}>{k}</button>)}</div>
         <textarea className="field min-h-24" placeholder="What happened, or what do you want to know? Do not write patient names." value={text} onChange={(e) => { setText(e.target.value); setNeed(false); }} aria-label="Your message" />
         {need && <div className="text-xs font-bold text-red-600">Write your message above first.</div>}
+        {!s?.ovEmail && <input className="field" placeholder="Your email or phone, so we can reply" value={reply} onChange={(e) => { setReply(e.target.value); if (sent === 'fail') setSent(''); }} />}
+        <Btn onClick={send} disabled={sent === 'busy'}>{sent === 'busy' ? 'Sending…' : 'Send message'}</Btn>
+        {sent === 'ok' && <div className="rounded-lg bg-emerald-50 px-3 py-2 text-sm font-bold text-emerald-800">Sent. We will reply within a working day.</div>}
+        {sent === 'fail' && <div className="rounded-lg bg-red-50 px-3 py-2 text-sm font-bold text-red-700">Could not send. {!(reply.trim() || s?.ovEmail) ? 'Add your email or phone above, then try again.' : 'Check your internet and try again, or email support@medscript.co.in.'}</div>}
         <div className="flex flex-wrap gap-2">
           {waDigits(contact.wa).length >= 10 && (<Btn size="sm" onClick={() => text.trim() ? window.open(`https://wa.me/${waDigits(contact.wa)}?text=${encodeURIComponent(body)}`, '_blank') : setNeed(true)}><MessageCircle size={15} /> WhatsApp</Btn>)}
           <a href={mailHref} target={mobile ? '_self' : '_blank'} rel="noopener noreferrer" onClick={(e) => { if (!text.trim()) { e.preventDefault(); setNeed(true); } }} className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-800 transition active:scale-[.98]"><Mail size={15} /> Email</a>
