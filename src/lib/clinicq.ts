@@ -25,6 +25,8 @@ export const cqMsg = (e: unknown) => {
   if (c.includes('invalid-credential') || c.includes('wrong-password') || c.includes('user-not-found') || c.includes('invalid-email')) return 'Email or password is wrong.';
   if (c === 'not-staff') return 'This account is not a ClinicQ staff account.';
   if (c.includes('permission-denied')) return 'ClinicQ refused access (check the staff account).';
+  if (c.includes('weak-password')) return 'Password must be at least 6 characters.';
+  if (c.includes('email-already-in-use')) return 'This email already has an account with a different password.';
   if (c === 'cq-full') return 'That slot is full. Pick another time.';
   if (c === 'cq-duplicate') return 'This patient already has an appointment that day.';
   if (c.includes('timeout')) return 'Timed out. Check internet.';
@@ -47,6 +49,28 @@ export async function cqWho(): Promise<{ clinicId: string; clinicName: string; d
   return { clinicId, clinicName: d?.name || '', doctorName: d?.doctors?.[0]?.name || '' };
 }
 export async function cqSignIn(email: string, password: string) { const b = await load(); const c = await b.A.signInWithEmailAndPassword(b.auth, email.trim(), password); await clinicOf(b, c.user.uid); }
+/** One step for a new doctor: create the appointments login and a blank clinic of their own (Mon-Sat 10:00-13:00, 15-min slots).
+    If the login already exists it is signed in; if it has no clinic yet, one is created. Existing clinics are never touched. */
+export async function cqRegister(email: string, password: string, clinicName: string, doctorName: string) {
+  const b = await load();
+  let uid = '';
+  try { uid = (await b.A.createUserWithEmailAndPassword(b.auth, email.trim(), password)).user.uid; }
+  catch (e) {
+    if (!((e as { code?: string })?.code || '').includes('email-already-in-use')) throw e;
+    uid = (await b.A.signInWithEmailAndPassword(b.auth, email.trim(), password)).user.uid;
+  }
+  if ((await b.F.getDoc(b.F.doc(b.fs, 'staff', uid))).exists()) return;
+  const id = 'c-' + uid;
+  const days: Record<number, { start: string; end: string }[]> = {};
+  for (let d = 1; d <= 6; d++) days[d] = [{ start: '10:00', end: '13:00' }];
+  const batch = b.F.writeBatch(b.fs);
+  batch.set(b.F.doc(b.fs, 'clinics', id), {
+    id, name: clinicName.trim() || 'My Clinic', area: '', city: '', ownerUid: uid, caps: { d1: 2 },
+    doctors: [{ id: 'd1', name: doctorName.trim() || 'Doctor', qualification: '', speciality: '', schedule: { days, slotMinutes: 15, perSlot: 2, dressing: false } }],
+  });
+  batch.set(b.F.doc(b.fs, 'staff', uid), { clinicId: id });
+  await batch.commit();
+}
 export async function cqSignOut() { const b = await load(); await b.A.signOut(b.auth); }
 
 /** live bookings of one day (a single equality filter: no index needed) */

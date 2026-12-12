@@ -40,6 +40,12 @@ export async function ovSignIn(email: string, password: string): Promise<string>
   const cred = await b.A.signInWithEmailAndPassword(b.auth, email.trim(), password);
   return cred.user.email || email.trim();
 }
+/** brand-new sync account (only reached when the email has no account yet) */
+export async function ovSignUp(email: string, password: string): Promise<string> {
+  const b = await load();
+  const cred = await b.A.createUserWithEmailAndPassword(b.auth, email.trim(), password);
+  return cred.user.email || email.trim();
+}
 export async function ovSignOut() {
   try { const b = await load(); await b.A.signOut(b.auth); } catch { /* ignore */ }
 }

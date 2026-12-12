@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { CalendarDays, CalendarPlus, ChevronLeft, ChevronRight, MessageCircle, Plus, RefreshCw, X } from 'lucide-react';
-import { db } from '../lib/db';
+import { db, updateSettings, useSettings } from '../lib/db';
+import AccountForm from '../components/AccountForm';
 import { matchPatient } from '../lib/desk';
 import { enc } from '../lib/orthovault';
 import { statusOf, inr, totals } from '../lib/billing';
@@ -20,6 +21,7 @@ const d10 = (p: string) => (p || '').replace(/\D/g, '').slice(-10);
 /** One screen for the whole visit: Booked → Arrived → Prescription → Bill → Paid. Bookings from patients (ClinicQ link/QR) and the clinic's own bookings are the same list. */
 export default function Appointments() {
   const nav = useNavigate(); const toast = useToast();
+  const s = useSettings();
   const [who, setWho] = useState<{ clinicId: string; clinicName: string } | null | undefined>(undefined);
   const [clinic, setClinic] = useState<CqClinic | null>(null);
   const [date, setDate] = useState(ymd(new Date())); const [view, setView] = useState<'day' | 'week'>('day');
@@ -65,7 +67,8 @@ export default function Appointments() {
   const startRx = (a: CqAppt, p?: Patient) => nav(p ? `/new?patient=${p.id}` : `/new?desk=${enc({ ...toDeskIn(a, null), id: a.id, token: a.token, day: a.date, createdAt: Date.now(), status: 'waiting' })}`, { state: { t: Date.now() } });
 
   if (who === undefined) return <div className="p-6 text-sm text-slate-500">Checking ClinicQ…</div>;
-  if (!who) return <SignIn err={err} onDone={async (e, pw) => { try { await cqSignIn(e, pw); setWho(await cqWho()); setErr(''); } catch (x) { setErr(cqMsg(x)); } }} />;
+  if (s?.appointmentsOn === false) return <div className="mx-auto max-w-md space-y-3 p-4"><h1 className="text-2xl font-extrabold">Appointments are off</h1><Btn onClick={() => updateSettings((x) => { x.appointmentsOn = true; })}>Turn on</Btn></div>;
+  if (!who) return <AccountGate s={s} err={err} onDone={async () => { setWho(await cqWho()); setErr(''); }} onStaff={async (e, pw) => { try { await cqSignIn(e, pw); setWho(await cqWho()); setErr(''); } catch (x) { setErr(cqMsg(x)); } }} />;
 
   const week = Array.from({ length: 7 }, (_, i) => addDays(wk, i));
   return (
@@ -139,6 +142,22 @@ export default function Appointments() {
             <div><Btn variant="ghost" size="sm" onClick={() => setSent(null)}>Done</Btn></div></div>
         </Modal>
       )}
+    </div>
+  );
+}
+
+function AccountGate({ s, onDone, onStaff, err }: { s: import('../lib/types').AppSettings | undefined; onDone: () => void; onStaff: (e: string, p: string) => void; err: string }) {
+  const [old, setOld] = useState(false);
+  if (!s) return null;
+  return (
+    <div className="mx-auto max-w-md space-y-3 p-4">
+      <h1 className="flex items-center gap-2 text-2xl font-extrabold"><CalendarDays size={24} /> Appointments</h1>
+      <Card className="space-y-2 p-4">
+        <div className="text-sm font-bold text-slate-700">Sign in once. Patients book from your link and bookings appear here.</div>
+        <AccountForm s={s} onDone={onDone} />
+      </Card>
+      {old ? <SignIn err={err} onDone={onStaff} /> : <button className="text-xs font-semibold text-slate-500 underline" onClick={() => setOld(true)}>I only have a clinic staff login</button>}
+      {!old && err && <div className="text-sm font-semibold text-red-700">{err}</div>}
     </div>
   );
 }

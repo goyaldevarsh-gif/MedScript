@@ -36,17 +36,18 @@ const GROUPS: { title: string; tos: string[] }[] = [
   { title: 'Money & stock', tos: ['/bills', '/reports', '/stock'] },
   { title: 'Set up', tos: ['/booking', '/masters', '/templates', '/settings', '/guide', '/help'] },
 ];
-const groupedNav = () => GROUPS.map((g) => ({ title: g.title, items: g.tos.map((t) => NAV.find((n) => n.to === t)).filter(Boolean) as typeof NAV }));
+const groupedNav = (apptOn = true) => GROUPS.map((g) => ({ title: g.title, items: g.tos.filter((t) => apptOn || t !== '/appointments').map((t) => NAV.find((n) => n.to === t)).filter(Boolean) as typeof NAV }));
 
 /** Collapsible menu sections. Open/closed is remembered; the section holding the current page is always open. */
 function NavGroups({ onGo, pad }: { onGo?: () => void; pad: string }) {
   const { pathname } = useLocation();
+  const apptOn = useSettings()?.appointmentsOn !== false;
   const [shut, setShut] = useState<Record<string, boolean>>(() => { try { return JSON.parse(localStorage.getItem('ms-navshut') || 'null') || { 'Money & stock': true, 'Set up': true }; } catch { return { 'Money & stock': true, 'Set up': true }; } });
   const toggle = (t: string) => setShut((o) => { const n = { ...o, [t]: !o[t] }; try { localStorage.setItem('ms-navshut', JSON.stringify(n)); } catch { /* ignore */ } return n; });
   const here = (to: string) => (to === '/' ? pathname === '/' : pathname === to || pathname.startsWith(to + '/'));
   return (
     <nav className="flex flex-col">
-      {groupedNav().map((g) => {
+      {groupedNav(apptOn).map((g) => {
         const hasHere = g.items.some((n) => here(n.to)); const isOpen = !shut[g.title] || hasHere;
         return (
           <div key={g.title} className="mb-1">
