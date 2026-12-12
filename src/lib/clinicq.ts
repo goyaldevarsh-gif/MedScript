@@ -88,6 +88,19 @@ export async function cqRequestsWatch(clinicId: string, cb: (r: CqRequest[]) => 
 }
 export async function cqRequestDone(clinicId: string, id: string, status: 'done' | 'dismissed') { const { fs, F } = await load(); await F.updateDoc(F.doc(fs, 'clinics', clinicId, 'requests', id), { status }); }
 
+/* ---- clinic details and timings, edited from inside MedScript ---- */
+export interface CqClinicFull { name: string; area: string; city: string; doctors: { id: string; name: string; qualification?: string; speciality?: string; schedule: { days: Record<number, { start: string; end: string }[]>; slotMinutes: number; perSlot: number; dressing: boolean } }[] }
+export async function cqClinicFull(clinicId: string): Promise<CqClinicFull | null> {
+  const { fs, F } = await load(); const s = await F.getDoc(F.doc(fs, 'clinics', clinicId)); if (!s.exists()) return null;
+  const d = s.data() as Partial<CqClinicFull>; return { name: d.name || '', area: d.area || '', city: d.city || '', doctors: d.doctors || [] };
+}
+/** only these fields change; patients' bookings and everything else in the clinic stay as they are */
+export async function cqClinicUpdate(clinicId: string, c: CqClinicFull) {
+  const { fs, F } = await load();
+  const caps = Object.fromEntries(c.doctors.map((d) => [d.id, d.schedule.perSlot]));
+  await F.updateDoc(F.doc(fs, 'clinics', clinicId), { name: c.name, area: c.area, city: c.city, doctors: c.doctors, caps });
+}
+
 /* ---- licence (trial, paid, free). Rules: a doctor reads only licenses/{own email}; only admins write. ---- */
 export interface Licence { email: string; plan: string; until: number }
 export async function cqAuthInfo(): Promise<{ uid: string; email: string; created: number } | null> {

@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { CalendarDays, CalendarPlus, ChevronLeft, ChevronRight, MessageCircle, Plus, RefreshCw, X } from 'lucide-react';
+import { CalendarDays, CalendarPlus, ChevronLeft, ChevronRight, MessageCircle, Plus, RefreshCw, Settings, X } from 'lucide-react';
 import { db, updateSettings, useSettings } from '../lib/db';
 import AccountForm from '../components/AccountForm';
 import RequestsCard from '../components/RequestsCard';
+import ClinicSettings from '../components/ClinicSettings';
 import { matchPatient } from '../lib/desk';
 import { enc } from '../lib/orthovault';
 import { statusOf, inr, totals } from '../lib/billing';
@@ -27,6 +28,7 @@ export default function Appointments() {
   const [clinic, setClinic] = useState<CqClinic | null>(null);
   const [date, setDate] = useState(ymd(new Date())); const [view, setView] = useState<'day' | 'week'>('day');
   const [appts, setAppts] = useState<CqAppt[]>([]); const [err, setErr] = useState(''); const [busy, setBusy] = useState('');
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [form, setForm] = useState<{ old?: CqAppt; prefill?: { name: string; age: string; phone: string; reason: string }; reqId?: string } | null>(null); const [sent, setSent] = useState<{ a: CqAppt; kind: MsgKind } | null>(null);
   const wk = weekStart(date); const wkEnd = addDays(wk, 6); const today = ymd(new Date());
 
@@ -76,7 +78,7 @@ export default function Appointments() {
     <div className="mx-auto max-w-3xl space-y-3 p-4 pb-10">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="flex items-center gap-2 text-2xl font-extrabold"><CalendarDays size={24} /> Appointments</h1>
-        <Btn onClick={() => setForm({})}><Plus size={16} /> New appointment</Btn>
+        <div className="flex gap-2"><Btn variant="secondary" onClick={() => setSettingsOpen(true)}><Settings size={16} /> Clinic settings</Btn><Btn onClick={() => setForm({})}><Plus size={16} /> New appointment</Btn></div>
       </div>
       <div className="text-xs font-semibold text-slate-500">{clinic?.name || who.clinicName || who.clinicId} · bookings from the patient link and from here are one list</div>
       {err && <div className="rounded-xl bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">{err}</div>}
@@ -135,6 +137,7 @@ export default function Appointments() {
         );
       })}
 
+      {settingsOpen && <ClinicSettings clinicId={who.clinicId} onClose={() => setSettingsOpen(false)} onSaved={() => { cqClinic(who.clinicId).then(setClinic).catch(() => {}); toast('Clinic saved'); }} />}
       {form && clinic && <ApptForm clinic={clinic} pats={pats} old={form.old} prefill={form.prefill} date={form.old ? form.old.date : date} onClose={() => setForm(null)}
         onBooked={(a, moved) => { if (form.reqId) cqRequestDone(clinic.id, form.reqId, 'done').catch(() => {}); setForm(null); setDate(a.date); setSent({ a, kind: moved ? 'resched' : 'confirm' }); toast(moved ? 'Moved' : 'Booked'); }} />}
       {sent && (
