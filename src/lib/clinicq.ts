@@ -102,6 +102,13 @@ export async function cqLicenceRead(email: string): Promise<Licence | null> {
 export async function cqIsAdmin(uid: string): Promise<boolean> {
   const b = await load(); try { return (await b.F.getDoc(b.F.doc(b.fs, 'admins', uid))).exists(); } catch { return false; }
 }
+/** why the admin check failed, in plain words (shown only on the private admin page) */
+export async function cqAdminWhy(): Promise<string> {
+  const b = await load(); await b.auth.authStateReady(); const u = b.auth.currentUser;
+  if (!u) return 'The app is not signed in to the appointments login. Sign out in Settings and sign in again.';
+  try { const d = await b.F.getDoc(b.F.doc(b.fs, 'admins', u.uid)); return d.exists() ? 'Admin found.' : 'Signed in as ' + u.email + ' (UID ' + u.uid + '). No admins document has this UID.'; }
+  catch (e) { return 'Signed in as ' + u.email + ' (UID ' + u.uid + '). Firebase refused the read: ' + ((e as { code?: string }).code || 'unknown') + '. The newest rules are probably not published in this project.'; }
+}
 export async function cqLicenceList(): Promise<Licence[]> {
   const b = await load(); const s = await b.F.getDocs(b.F.collection(b.fs, 'licenses'));
   return s.docs.map((d) => d.data() as Licence).sort((x, y) => y.until - x.until);

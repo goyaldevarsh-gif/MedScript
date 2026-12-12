@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { cqAuthInfo, cqIsAdmin, cqLicenceList, cqLicenceRemove, cqLicenceSave, type Licence } from '../lib/clinicq';
+import { cqAdminWhy, cqAuthInfo, cqIsAdmin, cqLicenceList, cqLicenceRemove, cqLicenceSave, type Licence } from '../lib/clinicq';
 import { FOREVER } from '../lib/licence';
 import { Btn, Card, Field } from '../components/ui';
 
@@ -11,11 +11,11 @@ const fmt = (n: number) => (n >= FOREVER ? 'Free forever' : new Date(n).toLocale
 export default function Admin() {
   const [ok, setOk] = useState<boolean | null>(null);
   const [rows, setRows] = useState<Licence[]>([]);
-  const [email, setEmail] = useState(''); const [kind, setKind] = useState('free'); const [err, setErr] = useState(''); const [msg, setMsg] = useState('');
+  const [email, setEmail] = useState(''); const [kind, setKind] = useState('free'); const [err, setErr] = useState(''); const [why, setWhy] = useState(''); const [msg, setMsg] = useState('');
   const load = () => cqLicenceList().then(setRows).catch((e) => setErr((e as Error).message));
-  useEffect(() => { cqAuthInfo().then(async (i) => { const a = !!i && (await cqIsAdmin(i.uid)); setOk(a); if (a) load(); }).catch(() => setOk(false)); }, []);
+  useEffect(() => { cqAuthInfo().then(async (i) => { const a = !!i && (await cqIsAdmin(i.uid)); setOk(a); if (a) load(); else cqAdminWhy().then(setWhy); }).catch(() => setOk(false)); }, []);
   if (ok === null) return <div className="p-6 text-sm text-slate-500">Checking…</div>;
-  if (!ok) return <div className="p-6 text-sm text-slate-600">This page is not available for your account.</div>;
+  if (!ok) return <div className="p-6 text-sm text-slate-600"><div><div>This page is not available for your account.</div><div className="mt-3 break-all text-xs text-slate-500">{why}</div></div></div>;
   async function grant() {
     setErr(''); setMsg('');
     try {
