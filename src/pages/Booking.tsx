@@ -6,7 +6,9 @@ import { db, useSettings } from '../lib/db';
 import { Btn, Card } from '../components/ui';
 import type { Clinic } from '../lib/types';
 
-export const DEFAULT_BOOK_BASE = 'https://goyaldevarsh-gif.github.io/clinic-q/';
+export const DEFAULT_BOOK_BASE = 'https://book.medscript.co.in/';
+/** the old GitHub address is no longer used: a saved copy of it is treated as the default */
+export const fixBase = (v?: string) => (!v || /github\.io\/clinic-q/i.test(v) ? DEFAULT_BOOK_BASE : v);
 /** ClinicQ's own id for a clinic (the part after #/c/); guessed from the clinic name until set */
 export const guessCqId = (c: Clinic) => /brij/i.test(c.name) ? 'brij' : /mittal/i.test(c.name) ? 'mittal' : c.id;
 export const bookLink = (base: string, cqId: string) => `${base.replace(/#.*$/, '').replace(/\/?$/, '/')}#/c/${cqId}`;
@@ -24,7 +26,7 @@ function printPoster(c: Clinic, doctor: string, qr: string, link: string) {
 export default function Booking() {
   useEffect(() => { try { localStorage.setItem('ms-booking-seen', '1'); } catch { /* ignore */ } }, []);
   const s = useSettings();
-  const base = useLiveQuery(async () => ((await db.settings.get('bookbase'))?.value as string) || DEFAULT_BOOK_BASE, []) || DEFAULT_BOOK_BASE;
+  const base = useLiveQuery(async () => fixBase((await db.settings.get('bookbase'))?.value as string), []) || DEFAULT_BOOK_BASE;
   const ids = (useLiveQuery(async () => ((await db.settings.get('bookids'))?.value || {}) as Record<string, string>, []) || {}) as Record<string, string>;
   const clinics = s?.clinics || [];
   return (
