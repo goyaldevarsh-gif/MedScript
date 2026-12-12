@@ -5,7 +5,7 @@ import { download } from '../lib/util';
 import AccountForm from './AccountForm';
 import { Btn } from './ui';
 
-/** Full-screen gate when the doctor has no account yet, or the free month / plan has ended. Otherwise a small trial strip. */
+/** Full-screen gate when the doctor has no account yet, or the free trial / plan has ended. Otherwise a small trial strip. */
 export default function LicenceGate({ st, recheck }: { st: LicState; recheck: () => void }) {
   const s = useSettings();
   if (!s) return null;

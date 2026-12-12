@@ -43,7 +43,7 @@ export default function Admin() {
           </div>
         ))}
       </Card>
-      <p className="text-xs text-slate-500">Removing a licence does not delete the doctor's data. They only see the payment screen once their free month is over.</p>
+      <p className="text-xs text-slate-500">Removing a licence does not delete the doctor's data. They only see the payment screen once their free trial is over.</p>
     </div>
   );
 }
