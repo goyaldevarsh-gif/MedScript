@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { ArrowLeft, ArrowRight, Check, FileSignature, Upload } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Building2, Check, FileSignature, Upload, User } from 'lucide-react';
+import { Mark } from './Logo';
 import { db, updateSettings, useSettings } from '../lib/db';
 import { SPECIALTIES } from '../lib/defaults';
 import { cleanSignature, fileToDataUrl, sealPossible } from '../lib/imaging';
@@ -33,6 +34,7 @@ export default function SetupWizard({ onClose }: { onClose: () => void }) {
   const nav = useNavigate();
   const toast = useToast();
   const [step, setStep] = useState(0);
+  const [intro, setIntro] = useState(true);
   const [pad, setPad] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   const [err, setErr] = useState('');
@@ -46,6 +48,30 @@ export default function SetupWizard({ onClose }: { onClose: () => void }) {
     setC({ name: cl?.name || '', address: cl?.address || '', timings: cl?.timings || '', phone: cl?.phone || '' });
   }, [s]);
   if (!s) return null;
+  if (intro) return (
+    <div className="fixed inset-0 z-[45] flex flex-col bg-slate-50">
+      <div className="mx-auto flex w-full max-w-xl justify-end px-4 pt-4"><button onClick={() => finish()} className="text-sm font-bold text-slate-500 underline">Skip setup</button></div>
+      <div className="scroll-thin mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col justify-center overflow-y-auto px-5 py-6">
+        <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-navy"><Mark white className="h-9 w-auto" /></div>
+        <h1 className="mt-5 text-[28px] font-extrabold leading-tight tracking-tight text-navy">Welcome to MedScript</h1>
+        <p className="mt-2 text-[15px] font-medium leading-relaxed text-slate-600">Let's set up your prescription pad. It takes about 2 minutes, and you can change everything later in Settings.</p>
+        <ol className="mt-6 space-y-3">
+          {([[User, 'About you', 'Name, qualifications and registration number'], [Building2, 'Your clinic', 'Name, address and timings'], [FileSignature, 'Signature', 'Optional. Draw it or upload a photo']] as const).map(([Icon, t, d], i) => (
+            <li key={t} className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-card">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand"><Icon size={20} /></span>
+              <div className="min-w-0 flex-1"><div className="text-[15px] font-extrabold text-navy">{t}</div><div className="text-[13px] font-medium text-slate-500">{d}</div></div>
+              <span className="text-xs font-bold text-slate-400">{i + 1}/3</span>
+            </li>
+          ))}
+        </ol>
+        <p className="mt-4 text-[13px] font-medium text-slate-500">At the end you'll see a finished sample with your own details on it.</p>
+      </div>
+      <div className="mx-auto flex w-full max-w-xl items-center justify-between gap-2 border-t border-slate-200 bg-white px-4 py-3">
+        <SampleRx label="See a sample first" className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-700" />
+        <Btn onClick={() => setIntro(false)}>Let's start <ArrowRight size={16} /></Btn>
+      </div>
+    </div>
+  );
 
   async function finish() {
     await updateSettings((x) => {

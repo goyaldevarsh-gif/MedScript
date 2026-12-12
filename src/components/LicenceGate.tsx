@@ -3,21 +3,14 @@ import { useSettings, exportAll } from '../lib/db';
 import { PAY, TRIAL_DAYS, type LicState } from '../lib/licence';
 import { download } from '../lib/util';
 import AccountForm from './AccountForm';
+import Welcome from './Welcome';
 import { Btn } from './ui';
 
 /** Full-screen gate when the doctor has no account yet, or the free trial / plan has ended. Otherwise a small trial strip. */
 export default function LicenceGate({ st, recheck }: { st: LicState; recheck: () => void }) {
   const s = useSettings();
   if (!s) return null;
-  if (st.state === 'signedout') return (
-    <div className="fixed inset-0 z-[200] overflow-y-auto bg-white p-5">
-      <div className="mx-auto max-w-md space-y-4 py-6">
-        <h1 className="text-2xl font-extrabold">Start your {TRIAL_DAYS}-day free trial</h1>
-        <p className="text-sm text-slate-600">Sign in with Google, or create an account with an email and a password. No payment now. This one login keeps your data safe, works on all your devices and turns on appointments.</p>
-        <AccountForm s={s} onDone={recheck} />
-      </div>
-    </div>
-  );
+  if (st.state === 'signedout') return <Welcome><AccountForm s={s} onDone={recheck} /></Welcome>;
   if (st.state === 'expired') return (
     <div className="fixed inset-0 z-[200] overflow-y-auto bg-white p-5">
       <div className="mx-auto max-w-md space-y-4 py-6">
