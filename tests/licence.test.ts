@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decide, FOREVER, offlineState, TRIAL_DAYS, trialStart } from '../src/lib/licence';
+import { decide, FOREVER, offlineState, TRIAL_DAYS, trialStartFor } from '../src/lib/licence';
 
 const DAY = 86400000;
 const now = Date.UTC(2026, 11, 12);
@@ -42,10 +42,20 @@ describe('offline and repeat trials', () => {
     expect(offlineState({ email: 'a@b.c', until: 0, admin: false }, now).state).toBe('ok');
     expect(offlineState(null, now).state).toBe('signedout');
   });
-  it('a new email on the same device does not restart the trial', () => {
-    expect(trialStart(now, now - 20 * DAY)).toBe(now - 20 * DAY);
-    expect(trialStart(now - 20 * DAY, now)).toBe(now - 20 * DAY);
-    expect(trialStart(now, undefined)).toBe(now);
-    expect(trialStart(0, now - DAY)).toBe(0);
+  it('a test email then the real one: the real account gets its own full trial', () => {
+    const first = trialStartFor(now - 20 * DAY, 'test@x.com', []);
+    expect(first.start).toBe(now - 20 * DAY);
+    expect(trialStartFor(now, 'real@x.com', first.seen).start).toBe(now);
+  });
+  it('from the third email on, the trial counts from the earliest account on the device', () => {
+    const a = trialStartFor(now - 40 * DAY, 'a@x.com', []);
+    const b = trialStartFor(now - 20 * DAY, 'b@x.com', a.seen);
+    expect(b.start).toBe(now - 20 * DAY);
+    expect(trialStartFor(now, 'c@x.com', b.seen).start).toBe(now - 40 * DAY);
+  });
+  it('signing in again with a known email changes nothing', () => {
+    const a = trialStartFor(now - 5 * DAY, 'a@x.com', []);
+    expect(trialStartFor(now - 5 * DAY, 'a@x.com', a.seen).start).toBe(now - 5 * DAY);
+    expect(trialStartFor(now - 5 * DAY, 'a@x.com', a.seen).seen).toHaveLength(1);
   });
 });

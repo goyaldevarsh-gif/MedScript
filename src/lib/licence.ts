@@ -32,8 +32,16 @@ export function decide(created: number, until: number, admin: boolean, now = Dat
   return left > 0 ? { state: 'trial', days: left } : { state: 'expired' };
 }
 
-/** The trial runs from the earliest account this device has seen, so a fresh email on the same device does not restart the 15 days. */
-export const trialStart = (created: number, seen?: number) => (created > 0 && seen && seen > 0 ? Math.min(created, seen) : created);
+export type Seen = { e: string; c: number };
+/** One mistake is forgiven: the first two accounts a device sees each get their own 15 days (a test or wrong email, then the real one).
+ *  From the third account on, the trial counts from the earliest account on that device, so endless fresh emails do not give endless trials. */
+export function trialStartFor(created: number, email: string, seen: Seen[]): { start: number; seen: Seen[] } {
+  const m = new Map<string, number>();
+  for (const x of [...seen, { e: email, c: created }]) if (x.e && x.c > 0) m.set(x.e, Math.min(m.get(x.e) ?? Infinity, x.c));
+  const list = [...m].map(([e, c]) => ({ e, c })).sort((a, b) => a.c - b.c).slice(0, 8);
+  const start = created > 0 && list.length > 2 ? Math.min(created, ...list.map((x) => x.c)) : created;
+  return { start, seen: list };
+}
 
 /** No internet and no way to reach the account: decide from what was saved last time, trial end included. */
 export function offlineState(c: Cache | null, now = Date.now()): LicState {
@@ -42,17 +50,14 @@ export function offlineState(c: Cache | null, now = Date.now()): LicState {
   return { ...decide(c.created, c.until, c.admin, now), email: c.email };
 }
 
-async function deviceTrialStart(created: number): Promise<number> {
+async function deviceTrialStart(created: number, email: string): Promise<number> {
   try {
-    let ls = 0; try { ls = Number(localStorage.getItem('ms-first')) || 0; } catch { /* ignore */ }
-    const dbv = Number((await db.settings.get('trialfirst'))?.value) || 0;
-    const prev = [ls, dbv].filter((x) => x > 0).sort((a, b) => a - b)[0] || 0; // kept in two places so clearing one does not reset it
-    const eff = trialStart(created, prev);
-    if (eff > 0) {
-      if (eff !== dbv) await db.settings.put({ key: 'trialfirst', value: eff });
-      if (eff !== ls) try { localStorage.setItem('ms-first', String(eff)); } catch { /* ignore */ }
-    }
-    return eff;
+    let ls: Seen[] = []; try { ls = JSON.parse(localStorage.getItem('ms-seen') || '[]'); } catch { /* ignore */ }
+    const dbv = ((await db.settings.get('trialseen'))?.value as Seen[] | undefined) || [];
+    const r = trialStartFor(created, email, [...(Array.isArray(ls) ? ls : []), ...(Array.isArray(dbv) ? dbv : [])]); // kept in two places so clearing one does not reset it
+    await db.settings.put({ key: 'trialseen', value: r.seen });
+    try { localStorage.setItem('ms-seen', JSON.stringify(r.seen)); } catch { /* ignore */ }
+    return r.start;
   } catch { return created; }
 }
 
@@ -60,7 +65,7 @@ export async function checkLicence(): Promise<LicState> {
   if (await grandfathered()) return { state: 'ok' };
   let info; try { info = await cqAuthInfo(); } catch { return offlineState(readCache()); }
   if (!info) return { state: 'signedout' };
-  const start = await deviceTrialStart(info.created);
+  const start = await deviceTrialStart(info.created, info.email);
   let until = 0, admin = false;
   try {
     admin = await cqIsAdmin(info.uid);
