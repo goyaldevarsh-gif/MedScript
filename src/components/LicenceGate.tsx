@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useSettings, exportAll } from '../lib/db';
 import { PAY, TRIAL_DAYS, type LicState } from '../lib/licence';
 import { download } from '../lib/util';
@@ -39,8 +40,19 @@ export default function LicenceGate({ st, recheck }: { st: LicState; recheck: ()
 
 /** Small strip in the last week of the free trial. */
 export function TrialStrip({ st }: { st: LicState }) {
-  if (st.state === 'trial' && (st.days ?? 99) <= 7) return (
-    <div className="bg-amber-100 px-4 py-2 text-center text-sm font-bold text-amber-900">Free trial: {st.days} day{st.days === 1 ? '' : 's'} left. <a className="underline" href={PAY.monthly} target="_blank" rel="noopener">Pay ₹299/month</a> or <a className="underline" href={PAY.yearly} target="_blank" rel="noopener">₹2,999/year</a> with the email you sign in with.</div>
+  const [hide, setHide] = useState(() => { try { return sessionStorage.getItem('ms-trial-hide') === '1'; } catch { return false; } });
+  if (st.state !== 'trial' || hide) return null;
+  const soon = (st.days ?? 99) <= 7;
+  const close = () => { setHide(true); try { sessionStorage.setItem('ms-trial-hide', '1'); } catch { /* ignore */ } };
+  return (
+    <div role="status" className={'fixed inset-x-3 top-3 z-[90] mx-auto flex max-w-md items-start gap-3 rounded-2xl px-4 py-3 shadow-2xl ' + (soon ? 'bg-amber-100 text-amber-950' : 'bg-navy text-white')}>
+      <div className="flex-1 text-sm">
+        <div className="font-extrabold">Free trial: {st.days} day{st.days === 1 ? '' : 's'} left</div>
+        {soon
+          ? <div className="mt-0.5 text-xs font-semibold">Pay with the email you sign in with: <a className="underline" href={PAY.monthly} target="_blank" rel="noopener">₹299/month</a> or <a className="underline" href={PAY.yearly} target="_blank" rel="noopener">₹2,999/year</a>.</div>
+          : <div className="mt-0.5 text-xs text-slate-300">Your data stays safe on this login.</div>}
+      </div>
+      <button aria-label="Close" onClick={close} className="-mr-1 rounded-full px-2 text-lg leading-none opacity-70 hover:opacity-100">×</button>
+    </div>
   );
-  return null;
 }
