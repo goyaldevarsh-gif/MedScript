@@ -21,8 +21,8 @@ function sampleSignature(): string {
 }
 function sampleSnapshot(): DoctorSnapshot {
   const d = defaultSettings();
-  const doctor = { fullName: 'Dr. Arjun Mehta', qualifications: 'MBBS, MS (Orthopaedics)', specialty: 'Orthopaedic & Joint Replacement Surgeon', regNo: 'RMC/12345', regCouncil: 'Rajasthan Medical Council', phone: '9876543210', morePhones: ['9123456780'], email: 'dr.arjun@example.com' };
-  const clinic = { ...d.clinics[0], name: 'Sample Ortho & Fracture Clinic', address: '12, Sample Road, Near City Hospital, Jaipur - 302001', phone: '0141-2345678', morePhones: ['9988776655'], email: 'clinic@example.com', timings: 'Mon-Sat: 5:00 PM - 8:00 PM', logo: '', whatsapp: '9876543210', qrUrl: 'https://example.com/know-your-condition', appointmentNote: 'अपॉइंटमेंट के लिए दी हुई तारीख से सात दिन पहले कॉल करके अपना अपॉइंटमेंट सुनिश्चित कर लें। समय: शाम 5 से 8 बजे।' };
+  const doctor = { fullName: 'Dr. Arjun Mehta', qualifications: 'MBBS, MS (Orthopaedics)', specialty: 'Orthopaedic & Joint Replacement Surgeon', regNo: 'REG/12345', regCouncil: 'State Medical Council', phone: '9876543210', morePhones: ['9123456780'], email: 'dr.arjun@example.com' };
+  const clinic = { ...d.clinics[0], name: 'Sample Ortho & Fracture Clinic', address: '12, Sample Road, Near City Hospital, Your City - 000000', phone: '000-12345678', morePhones: ['9988776655'], email: 'clinic@example.com', timings: 'Mon-Sat: 5:00 PM - 8:00 PM', logo: '', whatsapp: '9876543210', qrUrl: 'https://example.com/know-your-condition', appointmentNote: 'अपॉइंटमेंट के लिए दी हुई तारीख से सात दिन पहले कॉल करके अपना अपॉइंटमेंट सुनिश्चित कर लें। समय: शाम 5 से 8 बजे।' };
   const seal = { ...d.seal, mode: 'generated' as const, style: 'classic' as const, widthMm: 52 };
   return {
     doctor, clinic, seal, layout: { ...d.layout, footerNote: 'SAMPLE prescription with dummy details. Not for patient use.' },

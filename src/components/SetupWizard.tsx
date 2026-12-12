@@ -111,7 +111,7 @@ export default function SetupWizard({ onClose }: { onClose: () => void }) {
           <Field label="Specialty (as printed)"><input className="field" value={d.specialty} onChange={(e) => setD({ ...d, specialty: e.target.value })} placeholder="e.g. Orthopaedic Surgeon" /></Field>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label="Registration number"><input className="field" value={d.regNo} onChange={(e) => setD({ ...d, regNo: e.target.value })} /></Field>
-            <Field label="Registering council"><input className="field" value={d.regCouncil} onChange={(e) => setD({ ...d, regCouncil: e.target.value })} placeholder="e.g. Rajasthan Medical Council" /></Field>
+            <Field label="Registering council"><input className="field" value={d.regCouncil} onChange={(e) => setD({ ...d, regCouncil: e.target.value })} placeholder="e.g. State Medical Council" /></Field>
           </div>
           <Field label="Mobile number" hint="10 digits, prints as +91-XXXXXXXXXX"><input className="field" type="tel" inputMode="tel" value={d.phone} onChange={(e) => setD({ ...d, phone: e.target.value })} placeholder="e.g. 9876543210" /></Field>
           <p className="text-xs font-medium text-amber-800">The registration number is required to finalise prescriptions. You can add it later in Settings.</p>
