@@ -31,6 +31,9 @@ export default function LicenceGate({ st, recheck }: { st: LicState; recheck: ()
       </div>
     </div>
   );
+  if (st.state === 'trial') return (
+    <div className="bg-slate-100 px-4 py-1.5 text-center text-xs font-semibold text-slate-600">Free trial: {st.days} days left. Your data stays safe on this login.</div>
+  );
   return null;
 }
 
