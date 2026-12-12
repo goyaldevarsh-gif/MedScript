@@ -2,11 +2,11 @@ import { useCallback, useEffect, useState } from 'react';
 import { db, getSettings } from './db';
 import { cqAuthInfo, cqIsAdmin, cqLicenceRead } from './clinicq';
 
-/* 30 days free from the day the account is created, then a paid licence (or a free one given by the admin) is needed.
+/* 15 days free from the day the account is created, then a paid licence (or a free one given by the admin) is needed.
    Existing installs (already set up, or with patients) are grandfathered and never locked. Data is never deleted:
    a locked app still lets the doctor download a backup. */
 export const PAY = { monthly: 'https://rzp.io/rzp/aDsEXsRC', yearly: 'https://rzp.io/rzp/4ksXUSp' };
-export const TRIAL_DAYS = 30;
+export const TRIAL_DAYS = 15;
 export const FOREVER = 4000000000000;
 const DAY = 86400000;
 const KEY = 'ms-lic';
