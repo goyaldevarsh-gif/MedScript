@@ -27,7 +27,7 @@ export default function LicenceGate({ st, recheck }: { st: LicState; recheck: ()
         <div className="rounded-xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900">Pay with the same email you sign in with{st.email ? ` (${st.email})` : ''}. Your plan starts within a minute of paying.</div>
         <Btn onClick={recheck}>I have paid, check again</Btn>
         <Btn variant="secondary" onClick={async () => { download(new Blob([JSON.stringify(await exportAll())], { type: 'application/json' }), `MedScript_backup_${new Date().toISOString().slice(0, 10)}.json`); }}>Download my backup</Btn>
-        <p className="text-xs text-slate-500">Paid but still locked? Write to orthovault1@gmail.com with the email you paid with.</p>
+        <p className="text-xs text-slate-500">Paid but still locked? Write to support@medscript.co.in with the email you paid with.</p>
       </div>
     </div>
   );

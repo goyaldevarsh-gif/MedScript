@@ -89,7 +89,7 @@ function StartHere() {
 
 type Contact = { wa: string; email: string };
 /** Where problems and questions land unless the doctor sets another address. */
-const DEFAULT_SUPPORT_EMAIL = 'orthovault1@gmail.com';
+const DEFAULT_SUPPORT_EMAIL = 'support@medscript.co.in';
 const waDigits = (v: string) => { const d = (v || '').replace(/\D/g, '').replace(/^0+/, ''); return d.length === 10 ? '91' + d : d; };
 
 export default function Help() {
