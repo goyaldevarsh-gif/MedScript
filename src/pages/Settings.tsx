@@ -92,6 +92,7 @@ function DoctorCard({ s }: { s: AppSettings }) {
         <Field label="Registering council" hint="e.g. State Medical Council name"><input className="field" value={d.regCouncil} onChange={(e) => set({ regCouncil: e.target.value })} /></Field>
         <PhonesField label="Your mobile number(s)" primary={d.phone} more={d.morePhones} onChange={(p, m) => set({ phone: p, morePhones: m })} /><E k="phone" />
         <Field label="Email (optional)"><input type="email" className="field" value={d.email} onChange={(e) => set({ email: e.target.value })} /><E k="email" /></Field>
+        <label className="sm:col-span-2 flex items-start gap-2 text-sm font-bold"><input type="checkbox" className="mt-1" checked={d.showBrand !== false} onChange={(e) => set({ showBrand: e.target.checked })} /><span>Print "Made with MedScript" in the prescription footer<span className="block text-xs font-medium text-slate-500">A small grey line at the bottom. Untick to remove it.</span></span></label>
         <div className="sm:col-span-2 -mb-1 mt-1 border-t border-slate-200 pt-3"><div className="text-sm font-extrabold text-navy">QR codes on the prescription (optional)</div><p className="text-xs text-slate-500">Up to 3 small QR codes print side by side, each with a caption. Tick the ones you want.</p></div>
         {(() => {
           const row = (k: 'guide' | 'map' | 'wa', def: boolean, title: string, desc: string, body: React.ReactNode) => (

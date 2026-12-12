@@ -435,7 +435,9 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
     }
     doc.setDrawColor(210, 218, 228); doc.setLineWidth(0.25); doc.line(M, PH - 12, PW - M, PH - 12);
     doc.text(clean(left), M, PH - 8);
-    if (total > 1) doc.text(`Page ${i} of ${total}`, PW - M, PH - 8, { align: 'right' });
+    const brand = !opts.draft && snap.doctor.showBrand !== false ? 'Made with MedScript \u00B7 medscript.co.in' : '';
+    const right = [total > 1 ? `Page ${i} of ${total}` : '', brand].filter(Boolean).join('   |   ');
+    if (right) { font('normal', 7, GREY); doc.text(right, PW - M, PH - 8, { align: 'right' }); font('normal', 7.5, GREY); }
     const addr = [clinic.name, clinic.address].filter((x) => x && x.trim()).join(', ');
     if (addr) { let fs = 7.8; font('bold', fs, NAVY); while (fs > 5.8 && doc.getTextWidth(clean(addr)) > CW) { fs -= 0.2; font('bold', fs, NAVY); } doc.text(clean(addr), PW / 2, PH - 4.2, { align: 'center', maxWidth: CW }); }
     if (L.footerNote.trim()) { font('italic', 7, GREY); doc.text(clean(L.footerNote), PW / 2, PH - 8, { align: 'center', maxWidth: 80 }); }

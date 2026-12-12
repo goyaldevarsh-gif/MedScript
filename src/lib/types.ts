@@ -46,6 +46,8 @@ export interface Doctor {
   eduBase?: string;
   /** which QR codes to print on the Rx (guide defaults on, location and WhatsApp default off) */
   qrShow?: { guide?: boolean; map?: boolean; wa?: boolean };
+  /** print a small "Made with MedScript" line in the prescription footer (default on) */
+  showBrand?: boolean;
 }
 export interface Letterhead { on: boolean; top: number; bottom: number }
 export interface Clinic { letterhead?: Letterhead; logoSize?: 'S' | 'M' | 'L'; id: string; name: string; address: string; phone: string; email: string; timings: string; logo: string; whatsapp?: string; appointmentNote?: string; morePhones?: string[]; qrUrl?: string; /** optional Google Maps link; otherwise made from the address */ mapsUrl?: string }
