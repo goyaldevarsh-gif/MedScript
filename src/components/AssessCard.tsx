@@ -48,8 +48,8 @@ export default function AssessCard({ rx, update }: { rx: Prescription; update: (
   if (!open) {
     return (
       <div className="space-y-1.5"><ProgressLine rx={rx} />
-      <button type="button" onClick={() => setOpen(true)} className="flex w-full items-center gap-2 rounded-xl border border-dashed border-slate-300 px-3 py-2 text-left text-sm font-bold text-slate-600">
-        <ClipboardList size={16} /> Assessment <span className="font-semibold text-slate-400">{region === 'other' ? 'pain · power · sensation' : pre.label + ' · ' + ['pain', ...pre.sec.filter((x) => x !== 'surgery').map((x) => LBL[x].toLowerCase())].join(' · ')}</span><ChevronDown size={16} className="ml-auto" />
+      <button type="button" onClick={() => setOpen(true)} className="flex w-full items-center gap-2 rounded-xl border border-indigo-200 border-l-4 border-l-indigo-500 bg-indigo-50 px-3 py-2 text-left text-sm font-bold text-indigo-900 hover:bg-indigo-100">
+        <ClipboardList size={16} /> Assessment <span className="font-semibold text-indigo-700/70">{region === 'other' ? 'pain · power · sensation' : pre.label + ' · ' + ['pain', ...pre.sec.filter((x) => x !== 'surgery').map((x) => LBL[x].toLowerCase())].join(' · ')}</span><ChevronDown size={16} className="ml-auto" />
       </button></div>
     );
   }
