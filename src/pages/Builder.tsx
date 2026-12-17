@@ -135,6 +135,7 @@ function Builder() {
           else r.patient = { ...r.patient, name: o.name.trim(), age: o.age || '', ageUnit: o.ageUnit === 'M' ? 'M' : 'Y', sex: (['Male', 'Female', 'Other'].includes(o.sex) ? o.sex : '') as Prescription['patient']['sex'], phone: ph, weight: o.weight || '', allergies: mergeAllergy('', o.allergies) };
           if (known) r.patientId = known.id;
           if (o.toOv) r.sendToOv = true;
+          { const pd = Number((o as unknown as Record<string, unknown>).paid); const pm = String((o as unknown as Record<string, unknown>).payMode || 'Cash'); if (pd > 0) r.deskPaid = { amount: Math.round(pd), mode: (['Cash', 'UPI', 'Card', 'Other'].includes(pm) ? pm : 'Other') as 'Cash' | 'UPI' | 'Card' | 'Other' }; }
           r.clinical = { ...r.clinical, complaint: o.reason || '', notes: [o.bp && `BP ${o.bp}`, o.sugar && `Sugar ${o.sugar}`].filter(Boolean).join(', ') && 'Vitals at reception: ' + [o.bp && `BP ${o.bp}`, o.sugar && `Sugar ${o.sugar}`].filter(Boolean).join(', ') };
         }
       }

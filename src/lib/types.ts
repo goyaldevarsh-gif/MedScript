@@ -89,6 +89,7 @@ export interface Wound {
 }
 export interface ProcNote { id: string; kind: 'plaster' | 'injection' | 'dressing' | 'aspiration' | 'other'; site: string; side: Side; drug: string; dose: string; consent: boolean; note: string; print: boolean; ts: number }
 export interface Prescription {
+  /** fee already collected at the reception desk for this visit; fills the payment when the bill is made */ deskPaid?: { amount: number; mode: 'Cash' | 'UPI' | 'Card' | 'Other' };
   wound?: Wound; assess?: Assessment; /** procedures done at this visit (plaster, injection, dressing, aspiration) */ procedures?: ProcNote[];
   id: string; rxNo: string; status: 'draft' | 'final'; version: number; parentId?: string;
   /** doctor picked a visit date other than today (YYYY-MM-DD, draft only) */ visitDate?: string; /** the visit date of a finished prescription when it is not the day it was authorised. authorizedAt stays the real moment. */ visitAt?: number;

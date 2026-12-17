@@ -64,3 +64,18 @@ describe('record for the patient', () => {
     expect(recordFromRx({ ...(rx as object), patient: { name: 'A', phone: '' } } as never, 'c')).toBeNull();
   });
 });
+
+import { deskOrder, deskSummary } from '../src/lib/desk';
+describe('desk priority and summary', () => {
+  it('priority patients go first, then token order', () => {
+    expect(deskOrder([{ token: 1 }, { token: 2, urgent: true }, { token: 3 }, { token: 4, urgent: true }]).map((x) => x.token)).toEqual([2, 4, 1, 3]);
+  });
+  it('summary adds up the fee by mode', () => {
+    const t = deskSummary([{ status: 'seen', paid: 500, payMode: 'UPI' }, { status: 'seen', paid: 300, payMode: 'Cash' }, { status: 'waiting' }, { status: 'waiting', paid: 200, payMode: 'UPI' }], '17 Dec 2026');
+    expect(t).toContain('Patients checked in: 4 (seen 2, waiting 2)'); expect(t).toContain('Rs 1000 from 3 patients'); expect(t).toContain('UPI: Rs 700'); expect(t).toContain('Cash: Rs 300');
+  });
+  it('the rules allow the new fields on create and update', () => {
+    const create = /hasOnly\(\[([^\]]+)\]/.exec(DESK_RULES)![1]; expect(create).toContain("'urgent'"); expect(create).toContain("'paid'");
+    expect(DESK_RULES).toContain("affectedKeys().hasOnly(['status','urgent','paid','payMode'])");
+  });
+});

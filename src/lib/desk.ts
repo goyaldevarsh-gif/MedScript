@@ -3,20 +3,26 @@ import { CFG } from './ovcloud';
 /* Reception desk. The receptionist opens a secret link, fills patient details and a one-line reason, and the entry shows up in the
    doctor's MedScript as a waiting list. The desk device never signs in and holds no MedScript data: it can only add to, and read, the
    small "queue" list under desks/{secret id}. Nothing else in the cloud is reachable from it. */
-export interface DeskIn { name: string; age: string; ageUnit: 'Y' | 'M'; sex: string; phone: string; weight: string; allergies: string; reason: string; bp: string; sugar: string; followUp?: boolean; toOv?: boolean }
+export interface DeskIn { name: string; age: string; ageUnit: 'Y' | 'M'; sex: string; phone: string; weight: string; allergies: string; reason: string; bp: string; sugar: string; followUp?: boolean; toOv?: boolean; /** emergency or elderly: goes to the top of the waiting list */ urgent?: boolean; /** fee collected at the desk, in rupees, and how */ paid?: number; payMode?: 'Cash' | 'UPI' | 'Card' | 'Other' }
 export interface DeskItem extends DeskIn { id: string; token: number; day: string; createdAt: number; status: 'waiting' | 'seen' }
 
 /** paste this inside `match /databases/{database}/documents { ... }` in Firebase console, Firestore, Rules. Keep your existing rules. */
 export const DESK_RULES = `match /desks/{deskId}/queue/{doc} {
   allow read, delete: if deskId.size() >= 20;
   allow create: if deskId.size() >= 20
-    && request.resource.data.keys().hasOnly(['name','age','ageUnit','sex','phone','weight','allergies','reason','bp','sugar','followUp','toOv','token','day','createdAt','status'])
+    && request.resource.data.keys().hasOnly(['name','age','ageUnit','sex','phone','weight','allergies','reason','bp','sugar','followUp','toOv','urgent','paid','payMode','token','day','createdAt','status'])
     && request.resource.data.keys().hasAll(['name','token','day','createdAt','status'])
     && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() < 100
     && request.resource.data.status == 'waiting'
-    && request.resource.data.token is int && request.resource.data.token < 10000;
-  allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
-    && request.resource.data.status in ['waiting','seen'];
+    && request.resource.data.token is int && request.resource.data.token < 10000
+    && (!('urgent' in request.resource.data) || request.resource.data.urgent is bool)
+    && (!('paid' in request.resource.data) || (request.resource.data.paid is number && request.resource.data.paid >= 0 && request.resource.data.paid < 1000000))
+    && (!('payMode' in request.resource.data) || request.resource.data.payMode in ['Cash','UPI','Card','Other']);
+  allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','urgent','paid','payMode'])
+    && request.resource.data.status in ['waiting','seen']
+    && (!('urgent' in request.resource.data) || request.resource.data.urgent is bool)
+    && (!('paid' in request.resource.data) || (request.resource.data.paid is number && request.resource.data.paid >= 0 && request.resource.data.paid < 1000000))
+    && (!('payMode' in request.resource.data) || request.resource.data.payMode in ['Cash','UPI','Card','Other']);
 }
 match /desks/{deskId}/directory/{part} {
   allow read, delete: if deskId.size() >= 20;
@@ -167,6 +173,17 @@ export async function deskWatch(id: string, cb: (x: DeskItem[]) => void, onErr?:
     (snap) => cb(snap.docs.map((d) => ({ ...(d.data() as Omit<DeskItem, 'id'>), id: d.id })).sort((a, b) => a.token - b.token)), (e) => onErr?.(e));
 }
 export async function deskMark(id: string, docId: string, status: 'waiting' | 'seen') { const { fs, F } = await load(); await F.updateDoc(F.doc(fs, 'desks', id, 'queue', docId), { status }); }
+/** the desk sets the priority flag or the fee collected on an entry */
+export async function deskUpdate(id: string, docId: string, patch: { urgent?: boolean; paid?: number; payMode?: 'Cash' | 'UPI' | 'Card' | 'Other' }) { const { fs, F } = await load(); await F.updateDoc(F.doc(fs, 'desks', id, 'queue', docId), patch); }
+/** waiting list order: priority patients first, then by token */
+export const deskOrder = <T extends { urgent?: boolean; token: number }>(l: T[]): T[] => [...l].sort((a, b) => Number(!!b.urgent) - Number(!!a.urgent) || a.token - b.token);
+/** the end-of-day message: patients and money collected at the desk */
+export function deskSummary(list: { status: string; paid?: number; payMode?: string }[], dateText: string): string {
+  const paid = list.filter((i) => (i.paid || 0) > 0); const by: Record<string, number> = {};
+  for (const i of paid) by[i.payMode || 'Other'] = (by[i.payMode || 'Other'] || 0) + (i.paid || 0);
+  const tot = paid.reduce((a, i) => a + (i.paid || 0), 0);
+  return `Reception summary, ${dateText}\nPatients checked in: ${list.length} (seen ${list.filter((i) => i.status === 'seen').length}, waiting ${list.filter((i) => i.status === 'waiting').length})\nFee collected: Rs ${tot}${paid.length ? ` from ${paid.length} patient${paid.length === 1 ? '' : 's'}` : ''}${Object.keys(by).length ? '\n' + Object.entries(by).map(([m, v]) => `${m}: Rs ${v}`).join('\n') : ''}`;
+}
 export async function deskRemove(id: string, docId: string) { const { fs, F } = await load(); await F.deleteDoc(F.doc(fs, 'desks', id, 'queue', docId)); }
 /** removes entries from earlier days (best effort, run by the doctor's app) */
 export async function deskCleanup(id: string) {

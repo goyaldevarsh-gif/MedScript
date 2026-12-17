@@ -3,9 +3,9 @@ import AgeInput from '../components/AgeInput';
 import { ageYears, fmtAge } from '../lib/age';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { CheckCircle2, Clock, Hourglass, ListChecks, MessageCircle, Repeat, Search, Trash2, UserPlus, Users, X } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Clock, Hourglass, IndianRupee, ListChecks, MessageCircle, Repeat, Search, Trash2, UserPlus, Users, X } from 'lucide-react';
 import { waTo } from '../lib/cqAppts';
-import { deskDirWatch, deskMsg, deskRemove, deskSubmit, deskWatch, suggest, validKey, type DeskIn, type DeskItem, type DeskProf, type DirRow } from '../lib/desk';
+import { deskDirWatch, deskMsg, deskOrder, deskRemove, deskSubmit, deskSummary, deskUpdate, deskWatch, suggest, validKey, type DeskIn, type DeskItem, type DeskProf, type DirRow } from '../lib/desk';
 import { useUpdate } from '../lib/pwa';
 import { cx } from '../lib/util';
 import DeskBookings from '../components/DeskBookings';
@@ -30,6 +30,9 @@ export default function Desk() {
   const [prof, setProf] = useState<DeskProf | null>(null); const [dir, setDir] = useState<DirRow[] | null>(null); const [derr, setDerr] = useState('');
   const [open, setOpen] = useState(false); const [tab, setTab] = useState<'w' | 'a' | 'b'>('w');
   const [q, setQ] = useState(''); const [picked, setPicked] = useState<DirRow | null>(null);
+  const [payFor, setPayFor] = useState<DeskItem | null>(null); const [amt, setAmt] = useState(''); const [mode, setMode] = useState<'Cash' | 'UPI' | 'Card' | 'Other'>('Cash');
+  const openPay = (it: DeskItem) => { let last = ''; try { last = localStorage.getItem('ms-desk-fee') || ''; } catch { /* ignore */ } setPayFor(it); setAmt(it.paid ? String(it.paid) : last); setMode(it.payMode || 'Cash'); };
+  async function savePay() { if (!payFor) return; const n = Math.round(Number(amt)); if (!(n >= 0) || n >= 1000000) { setLerr('Check the amount'); return; } try { await deskUpdate(id, payFor.id, { paid: n, payMode: mode }); try { localStorage.setItem('ms-desk-fee', String(n)); } catch { /* ignore */ } setPayFor(null); } catch (e) { setLerr(deskMsg(e)); } }
   const sug = useMemo(() => (dir && q.trim().length >= 2 ? suggest(dir, q) : []), [dir, q]);
   const set = (x: Partial<DeskIn>) => setF((c) => ({ ...c, ...x }));
   const cq = useClinicQ(id, list, dir);
@@ -66,15 +69,16 @@ export default function Desk() {
     if (e.length) { setErr(e.join('. ')); return; }
     setBusy(true); setErr('');
     try {
-      const n = await deskSubmit(id, { ...f, name: f.name.trim(), phone: f.phone.replace(/\D/g, '').slice(-10), reason: f.reason.trim() });
+      const payload: DeskIn = { ...f, name: f.name.trim(), phone: f.phone.replace(/\D/g, '').slice(-10), reason: f.reason.trim() }; if (!payload.urgent) delete payload.urgent; // the cloud does not take an undefined field
+      const n = await deskSubmit(id, payload);
       setDone({ n, name: f.name.trim(), phone: f.phone.replace(/\D/g, '').slice(-10), ahead: list.filter((i) => i.status === 'waiting').length }); setOpen(false); setF(blank()); setPicked(null); setQ('');
     } catch (x) { setErr(deskMsg(x)); }
     setBusy(false);
   }
   if (!/^[a-z0-9]{20,40}$/.test(id) || !validKey(key)) return <div className="flex min-h-full items-center justify-center p-8 text-center text-lg font-bold text-slate-600">Invalid link</div>;
 
-  const waiting = list.filter((i) => i.status === 'waiting'); const seenList = list.filter((i) => i.status === 'seen');
-  const fuCount = list.filter((i) => i.followUp).length; const rows = tab === 'w' ? waiting : list;
+  const waiting = deskOrder(list.filter((i) => i.status === 'waiting')); const seenList = list.filter((i) => i.status === 'seen');
+  const fuCount = list.filter((i) => i.followUp).length; const rows = tab === 'w' ? waiting : list; const collected = list.reduce((a, i) => a + (i.paid || 0), 0);
   const clock = new Date(now).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
   const stats: [string, number, typeof Users, string, string][] = [
     ['Total today', list.length, Users, 'bg-slate-50 border-slate-200', 'bg-slate-200 text-slate-700'],
@@ -114,6 +118,9 @@ export default function Desk() {
           {stats.map(([l, v, Ic, box, ic]) => <div key={l} className={cx('flex items-center gap-3 rounded-2xl border p-3.5', box)}><span className={cx('flex h-11 w-11 shrink-0 items-center justify-center rounded-full', ic)}><Ic size={21} /></span><div><div className="text-xs font-bold text-slate-600">{l}</div><div className="text-3xl font-extrabold leading-none text-navy">{v}</div></div></div>)}
         </div>
 
+        {(collected > 0 || list.length > 0) && <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"><IndianRupee size={16} className="text-emerald-600" /><span className="font-extrabold">Collected today ₹{collected}</span>
+          <span className="text-xs font-semibold text-slate-500">{(['Cash', 'UPI', 'Card', 'Other'] as const).map((m) => { const v = list.filter((x) => x.payMode === m).reduce((a, x) => a + (x.paid || 0), 0); return v ? `${m} ₹${v}` : ''; }).filter(Boolean).join(' · ')}</span>
+          <button type="button" className="ml-auto flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-extrabold text-emerald-700 hover:bg-emerald-50" onClick={() => window.open('https://wa.me/?text=' + encodeURIComponent(deskSummary(list, new Date(now).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }))), '_blank')}><MessageCircle size={15} /> Send summary</button></div>}
         {done && (
           <div className="mb-4 flex animate-[pop_.25s_ease-out] items-center gap-4 rounded-2xl border border-emerald-300 bg-emerald-50 p-4 shadow-sm">
             <CheckCircle2 className="shrink-0 text-emerald-600" size={36} />
@@ -137,7 +144,7 @@ export default function Desk() {
               {rows.map((it, ix) => { const m = mins(it.createdAt, now); const seen = it.status === 'seen'; return (
                 <div key={it.id} className={cx('grid grid-cols-[3.5rem_1fr_auto] items-center gap-2 px-4 py-3 md:grid-cols-[3.5rem_1fr_6rem_6.5rem_5.5rem_6rem_2.5rem]', !seen && ix === 0 && tab === 'w' && 'bg-teal-50/60', seen && 'bg-emerald-50/50')}>
                   <span className="flex h-9 w-12 items-center justify-center rounded-lg border border-teal/40 bg-teal-50 text-lg font-extrabold text-teal-700">{it.token}</span>
-                  <div className="min-w-0"><div className="flex items-center gap-2"><span className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-full bg-navy/10 text-xs font-extrabold text-navy sm:flex">{initials(it.name)}</span><span className="truncate text-base font-extrabold">{it.name}</span>{it.toOv && <span className="rounded bg-violet-50 px-1.5 text-[10px] font-extrabold uppercase text-violet-700">OrthoVault</span>}{!seen && it.phone.replace(/\D/g, '').length >= 10 && <button type="button" aria-label={`Send token ${it.token} on WhatsApp`} title="Send token on WhatsApp" className="shrink-0 rounded-lg p-1 text-emerald-600 hover:bg-emerald-50" onClick={() => window.open(waTo(it.phone, tokenMsg(it.name, it.token, waiting.filter((w) => w.token < it.token).length)), '_blank')}><MessageCircle size={16} /></button>}</div>
+                  <div className="min-w-0"><div className="flex items-center gap-2"><span className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-full bg-navy/10 text-xs font-extrabold text-navy sm:flex">{initials(it.name)}</span><span className="truncate text-base font-extrabold">{it.name}</span>{it.toOv && <span className="rounded bg-violet-50 px-1.5 text-[10px] font-extrabold uppercase text-violet-700">OrthoVault</span>}{it.urgent && <span className="rounded bg-red-100 px-1.5 text-[10px] font-extrabold uppercase text-red-700">Priority</span>}{!seen && <button type="button" aria-label={it.urgent ? 'Remove priority' : 'Mark priority'} title={it.urgent ? 'Remove priority' : 'Priority: emergency or elderly, goes first'} className={cx('shrink-0 rounded-lg p-1', it.urgent ? 'text-red-600' : 'text-slate-300 hover:text-red-600')} onClick={() => deskUpdate(id, it.id, { urgent: !it.urgent }).catch((e) => setLerr(deskMsg(e)))}><AlertTriangle size={16} /></button>}<button type="button" aria-label="Fee" title="Fee collected" className={cx('shrink-0 rounded-lg px-1.5 py-0.5 text-xs font-extrabold', it.paid ? 'bg-emerald-100 text-emerald-800' : 'text-slate-400 hover:bg-slate-100 hover:text-emerald-700')} onClick={() => openPay(it)}>{it.paid ? `₹${it.paid} ${it.payMode || ''}` : <IndianRupee size={15} />}</button>{!seen && it.phone.replace(/\D/g, '').length >= 10 && <button type="button" aria-label={`Send token ${it.token} on WhatsApp`} title="Send token on WhatsApp" className="shrink-0 rounded-lg p-1 text-emerald-600 hover:bg-emerald-50" onClick={() => window.open(waTo(it.phone, tokenMsg(it.name, it.token, waiting.filter((w) => w.token < it.token).length)), '_blank')}><MessageCircle size={16} /></button>}</div>
                     <div className="truncate text-xs text-slate-500 md:pl-10">{it.reason || '-'}</div></div>
                   <span className="hidden text-sm font-semibold text-slate-700 md:block">{[it.age && fmtAge(it.age, it.ageUnit), it.sex && it.sex[0]].filter(Boolean).join(' / ') || '-'}</span>
                   <span className="hidden md:block">{it.followUp ? <span className="inline-flex items-center gap-1 rounded-full bg-violet-50 px-2.5 py-1 text-xs font-extrabold text-violet-700"><Repeat size={12} /> Follow-up</span> : <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-extrabold text-emerald-700"><UserPlus size={12} /> New</span>}</span>
@@ -171,6 +178,17 @@ export default function Desk() {
       <Copyright />
       </main>
 
+      {payFor && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center" onClick={() => setPayFor(null)}>
+          <div className="w-full max-w-sm space-y-3 rounded-t-2xl bg-white p-4 shadow-2xl sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="text-base font-extrabold">Fee collected · Token {payFor.token} {payFor.name}</div>
+            <input className="field !py-3 !text-xl" inputMode="numeric" autoFocus placeholder="Amount (₹)" value={amt} onChange={(e) => setAmt(e.target.value.replace(/\D/g, ''))} aria-label="Amount" />
+            <div className="flex gap-1.5">{(['Cash', 'UPI', 'Card', 'Other'] as const).map((m) => <button key={m} type="button" onClick={() => setMode(m)} className={cx('flex-1 rounded-lg border py-2 text-sm font-bold', mode === m ? 'border-teal bg-teal text-white' : 'border-slate-200 bg-white')}>{m}</button>)}</div>
+            <div className="flex gap-2"><button type="button" className="flex-1 rounded-xl border border-slate-200 py-2.5 font-bold" onClick={() => setPayFor(null)}>Cancel</button><button type="button" className="flex-1 rounded-xl bg-teal py-2.5 font-extrabold text-white" onClick={savePay}>Save</button></div>
+          </div>
+        </div>
+      )}
+
       {/* ---------- check-in drawer ---------- */}
       {open && (
         <div className="fixed inset-0 z-50 flex justify-end bg-black/40" onClick={() => setOpen(false)}>
@@ -201,6 +219,7 @@ export default function Desk() {
               <label className="block"><span className="lbl">BP</span><input className="field" placeholder="130/80" value={f.bp} onChange={(e) => set({ bp: e.target.value })} /></label>
               <label className="block"><span className="lbl">Sugar</span><input className="field" placeholder="140 RBS" value={f.sugar} onChange={(e) => set({ sugar: e.target.value })} /></label>
             </div>
+            <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2.5"><input type="checkbox" className="h-5 w-5" checked={!!f.urgent} onChange={(e) => set({ urgent: e.target.checked })} /><span className="text-sm font-bold text-red-800">Priority: emergency or elderly (goes first)</span></label>
             <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-violet-200 bg-violet-50 px-3 py-2.5"><input type="checkbox" className="h-5 w-5" checked={!!f.toOv} onChange={(e) => set({ toOv: e.target.checked })} /><span className="text-sm font-bold text-violet-900">Add to OrthoVault</span></label>
             {err && <div className="rounded-lg bg-red-50 px-3 py-2 text-sm font-bold text-red-700">{err}</div>}
             <button type="button" disabled={busy} onClick={save} className="w-full rounded-xl bg-teal py-3.5 text-lg font-extrabold text-white shadow disabled:opacity-60">{busy ? 'Sending…' : 'Send'}</button>

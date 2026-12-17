@@ -42,7 +42,7 @@ export default function Bill() {
       const sur = rx?.assess?.surgery?.what?.trim();
       const lines = linesFromRx(rx, earlier, pr, rx?.clinicId);
       if (sur && rx?.assess?.surgery?.date === date) lines.push({ id: uid(), cat: 'surgery', name: sur, qty: 1, rate: rateFor(pr, 'surgery', sur, rx?.clinicId) });
-      if (live) setInv({ id: uid(), invNo: '', patientId, patient: { name: patient.name, phone: patient.phone || '', pid: p?.pid || '', age: `${patient.age}${patient.ageUnit === 'M' ? 'm' : 'y'}`, sex: patient.sex || '' }, rxId: rx?.id, clinicId: rx?.clinicId, date, lines, discount: 0, payments: [], createdAt: now, updatedAt: now });
+      if (live) setInv({ id: uid(), invNo: '', patientId, patient: { name: patient.name, phone: patient.phone || '', pid: p?.pid || '', age: `${patient.age}${patient.ageUnit === 'M' ? 'm' : 'y'}`, sex: patient.sex || '' }, rxId: rx?.id, clinicId: rx?.clinicId, date, lines, discount: 0, payments: rx?.deskPaid && !(await db.invoices.filter((x) => x.rxId === rx.id && !x.cancelled).count()) ? [{ id: uid(), date, amount: rx.deskPaid.amount, mode: rx.deskPaid.mode }] : [], createdAt: now, updatedAt: now });
     })();
     return () => { live = false; };
   }, [id]); // eslint-disable-line
