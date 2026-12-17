@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { BadgeCheck, Building2, Cloud, Download, Eye, FileSignature, Layout as LayoutIcon, Pill, Plus, Smartphone, Star, Trash2, Upload, User, Stamp, Languages, Check, AlertTriangle, ShieldAlert, Printer } from 'lucide-react';
+import { QrCode as QrCodeIcon, BadgeCheck, Building2, Cloud, Download, Eye, FileSignature, Layout as LayoutIcon, Pill, Plus, Smartphone, Star, Trash2, Upload, User, Stamp, Languages, Check, AlertTriangle, ShieldAlert, Printer } from 'lucide-react';
 import type { AppSettings, Clinic, Doctor, Lang, Prescription } from '../lib/types';
 import { db, exportAll, importAll, toggleFavourite, updateSettings, useMedicineIndex, useSettings, wipeAll } from '../lib/db';
 import OvLinkCard from '../components/OvLinkCard';
@@ -17,11 +17,13 @@ import { blankRx, itemFromMedicine, newClinic } from '../lib/defaults';
 import { CATALOGUE } from '../data/catalogue';
 import { cx, download, fmtDateTime } from '../lib/util';
 import { useInstall, useUpdate } from '../lib/pwa';
+import QRCode from 'qrcode';
+import { bookLink, fixBase, guessCqId } from './Booking';
 import { useLiveQuery } from 'dexie-react-hooks';
 
 const TABS = [
   { k: 'doctor', l: 'Doctor profile', i: User }, { k: 'clinic', l: 'Clinic profile', i: Building2 }, { k: 'sign', l: 'Signature & seal', i: FileSignature },
-  { k: 'layout', l: 'Prescription layout', i: LayoutIcon }, { k: 'lang', l: 'Default language', i: Languages }, { k: 'favs', l: 'Favourite medicines', i: Pill },
+  { k: 'qr', l: 'QR codes', i: QrCodeIcon }, { k: 'layout', l: 'Prescription layout', i: LayoutIcon }, { k: 'lang', l: 'Default language', i: Languages }, { k: 'favs', l: 'Favourite medicines', i: Pill },
   { k: 'safety', l: 'Drug safety checks', i: ShieldAlert }, { k: 'backup', l: 'Backup & restore', i: Cloud }, { k: 'app', l: 'Application', i: Smartphone },
 ] as const;
 
@@ -45,6 +47,7 @@ export default function SettingsPage() {
           {tab === 'doctor' && <DoctorCard s={s} />}
           {tab === 'clinic' && <ClinicsCard s={s} />}
           {tab === 'sign' && <><SignatureCard s={s} /><SealCard s={s} /><SamplePreview /></>}
+          {tab === 'qr' && <QrCard s={s} />}
           {tab === 'layout' && <LayoutCard s={s} />}
           {tab === 'lang' && <LangCard s={s} />}
           {tab === 'favs' && <FavCard />}
@@ -55,6 +58,54 @@ export default function SettingsPage() {
       </div>
     </div>
   );
+}
+
+/* ---------------- QR codes on the prescription ---------------- */
+type QrKey = 'guide' | 'map' | 'wa' | 'book' | 'custom';
+function QrCard({ s }: { s: AppSettings }) {
+  const d = s.doctor; const qs = d.qrShow || {};
+  const clinic = s.clinics.find((c) => c.id === s.defaultClinicId) || s.clinics[0];
+  const base = useLiveQuery(() => db.settings.get('bookbase').then((r) => (r?.value as string) || ''), []);
+  const ids = useLiveQuery(() => db.settings.get('bookids').then((r) => (r?.value || {}) as Record<string, string>), []) || {};
+  const autoBook = clinic && base !== undefined ? bookLink(fixBase(base), ids[clinic.id] || guessCqId(clinic)) : '';
+  const on = (k: QrKey): boolean => k === 'guide' ? qs.guide !== false : k === 'wa' ? (qs.wa ?? s.clinics.some((c) => (c.whatsapp || '').replace(/\D/g, '').length >= 10)) : !!qs[k];
+  const keys: QrKey[] = ['guide', 'map', 'wa', 'book', 'custom'];
+  const count = keys.filter(on).length;
+  const save = (fn: (x: Doctor) => void) => updateSettings((x) => { fn(x.doctor); });
+  const toggle = (k: QrKey, v: boolean) => save((x) => { x.qrShow = { ...x.qrShow, [k]: v }; if (k === 'book' && v && !x.qrBookUrl) x.qrBookUrl = autoBook; });
+  const row = (k: QrKey, title: string, desc: string, body: React.ReactNode) => {
+    const checked = on(k); const blocked = !checked && count >= 3;
+    return (
+      <div key={k} className={cx('rounded-xl border p-3', checked ? 'border-brand/40 bg-brand/5' : 'border-slate-200 bg-white')}>
+        <label className={cx('flex items-start gap-2 text-sm font-bold', blocked && 'opacity-50')}><input type="checkbox" className="mt-1" checked={checked} disabled={blocked} onChange={(e) => toggle(k, e.target.checked)} /><span>{title}<span className="block text-xs font-medium text-slate-500">{desc}</span></span></label>
+        {checked && body && <div className="mt-2 pl-6">{body}</div>}
+      </div>);
+  };
+  const preview = keys.filter(on);
+  return (
+    <Card className="space-y-4 p-5">
+      <div><h2 className="text-lg font-extrabold">QR codes on the prescription</h2><p className="text-sm text-slate-600">Choose what you want printed next to the signature. Up to 3 fit. Everything here saves by itself.</p></div>
+      <div className="text-xs font-extrabold text-slate-500">{count} of 3 selected{count >= 3 ? ' · untick one to choose another' : ''}</div>
+      <div className="space-y-2">
+        {row('guide', 'Patient guide', 'Opens the page about the patient\'s condition.', <div className="space-y-2">
+          <Field label="Your guide site link" hint="Paste the main link once. The QR opens the page for the diagnosis; if none matches, the site home."><input className="field" defaultValue={d.eduBase || ''} onBlur={(e) => save((x) => { x.eduBase = e.target.value.trim(); })} placeholder="https://yourname.github.io/your-guide-site" /></Field>
+          <Field label="No guide site? Use any other link" hint="Ignored when the guide site link above is filled."><input className="field" defaultValue={d.qrUrl || ''} onBlur={(e) => save((x) => { x.qrUrl = e.target.value.trim(); })} placeholder="https://…" /></Field></div>)}
+        {row('map', 'Clinic location', 'Opens the clinic on Google Maps.', <ClinicQrFields s={s} kind="map" />)}
+        {row('wa', 'WhatsApp for appointment / emergency', 'Opens a WhatsApp chat with the clinic.', <ClinicQrFields s={s} kind="wa" />)}
+        {row('book', 'Online appointment booking', 'Patients book the next visit from your booking link (ClinicQ).', <Field label="Booking link" hint={autoBook ? 'Filled from your appointments setup. Change it only if you use another link.' : 'Set up Appointments first, or paste your booking link here.'}><input className="field" defaultValue={d.qrBookUrl || autoBook} key={autoBook} onBlur={(e) => save((x) => { x.qrBookUrl = e.target.value.trim(); })} placeholder="https://book.medscript.co.in/…" /></Field>)}
+        {row('custom', 'Your own link', 'Google review, website, YouTube channel, anything.', <div className="grid gap-2 sm:grid-cols-2"><Field label="Link"><input className="field" defaultValue={d.qrCustom?.url || ''} onBlur={(e) => save((x) => { x.qrCustom = { url: e.target.value.trim(), caption: x.qrCustom?.caption || '' }; })} placeholder="https://…" /></Field><Field label="Text under the QR" hint="Keep it short, e.g. Scan to review us on Google"><input className="field" maxLength={60} defaultValue={d.qrCustom?.caption || ''} onBlur={(e) => save((x) => { x.qrCustom = { url: x.qrCustom?.url || '', caption: e.target.value.trim() }; })} placeholder="Scan to review us on Google" /></Field></div>)}
+      </div>
+      {preview.length > 0 && <div><div className="mb-1 text-xs font-extrabold text-slate-500">How they will sit on the prescription</div><div className="flex gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3">{preview.map((k) => <QrPreview key={k} k={k} s={s} auto={autoBook} />)}</div></div>}
+    </Card>
+  );
+}
+function QrPreview({ k, s, auto }: { k: QrKey; s: AppSettings; auto: string }) {
+  const d = s.doctor; const c = s.clinics.find((x) => x.id === s.defaultClinicId) || s.clinics[0];
+  const wa = (c?.whatsapp || '').replace(/\D/g, ''); const text = k === 'guide' ? (d.eduBase || d.qrUrl || c?.qrUrl || '') : k === 'map' ? (c?.address ? (c.mapsUrl || 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(c.address)) : '') : k === 'wa' ? (wa.length >= 10 ? 'https://wa.me/' + (wa.length === 10 ? '91' + wa : wa) : '') : k === 'book' ? (d.qrBookUrl || auto) : (d.qrCustom?.url || '');
+  const cap = { guide: 'Patient guide', map: 'Clinic location', wa: 'WhatsApp', book: 'Book appointment', custom: d.qrCustom?.caption || 'Your link' }[k];
+  const [u, setU] = useState('');
+  useEffect(() => { let live = true; if (text) QRCode.toDataURL(text, { margin: 0, width: 120, color: { dark: '#3b4a5e', light: '#ffffff' } }).then((x) => live && setU(x)).catch(() => live && setU('')); else setU(''); return () => { live = false; }; }, [text]);
+  return <div className="w-24 text-center">{u ? <img src={u} alt={cap} className="mx-auto h-20 w-20" /> : <div className="mx-auto flex h-20 w-20 items-center justify-center rounded bg-white p-1 text-[10px] font-bold text-amber-700">Link missing</div>}<div className="mt-1 text-[10px] font-bold leading-tight text-slate-600">{cap}</div></div>;
 }
 
 /* ---------------- Doctor ---------------- */
@@ -93,23 +144,7 @@ function DoctorCard({ s }: { s: AppSettings }) {
         <PhonesField label="Your mobile number(s)" primary={d.phone} more={d.morePhones} onChange={(p, m) => set({ phone: p, morePhones: m })} /><E k="phone" />
         <Field label="Email (optional)"><input type="email" className="field" value={d.email} onChange={(e) => set({ email: e.target.value })} /><E k="email" /></Field>
         <label className="sm:col-span-2 flex items-start gap-2 text-sm font-bold"><input type="checkbox" className="mt-1" checked={d.showBrand !== false} onChange={(e) => set({ showBrand: e.target.checked })} /><span>Print "Made with MedScript" in the prescription footer<span className="block text-xs font-medium text-slate-500">A small grey line at the bottom. Untick to remove it.</span></span></label>
-        <div className="sm:col-span-2 -mb-1 mt-1 border-t border-slate-200 pt-3"><div className="text-sm font-extrabold text-navy">QR codes on the prescription (optional)</div><p className="text-xs text-slate-500">Up to 3 small QR codes print side by side, each with a caption. Tick the ones you want.</p></div>
-        {(() => {
-          const row = (k: 'guide' | 'map' | 'wa', def: boolean, title: string, desc: string, body: React.ReactNode) => (
-            <div key={k} className="rounded-xl border border-slate-200 p-3 sm:col-span-2">
-              <label className="flex items-start gap-2 text-sm font-bold"><input type="checkbox" className="mt-1" checked={d.qrShow?.[k] ?? (k === 'wa' ? s.clinics.some((c) => (c.whatsapp || '').replace(/\D/g, '').length >= 10) : def)} onChange={(e) => set({ qrShow: { ...d.qrShow, [k]: e.target.checked } })} /><span>{title}<span className="block text-xs font-medium text-slate-500">{desc}</span></span></label>
-              {body && <div className="mt-2 pl-6">{body}</div>}
-            </div>
-          );
-          return <>
-            {row('guide', true, 'Patient guide QR', 'Opens the page about the patient\'s condition.', <div className="space-y-2">
-              <Field label="Your guide site link" hint="Paste the main link once. The QR opens the page for the diagnosis automatically; if no page matches, it opens the site home."><input className="field" value={d.eduBase || ''} onChange={(e) => set({ eduBase: e.target.value.trim() })} placeholder="https://yourname.github.io/your-guide-site" /></Field>
-              <Field label="No guide site? Use any other link" hint="Website, Google review, etc. Ignored when the guide site link above is filled."><input className="field" value={d.qrUrl || ''} onChange={(e) => set({ qrUrl: e.target.value.trim() })} placeholder="https://…" /></Field>
-            </div>)}
-            {row('map', false, 'Clinic location QR', 'Opens the clinic on Google Maps.', <ClinicQrFields s={s} kind="map" />)}
-            {row('wa', false, 'WhatsApp QR: appointment / emergency', 'Opens a WhatsApp chat with the clinic.', <ClinicQrFields s={s} kind="wa" />)}
-          </>;
-        })()}
+        <div className="sm:col-span-2 -mb-1 mt-1 border-t border-slate-200 pt-3 text-sm text-slate-600">QR codes on the prescription now have their own tab: <a className="font-extrabold text-brand" href="#/settings?tab=qr">Settings → QR codes</a>.</div>
       </div>
       <div className="flex items-center justify-between">
         <div className="text-xs font-semibold text-slate-500">{!d.regNo.trim() && <span className="flex items-center gap-1 text-amber-700"><AlertTriangle size={13} /> Registration number is needed before you can authorise prescriptions.</span>}</div>

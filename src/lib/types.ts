@@ -45,7 +45,8 @@ export interface Doctor {
   /** base link of the doctor's own patient-guide site; when set, the Rx QR opens the page matching the diagnosis (falls back to qrUrl) */
   eduBase?: string;
   /** which QR codes to print on the Rx (guide defaults on, location and WhatsApp default off) */
-  qrShow?: { guide?: boolean; map?: boolean; wa?: boolean };
+  qrShow?: { guide?: boolean; map?: boolean; wa?: boolean; book?: boolean; custom?: boolean };
+  /** booking link printed as a QR, and the doctor's own link with its caption */ qrBookUrl?: string; qrCustom?: { url: string; caption: string };
   /** print a small "Made with MedScript" line in the prescription footer (default on) */
   showBrand?: boolean;
 }

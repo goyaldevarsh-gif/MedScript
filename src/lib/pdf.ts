@@ -107,9 +107,11 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
   const mapText = qs3.map && clinic.address?.trim() ? ((clinic.mapsUrl || '').trim() || 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([clinic.name, clinic.address].filter(Boolean).join(', '))) : '';
   const waDigits = (clinic.whatsapp || '').replace(/\D/g, '').replace(/^0+/, '');
   const waText = (qs3.wa ?? true) && waDigits.length >= 10 ? `https://wa.me/${waDigits.length === 10 ? '91' + waDigits : waDigits}?text=` + encodeURIComponent('Hello, I would like to book an appointment / emergency consultation.') : '';
+  const bookText = qs3.book ? (snap.doctor.qrBookUrl || '').trim() : '';
+  const customText = qs3.custom ? (snap.doctor.qrCustom?.url || '').trim() : '';
   const qrList = (await Promise.all([
-    { text: guideText, kind: 'guide' as const }, { text: mapText, kind: 'map' as const }, { text: waText, kind: 'wa' as const },
-  ].filter((q) => q.text).map(async (q) => ({ kind: q.kind, url: await QRCode.toDataURL(q.text, { margin: 0, width: 240, errorCorrectionLevel: 'M', color: { dark: '#3b4a5e', light: '#ffffff' } }).catch(() => '') })))).filter((q) => q.url);
+    { text: guideText, kind: 'guide' as const }, { text: mapText, kind: 'map' as const }, { text: waText, kind: 'wa' as const }, { text: bookText, kind: 'book' as const }, { text: customText, kind: 'custom' as const },
+  ].filter((q) => q.text).slice(0, 3).map(async (q) => ({ kind: q.kind, url: await QRCode.toDataURL(q.text, { margin: 0, width: 240, errorCorrectionLevel: 'M', color: { dark: '#3b4a5e', light: '#ffffff' } }).catch(() => '') })))).filter((q) => q.url);
   const lang: 'en' | 'hi' = rx.lang === 'en' ? 'en' : 'hi';
   const T = (en: string, hi: string) => (lang === 'hi' ? hi : en);
 
@@ -400,6 +402,8 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
       guide: n > 1 ? T('Scan: your condition guide', 'स्कैन करें: बीमारी की जानकारी') : T('Scan to learn about your condition', 'अपनी बीमारी के बारे में जानने के लिए स्कैन करें'),
       map: T('Scan: clinic location', 'स्कैन करें: क्लिनिक का पता'),
       wa: T('Scan: WhatsApp for appointment / emergency', 'स्कैन करें: WhatsApp अपॉइंटमेंट / इमरजेंसी'),
+      book: T('Scan: book your next appointment', 'स्कैन करें: अगली अपॉइंटमेंट बुक करें'),
+      custom: (snap.doctor.qrCustom?.caption || '').trim() || T('Scan for more information', 'अधिक जानकारी के लिए स्कैन करें'),
     };
     const yy0 = y;
     qrList.forEach((q, i) => {
