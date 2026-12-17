@@ -18,7 +18,7 @@ import FollowUpCard from '../components/FollowUpCard';
 import { medKey, shortDate, visitTs } from '../lib/followup';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Check, Eye, FilePlus2, Layers, Save, ShieldCheck, Copy, FileEdit, Lock, Search, X, UserPlus, Loader2, ExternalLink, Receipt, Trash2 } from 'lucide-react';
+import { Check, Eye, FilePlus2, Layers, Save, ShieldCheck, Copy, FileEdit, Lock, Search, X, UserPlus, Loader2, ExternalLink, Receipt, Trash2, CalendarDays } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import type { Clinical, Lang, Medicine, Patient, Prescription, RxItem, Side, Template } from '../lib/types';
 import { blankRx, itemFromMedicine } from '../lib/defaults';
@@ -47,6 +47,12 @@ import { cx, fmtDateTime, norm, uid } from '../lib/util';
 // a draft is only worth keeping once a medicine is added (stops empty duplicate drafts)
 const hasContent = (r: Prescription) => r.items.length > 0;
 const FU = [0, 3, 7, 14, 21, 28, 42, 90];
+const startDay = (t: number) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+const isoDay = (t: number) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+/** calendar value for the saved follow-up days ('' when none) */
+const fuDate = (r: { followUpDays: number; visitAt?: number }) => (r.followUpDays > 0 ? isoDay(startDay(r.visitAt || Date.now()) + r.followUpDays * 86400000 + 3600000) : '');
+/** days from the visit day to the picked calendar day (null when invalid) */
+const fuDays = (iso: string, base: number): number | null => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso); if (!m) return null; const t = new Date(+m[1], +m[2] - 1, +m[3]).getTime(); return Math.max(0, Math.round((t - startDay(base)) / 86400000)); };
 const fuLabel = (d: number) => (d === 0 ? 'None' : d % 7 === 0 ? `${d / 7} wk` : d === 90 ? '3 mo' : `${d} d`);
 
 export default function BuilderRoute() { const l = useLocation(); return <Builder key={l.key} />; }
@@ -422,7 +428,12 @@ function Builder() {
                 <div className="flex flex-wrap items-center gap-2">
                   {FU.map((d) => <Chip key={d} tone="teal" active={rx.followUpDays === d} onClick={() => update((r) => ({ ...r, followUpDays: d, followUpManual: true }))}>{fuLabel(d)}</Chip>)}
                   <input type="number" min="0" className="field w-24" value={rx.followUpDays || ''} placeholder="days" onChange={(e) => update((r) => ({ ...r, followUpDays: Number(e.target.value) || 0, followUpManual: true }))} aria-label="Custom follow-up days" />
+                  <label className="flex items-center gap-1.5 rounded-xl border border-teal-300 bg-teal-50 px-3 py-2 text-sm font-bold text-teal-800">
+                    <CalendarDays size={16} /> Pick date
+                    <input type="date" className="w-[7.5rem] bg-transparent text-sm font-bold outline-none" aria-label="Pick next visit date" min={isoDay(rx.visitAt || Date.now())} value={fuDate(rx)} onChange={(e) => { const d = fuDays(e.target.value, rx.visitAt || Date.now()); if (d != null) update((r) => ({ ...r, followUpDays: d, followUpManual: true })); }} />
+                  </label>
                 </div>
+                {rx.followUpDays > 0 && <p className="mt-1.5 text-sm font-bold text-teal-700">Next visit: {new Date(startDay(rx.visitAt || Date.now()) + rx.followUpDays * 86400000).toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' })}</p>}
               </div>
               <Field label="QR on prescription: patient education link (optional)" hint="Filled automatically from the diagnosis if your guide site is set. Edit to use a different link for this Rx; clear it for no QR."><input className="field" value={rx.qrUrl ?? (eduUrl(rx, settings?.doctor.eduBase) || settings?.doctor.eduBase || settings?.clinics.find((c) => c.id === rx.clinicId)?.qrUrl || settings?.doctor.qrUrl) ?? ''} onChange={(e) => update((r) => ({ ...r, qrUrl: e.target.value }))} placeholder="Paste a condition-guide link, leave empty for no QR" /></Field>
             </fieldset>
