@@ -141,7 +141,9 @@ export function shortAdvice(list: string[]): string[] {
 }
 
 /** advice shortcuts: the lines this doctor uses most come first (any line they ever typed and finished with), then the built-in suggestions; never more than `max` */
-export const topAdvice = (use: Record<string, number> | undefined, builtIn: string[], max = 8): string[] => {
+export const topAdvice = (use: Record<string, number> | undefined, builtIn: string[], max = 10, saved: string[] = []): string[] => {
+  // the doctor's own saved lines come first, in the order they saved them, and are never cut off; then most-used lines and the built-in ones fill up to `max`
   const mine = Object.entries(use || {}).filter(([k]) => k.length <= 120).sort((a, b) => b[1] - a[1]).map(([k]) => k);
-  return [...new Set([...mine, ...builtIn])].slice(0, max);
+  const keep = [...new Set(saved.map((x) => x.trim()).filter(Boolean))];
+  return [...new Set([...keep, ...mine, ...builtIn])].slice(0, Math.max(max, keep.length));
 };

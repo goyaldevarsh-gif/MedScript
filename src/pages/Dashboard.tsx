@@ -56,15 +56,26 @@ export default function Dashboard() {
         </Link>
       )}
       <GettingStarted />
-      <DeskQueue />
-      <OvInbox />
       <div className="grid grid-cols-3 gap-2 text-center">
         <Link to="/patients" className="rounded-2xl border border-slate-200 bg-white p-2.5"><div className="text-xl font-extrabold">{today.length}</div><div className="text-[11px] font-bold uppercase tracking-wide text-slate-500">Seen today</div></Link>
         <Link to="/bills" className="rounded-2xl border border-slate-200 bg-white p-2.5"><div className="text-xl font-extrabold">{inr(day.collected)}</div><div className="text-[11px] font-bold uppercase tracking-wide text-slate-500">Collected</div></Link>
         <Link to="/bills" className="rounded-2xl border border-slate-200 bg-white p-2.5"><div className="text-xl font-extrabold text-rose-600">{inr(pendingSum)}</div><div className="text-[11px] font-bold uppercase tracking-wide text-slate-500">Pending</div></Link>
       </div>
       <FollowUpDue />
+      <DeskQueue />
+      <OvInbox />
+      <Card className="p-4">
+        <SectionTitle icon={<Users size={16} />} title="Recent patients" link={{ to: '/patients', label: 'All patients' }} />
+        <div className="space-y-2">{patients.slice(0, 3).map((p) => (
+          <Link key={p.id} to={`/patients/${p.id}`} className="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-3 hover:border-brand">
+            <div className="min-w-0"><div className="truncate text-[15px] font-extrabold">{p.name}</div><div className="text-xs text-slate-500">{fmtAge(ageNow(p).age, ageNow(p).ageUnit).toUpperCase()} · {p.sex || '—'} · {p.pid}</div></div>
+            <button className="shrink-0 rounded-lg bg-brand-50 px-3 py-1.5 text-xs font-bold text-brand" onClick={(e) => { e.preventDefault(); nav(`/new?patient=${p.id}`); }}>New Rx</button>
+          </Link>))}
+          {!patients.length && <Empty title="No patients yet" text="Patients are saved automatically with their first prescription." />}</div>
+      </Card>
 
+      <button type="button" onClick={() => setMore(!more)} className="w-full rounded-xl border border-dashed border-slate-300 py-2.5 text-sm font-bold text-slate-500">{more ? 'Show less' : `More${drafts.length ? ` (${drafts.length} unfinished)` : ''}: today's prescriptions, medicines, templates, history`}</button>
+      {more && <>
       {drafts.length > 0 && (
         <Collapse id="drafts" icon={<FileEdit size={16} />} title="Unfinished" count={drafts.length} tone="amber" preview={drafts.slice(0, 3).map((r) => (r.patient.name || 'Unnamed').split(' ')[0]).join(', ')}
           action={<button type="button" className="text-xs font-bold text-slate-500 whitespace-nowrap underline" onClick={async () => { const all = await db.prescriptions.where('status').equals('draft').toArray(); if (!all.length || !confirm(`Discard all ${all.length} unfinished draft${all.length === 1 ? '' : 's'}? Finalized prescriptions are not touched.`)) return; await db.prescriptions.bulkDelete(all.map((x) => x.id)); toast(`${all.length} draft${all.length === 1 ? '' : 's'} discarded`, { action: { label: 'Undo', onClick: () => { void db.prescriptions.bulkPut(all); } }, ms: 9000 }); }}>Discard all</button>}>
@@ -80,18 +91,7 @@ export default function Dashboard() {
               <button type="button" onClick={() => nav(iv ? `/bill/${iv.id}` : `/bill/new?patient=${r.patientId}&rx=${r.id}`)} className={`shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-extrabold ${st === 'paid' ? 'bg-emerald-100 text-emerald-800' : st ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-700'}`}>{st === 'paid' ? 'Paid' : st ? 'Due' : 'Bill'}</button></div>); })}
         </Collapse>
       )}
-      <button type="button" onClick={() => setMore(!more)} className="w-full rounded-xl border border-dashed border-slate-300 py-2.5 text-sm font-bold text-slate-500">{more ? 'Show less' : 'More: recent patients, medicines, templates, history'}</button>
-      {more && <>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <Card className="p-4">
-          <SectionTitle icon={<Users size={16} />} title="Recent patients" link={{ to: '/patients', label: 'All patients' }} />
-          <div className="space-y-2">{patients.map((p) => (
-            <Link key={p.id} to={`/patients/${p.id}`} className="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-3 hover:border-brand">
-              <div><div className="text-[15px] font-extrabold">{p.name}</div><div className="text-xs text-slate-500">{fmtAge(ageNow(p).age, ageNow(p).ageUnit).toUpperCase()} · {p.sex || '—'} · {p.pid}</div></div>
-              <button className="rounded-lg bg-brand-50 px-3 py-1.5 text-xs font-bold text-brand" onClick={(e) => { e.preventDefault(); nav(`/new?patient=${p.id}`); }}>New Rx</button>
-            </Link>))}
-            {!patients.length && <Empty title="No patients yet" text="Patients are saved automatically with their first prescription." />}</div>
-        </Card>
         <Card className="p-4">
           <SectionTitle icon={<Pill size={16} />} title="Recently used medicines" />
           <div className="flex flex-wrap gap-2">{recentMeds.map((m) => m && <Chip key={m.id} onClick={() => nav(`/new?med=${encodeURIComponent(m.id)}`)}>{m.brand || m.generic} {m.strength}</Chip>)}
@@ -105,11 +105,6 @@ export default function Dashboard() {
             {!favTpls.length && <div className="text-sm text-slate-500">Star a template to pin it here.</div>}</div>
         </Card>
       </div>
-      <Card className="p-4">
-        <SectionTitle title="Recent prescriptions" />
-        <div className="grid grid-cols-1 gap-2 md:grid-cols-2">{finalRx.slice(0, 8).map((r) => <RxRow key={r.id} rx={r} />)}</div>
-        {!finalRx.length && <Empty title="No prescriptions yet" text="Tap “Create New Prescription” to make your first one in under a minute." />}
-      </Card>
       <Card className="p-4">
         <SectionTitle title="Recent prescriptions" />
         <div className="grid grid-cols-1 gap-2 md:grid-cols-2">{finalRx.slice(0, 8).map((r) => <RxRow key={r.id} rx={r} />)}</div>

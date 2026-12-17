@@ -420,7 +420,7 @@ function Builder() {
             <fieldset disabled={readOnly} className="space-y-3">
               <Field label="Advice (one point per line, 2-3 short points are enough)">
                 <textarea className="field min-h-[110px]" value={rx.clinical.advice.join('\n')} onChange={(e) => typeWithShortcuts(e, shortcuts, 'advice', (v) => setClin({ advice: v.split('\n') }))} placeholder={'Rest\nPhysiotherapy as advised\nHot fomentation'} />
-                {!readOnly && ortho && <div className="mt-2 flex flex-wrap gap-1.5">{topAdvice(settings?.adviceUse, [...myAdvice.map((a) => a.en), ...ADVICE_CHIPS]).filter((x) => !rx.clinical.advice.includes(x)).map((x) => <Chip key={x} onClick={() => setClin({ advice: [...rx.clinical.advice.filter((l) => l.trim()), x] })}>+ {x}</Chip>)}</div>}
+                {!readOnly && ortho && <div className="mt-2 flex flex-wrap gap-1.5">{topAdvice(settings?.adviceUse, ADVICE_CHIPS, 10, myAdvice.map((a) => a.en)).filter((x) => !rx.clinical.advice.includes(x)).map((x) => <Chip key={x} onClick={() => setClin({ advice: [...rx.clinical.advice.filter((l) => l.trim()), x] })}>+ {x}</Chip>)}</div>}
               </Field>
               <Field label="Tests to bring on next visit (optional)"><input className="field" value={rx.clinical.nextTests || ''} onChange={(e) => setClin({ nextTests: e.target.value })} placeholder="e.g. CBC, ESR" /></Field>
               <div>
