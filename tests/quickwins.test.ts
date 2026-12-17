@@ -1,21 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { topAdvice } from '../src/data/advice';
+import { adviceChips } from '../src/data/advice';
 import { woundLine } from '../src/lib/wound';
 
-describe('advice shortcuts', () => {
-  it('the doctor\'s most used lines come first, then the built-in ones, at most 10', () => {
-    const r = topAdvice({ 'Walk daily': 9, 'Ice pack': 3 }, ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K']);
-    expect(r[0]).toBe('Walk daily'); expect(r[1]).toBe('Ice pack'); expect(r).toHaveLength(10); expect(r).not.toContain('K');
+describe('advice chips', () => {
+  const built = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K'];
+  it('saved lines first, topped up from built-in to 10, then at most 4 new typed lines', () => {
+    const use: Record<string, number> = { n1: 9, n2: 8, n3: 7, n4: 6, n5: 5, A: 50 };
+    const r = adviceChips({ use, builtIn: built, saved: ['S1', 'S2'] });
+    expect(r.slice(0, 2).map((c) => c.text)).toEqual(['S1', 'S2']); expect(r.filter((c) => c.kind !== 'new')).toHaveLength(10);
+    expect(r.filter((c) => c.kind === 'new').map((c) => c.text)).toEqual(['n1', 'n2', 'n3', 'n4']);
   });
-  it('saved lines stay first in saved order and are never cut, even past 10', () => {
-    const sv = Array.from({ length: 12 }, (_, i) => 'S' + i);
-    const r = topAdvice({ Z: 99 }, ['A'], 10, sv); expect(r.slice(0, 12)).toEqual(sv); expect(r).toHaveLength(12);
-    expect(topAdvice(undefined, ['A', 'B'], 10, ['S0', 'S1']).slice(0, 3)).toEqual(['S0', 'S1', 'A']);
+  it('saved lines are capped at 12 and removed ones never come back', () => {
+    const sv = Array.from({ length: 15 }, (_, i) => 'S' + i);
+    expect(adviceChips({ builtIn: built, saved: sv }).filter((c) => c.kind === 'saved')).toHaveLength(12);
+    const r = adviceChips({ use: { n1: 3 }, builtIn: built, saved: ['S1'], hidden: ['S1', 'A', 'n1'] }).map((c) => c.text);
+    expect(r).not.toContain('S1'); expect(r).not.toContain('A'); expect(r).not.toContain('n1'); expect(r).toContain('B');
   });
-  it('no history: just the built-in list; no duplicates', () => {
-    expect(topAdvice(undefined, ['A', 'B'])).toEqual(['A', 'B']);
-    expect(topAdvice({ A: 5 }, ['A', 'B'])).toEqual(['A', 'B']);
-  });
+  it('no history: just the built-in list, no duplicates', () => { expect(adviceChips({ builtIn: ['A', 'B'] }).map((c) => c.text)).toEqual(['A', 'B']); });
 });
 describe('wound size', () => {
   const base = { authorizedAt: 1, createdAt: 1 };

@@ -140,10 +140,13 @@ export function shortAdvice(list: string[]): string[] {
   return warn ? [...rest, warn] : rest;
 }
 
-/** advice shortcuts: the lines this doctor uses most come first (any line they ever typed and finished with), then the built-in suggestions; never more than `max` */
-export const topAdvice = (use: Record<string, number> | undefined, builtIn: string[], max = 10, saved: string[] = []): string[] => {
-  // the doctor's own saved lines come first, in the order they saved them, and are never cut off; then most-used lines and the built-in ones fill up to `max`
-  const mine = Object.entries(use || {}).filter(([k]) => k.length <= 120).sort((a, b) => b[1] - a[1]).map(([k]) => k);
-  const keep = [...new Set(saved.map((x) => x.trim()).filter(Boolean))];
-  return [...new Set([...keep, ...mine, ...builtIn])].slice(0, Math.max(max, keep.length));
+export interface AdviceChip { text: string; kind: 'saved' | 'built' | 'new' }
+/** Advice chips under the box: the doctor's own saved lines first (at most `pinMax`, topped up from the built-in list when fewer), then at most `newMax` lines they typed recently that are not saved yet. Anything the doctor removed (hidden) never comes back. */
+export const adviceChips = (o: { use?: Record<string, number>; builtIn: string[]; saved?: string[]; hidden?: string[]; pinMax?: number; newMax?: number }): AdviceChip[] => {
+  const hid = new Set((o.hidden || []).map((x) => x.trim())); const pinMax = o.pinMax ?? 12; const newMax = o.newMax ?? 4;
+  const saved = [...new Set((o.saved || []).map((x) => x.trim()).filter(Boolean))].filter((x) => !hid.has(x)).slice(0, pinMax);
+  const built = o.builtIn.filter((x) => !hid.has(x) && !saved.includes(x)).slice(0, Math.max(0, Math.min(pinMax, 10) - saved.length));
+  const known = new Set([...saved, ...o.builtIn]);
+  const fresh = Object.entries(o.use || {}).filter(([k]) => k.length <= 120 && k.trim() && !known.has(k) && !hid.has(k)).sort((a, b) => b[1] - a[1]).slice(0, newMax).map(([k]) => k);
+  return [...saved.map((text) => ({ text, kind: 'saved' as const })), ...built.map((text) => ({ text, kind: 'built' as const })), ...fresh.map((text) => ({ text, kind: 'new' as const }))];
 };

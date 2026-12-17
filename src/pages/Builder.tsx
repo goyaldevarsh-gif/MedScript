@@ -1,7 +1,8 @@
 import AgeInput, { DobInput } from '../components/AgeInput';
 import { ageOnDate } from '../lib/age';
 import { ageYears } from '../lib/age';
-import { ADVICE_CHIPS, shortAdvice, topAdvice } from '../data/advice';
+import { ADVICE_CHIPS, shortAdvice, adviceChips } from '../data/advice';
+import { saveCustomAdvice } from '../lib/masters';
 import { eduUrl } from '../data/eduMap';
 import { isOrtho } from '../lib/defaults';
 import { markSent, ovMsg, sendRx } from '../lib/ovcloud';
@@ -420,7 +421,11 @@ function Builder() {
             <fieldset disabled={readOnly} className="space-y-3">
               <Field label="Advice (one point per line, 2-3 short points are enough)">
                 <textarea className="field min-h-[110px]" value={rx.clinical.advice.join('\n')} onChange={(e) => typeWithShortcuts(e, shortcuts, 'advice', (v) => setClin({ advice: v.split('\n') }))} placeholder={'Rest\nPhysiotherapy as advised\nHot fomentation'} />
-                {!readOnly && ortho && <div className="mt-2 flex flex-wrap gap-1.5">{topAdvice(settings?.adviceUse, ADVICE_CHIPS, 10, myAdvice.map((a) => a.en)).filter((x) => !rx.clinical.advice.includes(x)).map((x) => <Chip key={x} onClick={() => setClin({ advice: [...rx.clinical.advice.filter((l) => l.trim()), x] })}>+ {x}</Chip>)}</div>}
+                {!readOnly && ortho && <div className="mt-2 flex flex-wrap gap-1.5">{adviceChips({ use: settings?.adviceUse, builtIn: ADVICE_CHIPS, saved: myAdvice.map((x) => x.en), hidden: settings?.adviceHide }).filter((c) => !rx.clinical.advice.includes(c.text)).map((c) => (
+                  <span key={c.text} className={`inline-flex max-w-full items-stretch overflow-hidden rounded-full border text-[13px] font-semibold ${c.kind === 'new' ? 'border-amber-300 bg-amber-50 text-amber-900' : 'border-slate-300 bg-white text-slate-700'}`}>
+                    <button type="button" className="min-w-0 px-3 py-1.5 text-left" onClick={() => setClin({ advice: [...rx.clinical.advice.filter((l) => l.trim()), c.text] })}>+ {c.text}</button>
+                    <button type="button" aria-label={`Remove "${c.text}" from suggestions`} className="border-l border-black/10 px-2 text-slate-400 hover:bg-red-50 hover:text-red-600" onClick={() => { if (c.kind === 'saved') void saveCustomAdvice(myAdvice.filter((x) => x.en.trim() !== c.text)); else updateSettings((st) => { st.adviceHide = [...new Set([...(st.adviceHide || []), c.text])]; }); }}><X size={13} /></button>
+                  </span>))}</div>}
               </Field>
               <Field label="Tests to bring on next visit (optional)"><input className="field" value={rx.clinical.nextTests || ''} onChange={(e) => setClin({ nextTests: e.target.value })} placeholder="e.g. CBC, ESR" /></Field>
               <div>
