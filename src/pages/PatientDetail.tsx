@@ -17,6 +17,7 @@ import { uid } from '../lib/util';
 import PatientForm from '../components/PatientForm';
 import RxRow from '../components/RxRow';
 import SendToPatient from '../components/SendToPatient';
+import PatientDocs from '../components/PatientDocs';
 
 export default function PatientDetail() {
   const { id } = useParams();
@@ -86,6 +87,7 @@ export default function PatientDetail() {
           </div>
         </div>
       )}
+      <PatientDocs patientId={p.id} />
       <Btn variant="danger" size="sm" onClick={() => setAskDel(true)}><Trash2 size={15} /> Delete patient</Btn>
       {edit && <PatientForm initial={p} onClose={() => setEdit(false)} onSaved={() => { setEdit(false); toast('Patient updated'); }} />}
       {delRx && <DeleteRx rx={delRx} onClose={() => setDelRx(null)} />}

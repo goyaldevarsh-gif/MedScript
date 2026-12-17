@@ -1,6 +1,6 @@
 import Dexie, { type Table } from 'dexie';
 import { useLiveQuery } from 'dexie-react-hooks';
-import type { AppSettings, AuditEntry, DoctorSnapshot, MedMeta, Medicine, Patient, Prescription, RxItem, Template, Invoice } from './types';
+import type { AppSettings, AuditEntry, DoctorSnapshot, MedMeta, Medicine, Patient, Prescription, RxItem, Template, Invoice, PatientFile } from './types';
 import { defaultSettings } from './defaults';
 import { STARTERS, TOP10 } from '../data/templates';
 import { CATALOGUE } from '../data/catalogue';
@@ -17,6 +17,7 @@ class MedDB extends Dexie {
   settings!: Table<{ key: string; value: any }, string>;
   audit!: Table<AuditEntry, string>;
   invoices!: Table<Invoice, string>;
+  files!: Table<PatientFile, string>;
   constructor() {
     super('medscript');
     this.version(1).stores({
@@ -30,6 +31,8 @@ class MedDB extends Dexie {
     });
     // billing is added as its own version so every existing table and all saved data stay exactly as they were
     this.version(2).stores({ invoices: 'id,invNo,patientId,date' });
+    // patient documents (X-ray, MRI, reports) are their own table: nothing that already exists changes
+    this.version(3).stores({ files: 'id,patientId,addedAt' });
   }
 }
 export const db = new MedDB();
@@ -247,18 +250,19 @@ export async function importAll(json: any, mode: 'replace' | 'merge') {
   });
 }
 export async function wipeAll() {
-  await Promise.all([db.patients.clear(), db.prescriptions.clear(), db.medicines.clear(), db.meta.clear(), db.templates.clear(), db.settings.clear(), db.audit.clear()]);
+  await Promise.all([db.patients.clear(), db.prescriptions.clear(), db.medicines.clear(), db.meta.clear(), db.templates.clear(), db.settings.clear(), db.audit.clear(), db.files.clear()]);
 }
 
 /** Delete a patient with all their prescriptions. Returns a function that puts everything back (used by the Undo button). */
 export async function deletePatientCascade(p: Patient): Promise<{ finals: number; total: number; restore: () => Promise<void> }> {
   const rxs = await db.prescriptions.where('patientId').equals(p.id).toArray();
   const finals = rxs.filter((r) => r.status === 'final').length;
-  await db.transaction('rw', [db.prescriptions, db.patients, db.audit], async () => {
-    await db.prescriptions.bulkDelete(rxs.map((r) => r.id)); await db.patients.delete(p.id);
+  const docs = await db.files.where('patientId').equals(p.id).toArray();
+  await db.transaction('rw', [db.prescriptions, db.patients, db.audit, db.files], async () => {
+    await db.prescriptions.bulkDelete(rxs.map((r) => r.id)); await db.patients.delete(p.id); await db.files.bulkDelete(docs.map((d) => d.id));
     if (finals > 0) await db.audit.add({ id: uid(), ts: Date.now(), event: 'PATIENT_DELETED', rxId: '', rxNo: '', details: `Patient ${p.name} (${p.pid}) deleted with ${rxs.length} prescription${rxs.length === 1 ? '' : 's'} (${finals} finalized).` });
   });
-  return { finals, total: rxs.length, restore: async () => { await db.transaction('rw', [db.prescriptions, db.patients], async () => { await db.patients.put(p); await db.prescriptions.bulkPut(rxs); }); } };
+  return { finals, total: rxs.length, restore: async () => { await db.transaction('rw', [db.prescriptions, db.patients, db.files], async () => { await db.patients.put(p); await db.prescriptions.bulkPut(rxs); await db.files.bulkPut(docs); }); } };
 }
 
 /** Delete one prescription. A finalized one leaves a short audit line (no clinical data). Returns Undo. */

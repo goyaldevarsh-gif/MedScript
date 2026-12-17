@@ -6,7 +6,8 @@ import { Btn, Card, Empty } from '../components/ui';
 import { catLabel, inr, rangeReport, todayISO } from '../lib/billing';
 import { billsCsv } from '../lib/billCsv';
 import { visitTs } from '../lib/followup';
-import { followUpOn, hasWaNumber, openWhatsApp, reminderMessage } from '../lib/share';
+import { dueFor, useOutcomes } from '../lib/fuOutcome';
+import { hasWaNumber, openWhatsApp, reminderMessage } from '../lib/share';
 import { addDays, cx, download, toISODate } from '../lib/util';
 import type { Prescription } from '../lib/types';
 
@@ -25,12 +26,13 @@ export default function Reports() {
   const rxs = useLiveQuery(() => db.prescriptions.where('status').equals('final').toArray(), []) || [];
   const refMap = useMemo(() => new Map(pats.map((p) => [p.id, p.referredBy || ''])), [pats]);
   const r = useMemo(() => rangeReport(invs, from, to, (id) => refMap.get(id) || ''), [invs, from, to, refMap]);
+  const outs = useOutcomes();
   const missed = useMemo(() => {
     const today = new Date().setHours(0, 0, 0, 0); const latest = new Map<string, Prescription>();
     for (const x of rxs) { const k = x.patientId || x.patient.phone; if (!k) continue; const c = latest.get(k); if (!c || visitTs(x) > visitTs(c)) latest.set(k, x); }
-    return [...latest.values()].map((x) => ({ x, fu: followUpOn(x) })).filter((y): y is { x: Prescription; fu: Date } => !!y.fu && hasWaNumber(y.x.patient.phone))
+    return [...latest.values()].map((x) => ({ x, ...dueFor(x, outs?.[x.id]) })).filter((y): y is { x: Prescription; fu: Date; hidden: boolean } => !!y.fu && !y.hidden && hasWaNumber(y.x.patient.phone))
       .map((y) => ({ ...y, late: Math.round((today - y.fu.getTime()) / 86400000) })).filter((y) => y.late >= 3 && y.late <= 90).sort((a, b) => a.late - b.late);
-  }, [rxs]);
+  }, [rxs, outs]);
   const rows = (o: Record<string, number>, label?: (k: string) => string) => Object.entries(o).filter(([, v]) => v).sort((a, b) => b[1] - a[1]).map(([k, v]) => [label ? label(k) : k, v] as [string, number]);
   const cats = rows(r.byCat as Record<string, number>, (k) => catLabel(k as any)); const modes = rows(r.byMode); const refs = rows(r.byRef);
 

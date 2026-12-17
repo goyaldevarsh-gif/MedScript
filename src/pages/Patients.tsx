@@ -3,12 +3,13 @@ import { useState } from 'react';
 import { findPatients } from '../lib/find';
 import { Link, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Plus, Search, Trash2, Users } from 'lucide-react';
+import { FileUp, Plus, Search, Trash2, Users } from 'lucide-react';
 import { db } from '../lib/db';
 import { Btn, Empty } from '../components/ui';
 import DeletePatient from '../components/DeletePatient';
 import type { Patient } from '../lib/types';
 import PatientForm from '../components/PatientForm';
+import PatientImport from '../components/PatientImport';
 import { fmtDate, norm } from '../lib/util';
 
 export default function Patients() {
@@ -16,12 +17,12 @@ export default function Patients() {
   const list = useLiveQuery(() => db.patients.orderBy('updatedAt').reverse().toArray(), []);
   const counts = useLiveQuery(async () => { const m = new Map<string, number>(); (await db.prescriptions.toArray()).forEach((r) => m.set(r.patientId, (m.get(r.patientId) || 0) + 1)); return m; }, []);
   const [q, setQ] = useState('');
-  const [add, setAdd] = useState(false);
+  const [add, setAdd] = useState(false); const [imp, setImp] = useState(false);
   const [del, setDel] = useState<Patient | null>(null);
   const f = q.trim() ? findPatients(list || [], q) : (list || []);
   return (
     <div className="mx-auto max-w-4xl space-y-4 p-4 sm:p-6">
-      <div className="flex items-center gap-3"><h1 className="mr-auto text-2xl font-extrabold">Patients</h1><Btn onClick={() => setAdd(true)}><Plus size={17} /> Add patient</Btn></div>
+      <div className="flex items-center gap-3"><h1 className="mr-auto text-2xl font-extrabold">Patients</h1><Btn variant="secondary" onClick={() => setImp(true)}><FileUp size={17} /> Import</Btn><Btn onClick={() => setAdd(true)}><Plus size={17} /> Add patient</Btn></div>
       <div className="relative"><Search size={18} className="absolute left-3 top-3 text-slate-400" /><input className="field pl-10" placeholder="Search by name, phone or patient ID" value={q} onChange={(e) => setQ(e.target.value)} /></div>
       <div className="space-y-2">
         {f.map((p) => (
@@ -34,6 +35,7 @@ export default function Patients() {
         ))}
       </div>
       {list && !f.length && <Empty icon={<Users />} title={q ? 'No matching patient' : 'No patients yet'} text={q ? 'Check the spelling or add a new patient.' : 'Add a patient here, or simply create a prescription: the patient is saved automatically.'} action={<Btn onClick={() => setAdd(true)}><Plus size={16} /> Add patient</Btn>} />}
+      {imp && <PatientImport onClose={() => setImp(false)} />}
       {del && <DeletePatient p={del} onClose={() => setDel(null)} />}
       {add && <PatientForm onClose={() => setAdd(false)} onSaved={(p, tid) => { setAdd(false); nav(tid !== undefined ? `/new?patient=${p.id}${tid ? `&template=${tid}` : ''}` : `/patients/${p.id}`); }} />}
     </div>

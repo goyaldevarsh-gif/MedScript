@@ -112,3 +112,7 @@ export interface Invoice {
   rxId?: string; clinicId?: string; /** bill date YYYY-MM-DD, can be a past date */ date: string;
   lines: InvLine[]; discount: number; payments: InvPayment[]; note?: string; cancelled?: boolean; createdAt: number; updatedAt: number;
 }
+
+/** A document kept with a patient for the doctor's own use (X-ray, MRI, CT, report). Stays on this device; never printed on a prescription. */
+export type DocKind = 'xray' | 'mri' | 'ct' | 'report' | 'photo' | 'other';
+export interface PatientFile { id: string; patientId: string; name: string; kind: DocKind; mime: string; size: number; /** date of the study, YYYY-MM-DD */ date: string; note: string; blob: Blob; addedAt: number }

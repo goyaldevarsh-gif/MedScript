@@ -25,7 +25,7 @@ export default function Templates() {
   async function dup(t: Template) { await db.templates.put({ ...JSON.parse(JSON.stringify(t)), id: 'tpl-' + uid(), builtIn: false, sourceKey: undefined, name: t.name + ' (copy)', favourite: false, createdAt: Date.now(), updatedAt: Date.now() }); toast('Duplicated to My Templates'); }
   return (
     <div className="mx-auto max-w-5xl space-y-4 p-4 sm:p-6">
-      <div className="flex items-center gap-3"><h1 className="mr-auto text-2xl font-extrabold">My Templates</h1><Btn onClick={() => setEdit(blank())}><Plus size={17} /> New template</Btn></div>
+      <div className="flex items-center gap-3"><h1 className="mr-auto text-2xl font-extrabold">My Templates</h1><Btn className="shrink-0 whitespace-nowrap" onClick={() => setEdit(blank())}><Plus size={17} /> New template</Btn></div>
       <div className="relative"><Search size={18} className="absolute left-3 top-3 text-slate-400" /><input className="field pl-10" placeholder="Search templates" value={q} onChange={(e) => setQ(e.target.value)} /></div>
       <div className="flex gap-2">{([['all', 'All'], ['fav', 'Favourites'], ['mine', 'Created by me']] as const).map(([v, l]) => <Chip key={v} active={tab === v} onClick={() => setTab(v)}>{l}</Chip>)}</div>
       <p className="text-xs text-slate-600">Starter templates fill diagnosis, examination, investigations and advice. They never add medicines on their own. All templates are editable.</p>

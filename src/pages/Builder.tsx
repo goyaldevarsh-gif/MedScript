@@ -39,6 +39,7 @@ import { checkRx, disclaimer, isHidden, warnKey, type Warning } from '../lib/saf
 import WarnBanner from '../components/WarnBanner';
 import { STARTERS, TOP10 } from '../data/templates';
 import { DIAGNOSES } from '../data/diagnoses';
+import ClassifyTool from '../components/ClassifyTool';
 const DX_ALL = [...new Set([...STARTERS.map((s) => s.clinical.diagnosis), ...DIAGNOSES])];
 import { cx, fmtDateTime, norm, uid } from '../lib/util';
 
@@ -358,7 +359,7 @@ function Builder() {
             <fieldset disabled={readOnly} className="space-y-3">
               <div className="text-sm font-extrabold uppercase tracking-wide text-slate-500">Clinical details</div>
               <Field label="Chief complaint (one per line, printed as 1. 2. 3.)"><textarea className="field min-h-[44px]" rows={2} value={rx.clinical.complaint} onChange={(e) => setClin({ complaint: e.target.value })} placeholder="e.g. Pain in right knee for 3 months" /></Field>
-              <Field label="Diagnosis"><input list="dx-list" className="field" value={rx.clinical.diagnosis} onChange={(e) => setClin({ diagnosis: e.target.value })} placeholder="Start typing…" /></Field>
+              <Field label="Diagnosis"><input list="dx-list" className="field" value={rx.clinical.diagnosis} onChange={(e) => setClin({ diagnosis: e.target.value })} placeholder="Start typing…" />{!readOnly && ortho && <div className="mt-1.5"><ClassifyTool patient={rx.patient} onDiagnosis={(t) => setClin({ diagnosis: rx.clinical.diagnosis.trim() ? `${rx.clinical.diagnosis.trim()} - ${t}` : t })} onNote={(t) => setClin({ notes: rx.clinical.notes.trim() ? `${rx.clinical.notes.trim()}\n${t}` : t })} /></div>}</Field>
               <Field label="Comorbidities (optional)"><input className="field" value={rx.clinical.comorbidities || ''} onChange={(e) => setClin({ comorbidities: e.target.value })} placeholder="e.g. Diabetes, Hypertension, Anaemia" />
                 <CondChips value={rx.clinical.comorbidities || ''} onChange={(v) => setClin({ comorbidities: v })} patient={rx.patient} /></Field>
               <datalist id="dx-list">{(ortho ? DX_ALL : []).map((d) => <option key={d} value={d} />)}</datalist>

@@ -113,7 +113,7 @@ export default function TestPicker({ clin, value, onChange, usual = [], patient 
         </div>
         <div className="relative min-w-[11rem] flex-1">
           <Search size={14} className="absolute left-2.5 top-2.5 text-slate-400" />
-          <input className="field !py-1.5 !pl-8 text-sm" placeholder="Search any test or type + Enter" value={q}
+          <input className="field !py-1.5 !pl-8 text-sm" placeholder="Search or add a test" value={q}
             onChange={(e) => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 150)}
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(matches[0] && norm(matches[0]) === norm(q) ? matches[0] : q); } }} />
           {open && q.trim() && (
