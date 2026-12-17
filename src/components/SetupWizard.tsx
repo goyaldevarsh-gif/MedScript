@@ -56,11 +56,10 @@ export default function SetupWizard({ onClose }: { onClose: () => void }) {
         <h1 className="mt-5 text-[28px] font-extrabold leading-tight tracking-tight text-navy">Welcome to MedScript</h1>
         <p className="mt-2 text-[15px] font-medium leading-relaxed text-slate-600">Let's set up your prescription pad. It takes about 2 minutes, and you can change everything later in Settings.</p>
         <ol className="mt-6 space-y-3">
-          {([[User, 'About you', 'Name, qualifications and registration number'], [Building2, 'Your clinic', 'Name, address and timings'], [FileSignature, 'Signature', 'Optional. Draw it or upload a photo']] as const).map(([Icon, t, d], i) => (
+          {([[User, 'About you', 'Name, qualifications and registration number'], [Building2, 'Your clinic', 'Name, address and timings'], [FileSignature, 'Signature', 'Optional. Draw it or upload a photo']] as const).map(([Icon, t, d]) => (
             <li key={t} className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-card">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand"><Icon size={20} /></span>
               <div className="min-w-0 flex-1"><div className="text-[15px] font-extrabold text-navy">{t}</div><div className="text-[13px] font-medium text-slate-500">{d}</div></div>
-              <span className="text-xs font-bold text-slate-400">{i + 1}/3</span>
             </li>
           ))}
         </ol>
@@ -123,7 +122,7 @@ export default function SetupWizard({ onClose }: { onClose: () => void }) {
           <h1 className="text-xl font-extrabold text-navy">What is your specialty?</h1>
           <p className="text-sm font-medium text-slate-600">The form, templates and advice are set up for it. You can change it later in Settings.</p>
           {SPECIALTIES.map((x) => (
-            <button key={x.key} onClick={async () => { await chooseSpecialty(x.key); setStep(1); }} className={cx('w-full rounded-2xl border-2 bg-white p-4 text-left transition active:scale-[.99]', sp === x.key ? 'border-brand' : 'border-slate-200 hover:border-brand')}>
+            <button key={x.key} onClick={async () => { await chooseSpecialty(x.key); setD((p) => ({ ...p, specialty: p.specialty.trim() ? p.specialty : x.title })); setStep(1); }} className={cx('w-full rounded-2xl border-2 bg-white p-4 text-left transition active:scale-[.99]', sp === x.key ? 'border-brand' : 'border-slate-200 hover:border-brand')}>
               <div className="text-lg font-extrabold text-navy">{x.label}</div>
               <div className="text-sm font-medium text-slate-500">{x.sub}</div>
             </button>
