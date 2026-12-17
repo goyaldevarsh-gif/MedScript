@@ -29,7 +29,7 @@ export default function ReportsCard({ rx, update }: { rx: Prescription; update: 
   const used = items.filter(hasRep).length;
 
   if (!open) return (
-    <button type="button" onClick={() => setOpen(true)} className="flex w-full items-center gap-2 rounded-xl border border-dashed border-slate-300 bg-white px-3 py-2 text-left text-xs font-bold text-slate-600 hover:bg-slate-50">
+    <button type="button" onClick={() => setOpen(true)} className="flex w-full items-center gap-2 rounded-xl border border-dashed border-slate-300 bg-white px-3 py-2 text-left text-sm font-bold text-slate-600 hover:bg-slate-50">
       <FileSearch size={15} /> Reports brought (X-ray, MRI, blood)<ChevronDown size={15} className="ml-auto" />
     </button>
   );
