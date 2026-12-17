@@ -15,7 +15,7 @@ export default function ProgressLine({ rx }: { rx: Prescription }) {
   return (
     <div className="flex flex-wrap gap-1.5">
       {ch.map((c) => { const I = c.diff === 0 ? Minus : c.diff < 0 ? TrendingDown : TrendingUp; return (
-        <span key={c.label} className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-bold ${TONE[c.trend]}`}><I size={14} />{c.label}: {c.from} → {c.to}<span className="font-semibold opacity-75">{c.trend === 'better' ? 'better' : c.trend === 'worse' ? 'worse' : 'same'} · since {shortDate(c.at)}</span></span>); })}
+        <span key={c.label} className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-bold ${TONE[c.trend]}`}><I size={14} />{c.label}: {c.from}{c.unit} → {c.to}{c.unit}<span className="font-semibold opacity-75">{c.trend === 'better' ? 'better' : c.trend === 'worse' ? 'worse' : 'same'} · since {shortDate(c.at)}</span></span>); })}
     </div>
   );
 }

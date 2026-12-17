@@ -61,7 +61,13 @@ export function surgeryLine(a: Assessment | undefined, at: number): string {
   return [pod, [s.what.trim(), dt && `on ${dt}`, s.implant?.trim() && `(${s.implant.trim()})`].filter(Boolean).join(' ')].filter(Boolean).join(' · ');
 }
 
-export const hasFindings = (a?: Assessment) => !!a && [a.motor, a.sens, a.twopd].some((m) => m && Object.values(m).some(Boolean)) || (a?.vas != null) || !!a?.score?.value?.trim();
+export const ROM_MOVES: Record<Region, string[]> = {
+  hand: ['Wrist flexion', 'Wrist extension', 'Finger TAM'], shoulder: ['Shoulder flexion', 'Abduction', 'External rotation', 'Internal rotation'], elbow: ['Elbow flexion', 'Elbow extension', 'Supination', 'Pronation'],
+  hip: ['Hip flexion', 'Abduction', 'Internal rotation', 'External rotation'], knee: ['Knee flexion', 'Knee extension'], foot: ['Ankle dorsiflexion', 'Plantarflexion'],
+  spine: ['Lumbar flexion', 'Lumbar extension'], other: ['Flexion', 'Extension'],
+};
+export const romClean = (a?: Assessment) => (a?.rom || []).filter((r) => r.move.trim() && r.deg.trim());
+export const hasFindings = (a?: Assessment) => !!a && romClean(a).length > 0 || !!a && [a.motor, a.sens, a.twopd].some((m) => m && Object.values(m).some(Boolean)) || (a?.vas != null) || !!a?.score?.value?.trim();
 export const hasAssess = (a?: Assessment) => hasFindings(a) || !!(a?.surgery && (a.surgery.what.trim() || a.surgery.date));
 
 /** one readable line: abnormal things first, normal results kept short */
@@ -80,6 +86,7 @@ export function assessText(a: Assessment | undefined, at: number, sides: ('R' | 
     const tp = Object.entries(a.twopd || {}).filter(([k, v]) => v?.trim() && k.endsWith('-' + sd)).map(([k, v]) => `${k.slice(0, -2)} ${v.trim()}`);
     if (tp.length) out.push(`${pre}2PD ${tp.join(', ')} mm`);
   }
+  const rm = romClean(a); if (rm.length) out.push(`ROM ${rm.map((r) => `${r.move.trim()} ${r.deg.trim()}°`).join(', ')}`);
   if (a.vas != null) out.push(`VAS ${a.vas}/10`);
   if (a.score?.value?.trim()) out.push(`${a.score.name || 'Score'} ${a.score.value.trim()}`);
   return out.join('; ');

@@ -80,6 +80,7 @@ export interface DoctorSnapshot {
 /** structured findings kept with the visit (power, sensation, 2PD, scores, surgery date). Stored always, printed only when `print` is on. */
 export interface Assessment {
   limb?: 'upper' | 'lower'; motor?: Record<string, string>; sens?: Record<string, string>; twopd?: Record<string, string>;
+  /** range of motion in degrees, one entry per movement (e.g. Knee flexion 120) */ rom?: { move: string; deg: string }[];
   vas?: number; score?: { name: string; value: string }; surgery?: { date: string; what: string; implant?: string }; print?: boolean;
 }
 export interface Wound {

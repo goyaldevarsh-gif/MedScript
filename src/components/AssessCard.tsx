@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { ClipboardList, ChevronDown, ChevronUp } from 'lucide-react';
+import { ClipboardList, ChevronDown, ChevronUp, X } from 'lucide-react';
 import { db } from '../lib/db';
 import type { Assessment, Prescription } from '../lib/types';
-import { DIGITS, GRADES, MUSCLES, LL, SCORES, SENS, SENS_WORD, UL, cycle, guessLimb, hasAssess, PRESETS, regionOf, type Sec, rxAssessText, sidesFor, surgeryLine } from '../lib/assess';
+import { DIGITS, GRADES, MUSCLES, LL, SCORES, SENS, SENS_WORD, UL, cycle, guessLimb, hasAssess, PRESETS, ROM_MOVES, regionOf, type Sec, rxAssessText, sidesFor, surgeryLine } from '../lib/assess';
 import { visitTs } from '../lib/followup';
 import { Chip } from './ui';
 import ProgressLine from './ProgressLine';
@@ -100,6 +100,18 @@ export default function AssessCard({ rx, update }: { rx: Prescription; update: (
       <div>
         <div className="mb-1 text-xs font-extrabold uppercase tracking-wide text-slate-500">Pain VAS</div>
         <div className="flex flex-wrap gap-1">{Array.from({ length: 11 }, (_, i) => <button key={i} type="button" onClick={() => set({ vas: a.vas === i ? undefined : i })} className={cx('h-8 w-8 rounded-lg border text-sm font-bold', a.vas === i ? 'border-brand bg-brand text-white' : 'border-slate-200 bg-white')}>{i}</button>)}</div>
+      </div>
+
+      <div>
+        <div className="mb-1 text-xs font-extrabold uppercase tracking-wide text-slate-500">Range of motion (degrees)</div>
+        <div className="space-y-1.5">{(a.rom || []).map((r, i) => (
+          <div key={i} className="flex items-center gap-2">
+            <input aria-label="Movement" className="field" value={r.move} onChange={(e) => set({ rom: (a.rom || []).map((x, j) => (j === i ? { ...x, move: e.target.value } : x)) })} placeholder="Movement" />
+            <input aria-label="Degrees" inputMode="numeric" className="field !w-20" value={r.deg} onChange={(e) => set({ rom: (a.rom || []).map((x, j) => (j === i ? { ...x, deg: e.target.value.replace(/[^0-9.]/g, '') } : x)) })} placeholder="°" />
+            <button type="button" aria-label="Remove movement" className="p-1.5 text-slate-400 hover:text-red-600" onClick={() => set({ rom: (a.rom || []).filter((_, j) => j !== i) })}><X size={16} /></button>
+          </div>))}
+          <div className="flex flex-wrap gap-1.5">{ROM_MOVES[region].filter((m) => !(a.rom || []).some((r) => r.move.toLowerCase() === m.toLowerCase())).map((m) => <Chip key={m} onClick={() => set({ rom: [...(a.rom || []), { move: m, deg: '' }] })}>+ {m}</Chip>)}
+            <Chip onClick={() => set({ rom: [...(a.rom || []), { move: '', deg: '' }] })}>+ Other</Chip></div></div>
       </div>
 
       <div className="grid gap-2 sm:grid-cols-2">

@@ -18,3 +18,12 @@ describe('visit progress', () => {
     expect(seriesOf([old, R('f', 2000, { vas: 5 })])[0].values).toEqual([7, 5]);
   });
 });
+describe('ROM', () => {
+  it('compares the same movement; higher degrees is better; shows in the text', async () => {
+    const { assessText } = await import('../src/lib/assess');
+    const p = R('r1', 1000, { rom: [{ move: 'Knee flexion', deg: '90' }, { move: 'Knee extension', deg: '10' }] });
+    const c = compareVisit({ rom: [{ move: 'knee flexion', deg: '120' }, { move: 'Hip flexion', deg: '100' }] }, [p], 2000);
+    expect(c).toHaveLength(1); expect(c[0]).toMatchObject({ from: 90, to: 120, trend: 'better', unit: '°' });
+    expect(assessText({ rom: [{ move: 'Knee flexion', deg: '120' }, { move: '', deg: '5' }] }, 0)).toBe('ROM Knee flexion 120°');
+  });
+});
