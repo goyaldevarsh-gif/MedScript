@@ -10,6 +10,7 @@ import { itemTitle } from '../lib/pdf';
 import { woundLine } from '../lib/wound';
 import { cx } from '../lib/util';
 import { rxAssessText, surgeryLine } from '../lib/assess';
+import PatientHistory from './PatientHistory';
 
 /** Shown for a returning patient: what was done last time, plus one-tap "continue same treatment". */
 export default function FollowUpCard({ patientId, curId, hasItems, clinicName, onApply }: {
@@ -22,7 +23,7 @@ export default function FollowUpCard({ patientId, curId, hasItems, clinicName, o
   const prev = useMemo(() => [...list].sort((a, b) => visitTs(b) - visitTs(a))[0], [list]);
   const [open, setOpen] = useState(true);
   const [sel, setSel] = useState<Record<string, boolean>>({});
-  const [done, setDone] = useState<string>('');
+  const [done, setDone] = useState<string>(''); const [hist, setHist] = useState(false);
   useEffect(() => { setDone(''); setOpen(!hasItems); }, [prev?.id]); // eslint-disable-line
   useEffect(() => {
     if (!prev) return;
@@ -56,11 +57,19 @@ export default function FollowUpCard({ patientId, curId, hasItems, clinicName, o
         {open ? <ChevronUp size={18} className="mt-0.5 shrink-0 text-slate-500" /> : <ChevronDown size={18} className="mt-0.5 shrink-0 text-slate-500" />}
       </button>
 
+      <div className="mt-2 flex flex-wrap gap-2">
+        <Btn size="sm" variant="secondary" onClick={() => setHist(true)}><History size={14} /> Full summary ({list.length})</Btn>
+        {!open && !hasItems && <Btn size="sm" onClick={() => apply(true)} disabled={!chosen.length && !dx}><Repeat size={14} /> Continue same treatment</Btn>}
+      </div>
+      {hist && <PatientHistory patientId={patientId} curId={curId} onClose={() => setHist(false)} />}
+
       {open && (
         <div className="mt-3 space-y-3">
-          {(wound || asm || prev.clinical.complaint.trim()) && (
+          {(wound || asm || prev.clinical.complaint.trim() || prev.clinical.nextTests?.trim() || prev.clinical.examination.trim()) && (
             <div className="space-y-1 rounded-xl bg-slate-50 p-2.5 text-[13px] text-slate-700">
               {prev.clinical.complaint.trim() && <div><b className="text-slate-500">Was:</b> {prev.clinical.complaint}</div>}
+              {prev.clinical.examination.trim() && <div><b className="text-slate-500">Examination then:</b> {prev.clinical.examination}</div>}
+              {prev.clinical.nextTests?.trim() && <div className="font-bold text-amber-800"><b>Tests asked to bring:</b> {prev.clinical.nextTests}</div>}
               {wound && <div><b className="text-slate-500">Wound:</b> {wound}</div>}
               {asThen && <div><b className="text-slate-500">Assessed then:</b> {asThen}</div>}
               {asNow && <div><b className="text-slate-500">Now:</b> {asNow.split(' · ')[0]}</div>}
