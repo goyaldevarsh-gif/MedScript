@@ -34,7 +34,7 @@ export const GUIDE: Sec[] = [
     note: 'Messages carry only who, where and when, never a diagnosis, apart from the prescription PDF you choose to send.' },
   { id: 'desk', t: '8. Reception desk (optional)', intro: 'Only if a receptionist checks patients in. If you work alone, skip this.',
     steps: ['Settings > Application > Reception desk: switch it on.', 'Press Copy link and send it to the receptionist\'s phone. Anyone with the link can use the desk, so share it only with staff.', 'The receptionist adds each arriving patient: name, age, mobile, reason.', 'On your Dashboard, Waiting at reception lists them. Press one to open a prescription with the details filled.'],
-    note: 'The desk shows no prescriptions or medical history.' },
+    note: 'The desk shows no prescriptions or medical history. After a check-in, the Send token button (and the small WhatsApp icon on each waiting row) opens WhatsApp with the patient\'s token number and how many are ahead of them. It carries nothing medical.' },
   { id: 'sync', t: '9. Using phone and laptop together', intro: 'By default data stays on the device where you made it, so a second device starts empty. To share it:',
     steps: ['On every device open Settings > Application > Your account.', 'Sign in with the same email and password.', 'Press Sync now. Patients, prescriptions, bills, fees, stock, templates, logo and signature then match on both devices.'],
     note: 'Data goes only to your own account. The first time two devices meet nothing is deleted; both sides are kept. After that the newest change wins. If two devices change the stock count within the same minute, one change can overwrite the other. The Appointments list is separate and works on any device after the ClinicQ sign-in.' },

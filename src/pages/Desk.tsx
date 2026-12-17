@@ -3,7 +3,8 @@ import AgeInput from '../components/AgeInput';
 import { ageYears, fmtAge } from '../lib/age';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { CheckCircle2, Clock, Hourglass, ListChecks, Repeat, Search, Trash2, UserPlus, Users, X } from 'lucide-react';
+import { CheckCircle2, Clock, Hourglass, ListChecks, MessageCircle, Repeat, Search, Trash2, UserPlus, Users, X } from 'lucide-react';
+import { waTo } from '../lib/cqAppts';
 import { deskDirWatch, deskMsg, deskRemove, deskSubmit, deskWatch, suggest, validKey, type DeskIn, type DeskItem, type DeskProf, type DirRow } from '../lib/desk';
 import { useUpdate } from '../lib/pwa';
 import { cx } from '../lib/util';
@@ -23,7 +24,7 @@ const ago = (t: number, now: number) => { const m = Math.max(0, Math.round((now 
 export default function Desk() {
   const [sp] = useSearchParams(); const id = sp.get('d') || ''; const key = sp.get('k') || '';
   const [f, setF] = useState<DeskIn>(blank()); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState<{ n: number; name: string } | null>(null);
+  const [done, setDone] = useState<{ n: number; name: string; phone: string; ahead: number } | null>(null);
   const [list, setList] = useState<DeskItem[]>([]); const [lerr, setLerr] = useState('');
   const [now, setNow] = useState(Date.now());
   const [prof, setProf] = useState<DeskProf | null>(null); const [dir, setDir] = useState<DirRow[] | null>(null); const [derr, setDerr] = useState('');
@@ -54,6 +55,8 @@ export default function Desk() {
   useEffect(() => { if (known) setF((c) => (c.followUp ? c : { ...c, followUp: true })); }, [known]);
   function pick(r: DirRow) { setOpen(true); setPicked(r); setQ(''); set({ name: r.n, phone: r.p, age: r.a, ageUnit: r.u === 'M' ? 'M' : 'Y', sex: ['Male', 'Female', 'Other'].includes(r.s) ? r.s : '', followUp: true }); }
 
+  /** a plain WhatsApp line with the token and how many are ahead; nothing medical */
+  const tokenMsg = (name: string, token: number, ahead: number) => `Hello ${name}, your token at ${prof?.c || 'the clinic'} is ${token}. ${ahead === 0 ? 'You are next.' : `${ahead} patient${ahead === 1 ? ' is' : 's are'} ahead of you.`} Please stay nearby. We will call you.`;
   async function save() {
     const e: string[] = [];
     if (!f.name.trim()) e.push('Name needed');
@@ -64,7 +67,7 @@ export default function Desk() {
     setBusy(true); setErr('');
     try {
       const n = await deskSubmit(id, { ...f, name: f.name.trim(), phone: f.phone.replace(/\D/g, '').slice(-10), reason: f.reason.trim() });
-      setDone({ n, name: f.name.trim() }); setOpen(false); setF(blank()); setPicked(null); setQ('');
+      setDone({ n, name: f.name.trim(), phone: f.phone.replace(/\D/g, '').slice(-10), ahead: list.filter((i) => i.status === 'waiting').length }); setOpen(false); setF(blank()); setPicked(null); setQ('');
     } catch (x) { setErr(deskMsg(x)); }
     setBusy(false);
   }
@@ -115,6 +118,7 @@ export default function Desk() {
           <div className="mb-4 flex animate-[pop_.25s_ease-out] items-center gap-4 rounded-2xl border border-emerald-300 bg-emerald-50 p-4 shadow-sm">
             <CheckCircle2 className="shrink-0 text-emerald-600" size={36} />
             <div className="min-w-0 flex-1"><div className="text-sm font-bold text-emerald-800">Sent · {done.name}</div><div className="text-4xl font-extrabold leading-tight text-emerald-900">Token {done.n}</div></div>
+            {done.phone.length === 10 && <button type="button" className="flex shrink-0 items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2 text-sm font-extrabold text-white" onClick={() => window.open(waTo(done.phone, tokenMsg(done.name, done.n, done.ahead)), '_blank')}><MessageCircle size={16} /> Send token</button>}
             <button className="text-sm font-bold text-emerald-800 underline" onClick={() => setDone(null)}>OK</button>
           </div>
         )}
@@ -133,7 +137,7 @@ export default function Desk() {
               {rows.map((it, ix) => { const m = mins(it.createdAt, now); const seen = it.status === 'seen'; return (
                 <div key={it.id} className={cx('grid grid-cols-[3.5rem_1fr_auto] items-center gap-2 px-4 py-3 md:grid-cols-[3.5rem_1fr_6rem_6.5rem_5.5rem_6rem_2.5rem]', !seen && ix === 0 && tab === 'w' && 'bg-teal-50/60', seen && 'bg-emerald-50/50')}>
                   <span className="flex h-9 w-12 items-center justify-center rounded-lg border border-teal/40 bg-teal-50 text-lg font-extrabold text-teal-700">{it.token}</span>
-                  <div className="min-w-0"><div className="flex items-center gap-2"><span className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-full bg-navy/10 text-xs font-extrabold text-navy sm:flex">{initials(it.name)}</span><span className="truncate text-base font-extrabold">{it.name}</span>{it.toOv && <span className="rounded bg-violet-50 px-1.5 text-[10px] font-extrabold uppercase text-violet-700">OrthoVault</span>}</div>
+                  <div className="min-w-0"><div className="flex items-center gap-2"><span className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-full bg-navy/10 text-xs font-extrabold text-navy sm:flex">{initials(it.name)}</span><span className="truncate text-base font-extrabold">{it.name}</span>{it.toOv && <span className="rounded bg-violet-50 px-1.5 text-[10px] font-extrabold uppercase text-violet-700">OrthoVault</span>}{!seen && it.phone.replace(/\D/g, '').length >= 10 && <button type="button" aria-label={`Send token ${it.token} on WhatsApp`} title="Send token on WhatsApp" className="shrink-0 rounded-lg p-1 text-emerald-600 hover:bg-emerald-50" onClick={() => window.open(waTo(it.phone, tokenMsg(it.name, it.token, waiting.filter((w) => w.token < it.token).length)), '_blank')}><MessageCircle size={16} /></button>}</div>
                     <div className="truncate text-xs text-slate-500 md:pl-10">{it.reason || '-'}</div></div>
                   <span className="hidden text-sm font-semibold text-slate-700 md:block">{[it.age && fmtAge(it.age, it.ageUnit), it.sex && it.sex[0]].filter(Boolean).join(' / ') || '-'}</span>
                   <span className="hidden md:block">{it.followUp ? <span className="inline-flex items-center gap-1 rounded-full bg-violet-50 px-2.5 py-1 text-xs font-extrabold text-violet-700"><Repeat size={12} /> Follow-up</span> : <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-extrabold text-emerald-700"><UserPlus size={12} /> New</span>}</span>
