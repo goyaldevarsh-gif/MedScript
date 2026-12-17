@@ -6,6 +6,7 @@ import type { Assessment, Prescription } from '../lib/types';
 import { DIGITS, GRADES, MUSCLES, LL, SCORES, SENS, SENS_WORD, UL, cycle, guessLimb, hasAssess, PRESETS, regionOf, type Sec, rxAssessText, sidesFor, surgeryLine } from '../lib/assess';
 import { visitTs } from '../lib/followup';
 import { Chip } from './ui';
+import ProgressLine from './ProgressLine';
 import { cx } from '../lib/util';
 
 const tone = (v: string, ok: string) => (!v ? 'border-slate-200 bg-white text-slate-300' : v === ok ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-rose-300 bg-rose-50 text-rose-700');
@@ -46,9 +47,10 @@ export default function AssessCard({ rx, update }: { rx: Prescription; update: (
 
   if (!open) {
     return (
+      <div className="space-y-1.5"><ProgressLine rx={rx} />
       <button type="button" onClick={() => setOpen(true)} className="flex w-full items-center gap-2 rounded-xl border border-dashed border-slate-300 px-3 py-2 text-left text-sm font-bold text-slate-600">
         <ClipboardList size={16} /> Assessment <span className="font-semibold text-slate-400">{region === 'other' ? 'pain · power · sensation' : pre.label + ' · ' + ['pain', ...pre.sec.filter((x) => x !== 'surgery').map((x) => LBL[x].toLowerCase())].join(' · ')}</span><ChevronDown size={16} className="ml-auto" />
-      </button>
+      </button></div>
     );
   }
   return (
@@ -56,6 +58,7 @@ export default function AssessCard({ rx, update }: { rx: Prescription; update: (
       <button type="button" onClick={() => setOpen(false)} className="flex w-full items-center gap-2 text-left text-sm font-extrabold">
         <ClipboardList size={16} /> Assessment <span className="font-semibold text-slate-500">(saved with this visit)</span><ChevronUp size={16} className="ml-auto" />
       </button>
+      <ProgressLine rx={rx} />
 
       <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
         <span className="font-extrabold text-slate-700">{region === 'other' ? 'General' : pre.label}</span>

@@ -18,6 +18,7 @@ import PatientForm from '../components/PatientForm';
 import RxRow from '../components/RxRow';
 import SendToPatient from '../components/SendToPatient';
 import PatientDocs from '../components/PatientDocs';
+import { ProgressTrend } from '../components/ProgressLine';
 
 export default function PatientDetail() {
   const { id } = useParams();
@@ -87,6 +88,7 @@ export default function PatientDetail() {
           </div>
         </div>
       )}
+      <ProgressTrend rxs={rxs} />
       <PatientDocs patientId={p.id} />
       <Btn variant="danger" size="sm" onClick={() => setAskDel(true)}><Trash2 size={15} /> Delete patient</Btn>
       {edit && <PatientForm initial={p} onClose={() => setEdit(false)} onSaved={() => { setEdit(false); toast('Patient updated'); }} />}
