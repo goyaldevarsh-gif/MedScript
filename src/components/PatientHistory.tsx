@@ -1,3 +1,4 @@
+import { repsText } from '../lib/reports';
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { AlertTriangle, ClipboardCopy, History } from 'lucide-react';
@@ -18,7 +19,7 @@ interface Visit { r: Prescription; t: number; rows: [string, string][] }
 function visitOf(r: Prescription): Visit {
   const c = r.clinical; const t = visitTs(r); const side = c.side && c.side !== 'N/A' ? ` (${c.side})` : '';
   const rows: [string, string][] = [
-    ['Diagnosis', c.diagnosis.trim() ? c.diagnosis.trim() + side : ''], ['Complaint', c.complaint.trim()], ['Examination', c.examination.trim()], ['Investigations', c.investigations.trim()],
+    ['Diagnosis', c.diagnosis.trim() ? c.diagnosis.trim() + side : ''], ['Complaint', c.complaint.trim()], ['Examination', c.examination.trim()], ['Investigations', c.investigations.trim()], ['Reports', repsText(r)],
     ['Assessment', rxAssessText(r, t)], ['Wound', woundLine(r) || ''], ['Medicines', r.items.map(medLine).join('\n')], ['Advice', (c.advice || []).filter((x) => x.trim()).join('; ')],
     ['Tests for next visit', (c.nextTests || '').trim()], ['Follow-up', r.followUpDays > 0 ? `after ${r.followUpDays} day${r.followUpDays === 1 ? '' : 's'} (${fmtDate(t + r.followUpDays * 86400000)})` : ''], ['Private note', c.notes.trim()],
   ];

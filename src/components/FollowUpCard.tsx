@@ -1,3 +1,4 @@
+import { repsText } from '../lib/reports';
 import { useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { CalendarClock, ChevronDown, ChevronUp, History, Repeat } from 'lucide-react';
@@ -65,10 +66,11 @@ export default function FollowUpCard({ patientId, curId, hasItems, clinicName, o
 
       {open && (
         <div className="mt-3 space-y-3">
-          {(wound || asm || prev.clinical.complaint.trim() || prev.clinical.nextTests?.trim() || prev.clinical.examination.trim()) && (
+          {(wound || asm || prev.clinical.complaint.trim() || prev.clinical.nextTests?.trim() || prev.clinical.examination.trim() || repsText(prev)) && (
             <div className="space-y-1 rounded-xl bg-slate-50 p-2.5 text-[13px] text-slate-700">
               {prev.clinical.complaint.trim() && <div><b className="text-slate-500">Was:</b> {prev.clinical.complaint}</div>}
               {prev.clinical.examination.trim() && <div><b className="text-slate-500">Examination then:</b> {prev.clinical.examination}</div>}
+              {repsText(prev) && <div className="whitespace-pre-line"><b className="text-slate-500">Reports then:</b> {repsText(prev)}</div>}
               {prev.clinical.nextTests?.trim() && <div className="font-bold text-amber-800"><b>Tests asked to bring:</b> {prev.clinical.nextTests}</div>}
               {wound && <div><b className="text-slate-500">Wound:</b> {wound}</div>}
               {asThen && <div><b className="text-slate-500">Assessed then:</b> {asThen}</div>}

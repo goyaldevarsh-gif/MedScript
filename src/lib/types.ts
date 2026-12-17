@@ -83,12 +83,16 @@ export interface Assessment {
   /** range of motion in degrees, one entry per movement (e.g. Knee flexion 120) */ rom?: { move: string; deg: string }[];
   vas?: number; score?: { name: string; value: string }; surgery?: { date: string; what: string; implant?: string }; print?: boolean;
 }
+/** a report the patient brought (X-ray, MRI, blood...). Blood reports keep numbers in `vals`; the rest is free text. */
+export interface RepItem { id: string; kind: 'xray' | 'mri' | 'ct' | 'usg' | 'blood' | 'other'; date: string; text: string; vals?: Record<string, string> }
+export interface Reports { items: RepItem[]; print?: boolean }
 export interface Wound {
   on: boolean; type?: string; status?: string; site?: string; autoSite?: string; dressing?: string; sutureDays?: number; note?: string; /** size in cm: length, width, depth */ len?: string; wid?: string; dep?: string;
   pins?: { v: string; x: number; y: number; f?: 'hand' | 'foot'; side?: 'R' | 'L' }[];
 }
 export interface ProcNote { id: string; kind: 'plaster' | 'injection' | 'dressing' | 'aspiration' | 'other'; site: string; side: Side; drug: string; dose: string; consent: boolean; note: string; print: boolean; ts: number }
 export interface Prescription {
+  /** reports the patient brought to this visit, with what the doctor found */ reports?: Reports;
   /** fee already collected at the reception desk for this visit; fills the payment when the bill is made */ deskPaid?: { amount: number; mode: 'Cash' | 'UPI' | 'Card' | 'Other' };
   wound?: Wound; assess?: Assessment; /** procedures done at this visit (plaster, injection, dressing, aspiration) */ procedures?: ProcNote[];
   id: string; rxNo: string; status: 'draft' | 'final'; version: number; parentId?: string;

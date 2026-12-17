@@ -1,6 +1,7 @@
 import { fmtAge, fmtAgePdf } from './age';
 import { splitHistory } from '../data/exam';
 import { rxAssessText } from './assess';
+import { repsText } from './reports';
 import type { DoctorSnapshot, Prescription, RxItem } from './types';
 import { imageSize, renderSeal } from './imaging';
 import { fmtMobile, phoneList } from './phone';
@@ -244,6 +245,7 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
   row('Comorbidities', c.comorbidities || '');
   if (rx.print.examination) { const sh = splitHistory(c.examination); row('History', sh.hist); row('Examination', sh.exam.split(/[;\n]/).map((x) => x.trim()).filter((x) => x && !/:\s*$/.test(x)).join('; ')); }
   if (rx.assess?.print) { const at = rx.visitAt || rx.authorizedAt || rx.createdAt; const t = rxAssessText(rx, at); if (t) row('Assessment', t); }
+  if (rx.reports?.print) { const t = repsText(rx); if (t) row('Reports', t); }
   if (rx.print.investigations) row('Investigations', printTests(c.investigations));
   { const pl = procLine(rx); if (pl) row('Procedure', pl); }
   { const wl = woundLine(rx); if (wl) row('Wound', wl + (rx.wound?.pins?.length ? '  (marked on figure)' : '')); }

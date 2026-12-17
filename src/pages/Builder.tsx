@@ -15,6 +15,7 @@ import WoundCard from '../components/WoundCard';
 import DeleteRx from '../components/DeleteRx';
 import { addTests, useCustomAdvice, usePackages } from '../lib/masters';
 import AssessCard from '../components/AssessCard';
+import ReportsCard from '../components/ReportsCard';
 import FollowUpCard from '../components/FollowUpCard';
 import { medKey, shortDate, visitTs } from '../lib/followup';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -380,6 +381,7 @@ function Builder() {
               <PrintField scope="exam" label="Examination findings" value={rx.clinical.examination} onChange={(v) => setClin({ examination: v })} on={rx.print.examination} setOn={(b) => update((r) => ({ ...r, print: { ...r.print, examination: b } }))} />
               {!readOnly && isOrtho(settings) && <ExamPicker clin={rx.clinical} value={rx.clinical.examination} onChange={(v) => setClin({ examination: v })} />}
               {!readOnly && isOrtho(settings) && <AssessCard rx={rx} update={update} />}
+              {!readOnly && <ReportsCard rx={rx} update={update} />}
               <PrintField label="Investigations" value={rx.clinical.investigations} onChange={(v) => setClin({ investigations: v })} on={rx.print.investigations} setOn={(b) => update((r) => ({ ...r, print: { ...r.print, investigations: b } }))} />
               {!readOnly && pkgs.length > 0 && <div className="flex flex-wrap gap-1.5">{pkgs.map((k) => <Chip key={k.id} onClick={() => setClin({ investigations: addTests(rx.clinical.investigations, k.tests) })}>+ {k.name}</Chip>)}</div>}
               {!readOnly && <TestPicker clin={rx.clinical} value={rx.clinical.investigations} onChange={(v) => setClin({ investigations: v })} usual={usualTests} patient={rx.patient} />}
