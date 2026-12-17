@@ -28,3 +28,18 @@ describe('wound size', () => {
     expect(woundLine({ ...base, wound: { on: true, len: '3', wid: '1' } })).toContain('Size: 3 x 1 cm (L x W)');
   });
 });
+
+import { fuDaysFor, isOralNsaid } from '../src/lib/safety';
+import type { RxItem } from '../src/lib/types';
+describe('oral NSAID default duration', () => {
+  const mk = (o: Partial<RxItem>) => ({ generic: 'Aceclofenac', brand: 'Zerodol', route: 'Oral', ingredients: [], ...o }) as RxItem;
+  it('stops at 7 days when the next visit is further away', () => {
+    expect(isOralNsaid(mk({}))).toBe(true);
+    expect(fuDaysFor(mk({}), 28)).toBe(7);
+    expect(fuDaysFor(mk({}), 5)).toBe(5);
+  });
+  it('other medicines and topical NSAIDs follow the next visit', () => {
+    expect(fuDaysFor(mk({ generic: 'Calcium', brand: 'Shelcal' }), 28)).toBe(28);
+    expect(fuDaysFor(mk({ generic: 'Diclofenac', brand: 'Voveran gel', route: 'Topical', form: 'Gel' }), 28)).toBe(28);
+  });
+});

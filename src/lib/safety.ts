@@ -144,6 +144,10 @@ function inClass(it: RxItem, cls: string, custom?: string): boolean {
   if (['nsaid', 'steroid', 'fq'].includes(cls) && (SYSTEMIC_NO.test(it.route || '') || SYSTEMIC_NO.test(it.form || ''))) return false;
   return true;
 }
+/** an NSAID taken by mouth (gels, patches and injections do not count) */
+export const isOralNsaid = (it: RxItem): boolean => inClass(it, 'nsaid') && (it.route || 'Oral') === 'Oral';
+/** days a medicine runs by default when the next visit is `d` days away: an oral NSAID stops at 7 days, the doctor can still set more by hand */
+export const fuDaysFor = (it: RxItem, d: number): number => (isOralNsaid(it) && d > 7 ? 7 : d);
 /** things the patient already takes, read from the Comorbidities box (e.g. "on warfarin, telmisartan") */
 function ongoing(rx: Prescription): Set<string> {
   // "iron deficiency" / "calcium deficiency" are conditions, not tablets the patient takes

@@ -37,7 +37,7 @@ import ProcedureNotes from '../components/ProcedureNote';
 import { splitTests, testKey } from '../data/tests';
 import PreviewModal from '../components/PreviewModal';
 import ReviewModal from '../components/ReviewModal';
-import { checkRx, disclaimer, isHidden, warnKey, type Warning } from '../lib/safety';
+import { checkRx, disclaimer, fuDaysFor, isHidden, warnKey, type Warning } from '../lib/safety';
 import WarnBanner from '../components/WarnBanner';
 import { STARTERS, TOP10 } from '../data/templates';
 import { DIAGNOSES } from '../data/diagnoses';
@@ -175,7 +175,7 @@ function Builder() {
   useEffect(() => {
     if (!rx || readOnly || !(rx.followUpDays > 0)) return;
     const d = rx.followUpDays;
-    if (rx.items.some((i) => needsFuDays(i, d))) update((r) => ({ ...r, items: r.items.map((i) => (needsFuDays(i, d) ? { ...i, duration: d, durationUnit: 'days' as const } : i)) }));
+    if (rx.items.some((i) => needsFuDays(i, d))) update((r) => ({ ...r, items: r.items.map((i) => (needsFuDays(i, d) ? { ...i, duration: fuDaysFor(i, d), durationUnit: 'days' as const } : i)) }));
   }, [rx?.followUpDays, rx?.items]); // eslint-disable-line
 
   /* ---------- helpers ---------- */
@@ -481,7 +481,7 @@ function Builder() {
 }
 
 /** a medicine that should run until the next visit: not SOS, not a taper, not set by hand */
-const needsFuDays = (i: RxItem, d: number) => !i.durManual && !i.useTaper && i.freq !== 'SOS' && (i.duration !== d || i.durationUnit !== 'days');
+const needsFuDays = (i: RxItem, d: number) => !i.durManual && !i.useTaper && i.freq !== 'SOS' && (i.duration !== fuDaysFor(i, d) || i.durationUnit !== 'days');
 /** Left and Right can both be switched on: the second one makes it Bilateral; tapping one of the two again takes it off */
 const nextSide = (cur: Side | undefined, tap: Side): Side => {
   if (tap === 'N/A' || tap === 'Bilateral') return cur === tap ? 'N/A' : tap;
