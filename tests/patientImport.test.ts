@@ -36,3 +36,19 @@ describe('follow-up outcomes', () => {
     expect(dueFor(rx, c, now).hidden).toBe(true);
   });
 });
+
+import { DEFAULT_SHORTCUTS, expandShortcut } from '../src/data/shortcuts';
+describe('text shortcuts', () => {
+  const L = DEFAULT_SHORTCUTS;
+  it('expands ;key + space inside a line and keeps the caret after it', () => {
+    const v = 'Rest\n;nwb '; const r = expandShortcut(v, v.length, L, 'advice')!;
+    expect(r.value.startsWith('Rest\nNon-weight bearing')).toBe(true); expect(r.caret).toBe(r.value.length);
+  });
+  it('does nothing for plain words, unknown keys or another field', () => {
+    expect(expandShortcut('ice ', 4, L, 'advice')).toBeNull(); expect(expandShortcut(';zzz ', 5, L, 'advice')).toBeNull();
+    expect(expandShortcut(';kneeex ', 8, L, 'advice')).toBeNull(); expect(expandShortcut(';kneeex ', 8, L, 'exam')).not.toBeNull();
+  });
+  it('works in the middle of the text', () => {
+    const v = 'a ;ice  b'; const r = expandShortcut(v, 7, L, 'advice')!; expect(r.value.startsWith('a Apply an ice pack')).toBe(true); expect(r.value.endsWith('  b')).toBe(true);
+  });
+});

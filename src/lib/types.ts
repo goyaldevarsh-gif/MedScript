@@ -66,6 +66,7 @@ export interface LayoutCfg {
 export type SpecialtyKey = 'ortho' | 'general' | 'other';
 export interface IxCustom { id: string; a: string; b: string; level: 'danger' | 'warn' | 'info'; note: string }
 export interface AppSettings {
+  /** the doctor's own text shortcuts (type ;key + space); the built-in set is used until the doctor changes it */ shortcuts?: { id: string; key: string; text: string; scope: 'all' | 'advice' | 'exam' | 'notes' }[];
   /** how often each advice line has been used on a finished prescription: the doctor's most used lines come first */ adviceUse?: Record<string, number>;
   doctor: Doctor; clinics: Clinic[]; defaultClinicId: string;
   signature: SignatureCfg; seal: SealCfg; layout: LayoutCfg;

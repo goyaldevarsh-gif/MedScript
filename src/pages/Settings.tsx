@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { QrCode as QrCodeIcon, BadgeCheck, Building2, Cloud, Download, Eye, FileSignature, Layout as LayoutIcon, Pill, Plus, Smartphone, Star, Trash2, Upload, User, Stamp, Languages, Check, AlertTriangle, ShieldAlert, Printer } from 'lucide-react';
+import { Zap, QrCode as QrCodeIcon, BadgeCheck, Building2, Cloud, Download, Eye, FileSignature, Layout as LayoutIcon, Pill, Plus, Smartphone, Star, Trash2, Upload, User, Stamp, Languages, Check, AlertTriangle, ShieldAlert, Printer } from 'lucide-react';
 import type { AppSettings, Clinic, Doctor, Lang, Prescription } from '../lib/types';
 import { db, exportAll, importAll, toggleFavourite, updateSettings, useMedicineIndex, useSettings, wipeAll } from '../lib/db';
 import OvLinkCard from '../components/OvLinkCard';
@@ -18,12 +18,14 @@ import { CATALOGUE } from '../data/catalogue';
 import { cx, download, fmtDateTime } from '../lib/util';
 import { useInstall, useUpdate } from '../lib/pwa';
 import QRCode from 'qrcode';
+import { DEFAULT_SHORTCUTS, cleanKey, type Shortcut, type ShortcutScope } from '../data/shortcuts';
+import { uid } from '../lib/util';
 import { bookLink, fixBase, guessCqId } from './Booking';
 import { useLiveQuery } from 'dexie-react-hooks';
 
 const TABS = [
   { k: 'doctor', l: 'Doctor profile', i: User }, { k: 'clinic', l: 'Clinic profile', i: Building2 }, { k: 'sign', l: 'Signature & seal', i: FileSignature },
-  { k: 'qr', l: 'QR codes', i: QrCodeIcon }, { k: 'layout', l: 'Prescription layout', i: LayoutIcon }, { k: 'lang', l: 'Default language', i: Languages }, { k: 'favs', l: 'Favourite medicines', i: Pill },
+  { k: 'qr', l: 'QR codes', i: QrCodeIcon }, { k: 'short', l: 'Text shortcuts', i: Zap }, { k: 'layout', l: 'Prescription layout', i: LayoutIcon }, { k: 'lang', l: 'Default language', i: Languages }, { k: 'favs', l: 'Favourite medicines', i: Pill },
   { k: 'safety', l: 'Drug safety checks', i: ShieldAlert }, { k: 'backup', l: 'Backup & restore', i: Cloud }, { k: 'app', l: 'Application', i: Smartphone },
 ] as const;
 
@@ -48,6 +50,7 @@ export default function SettingsPage() {
           {tab === 'clinic' && <ClinicsCard s={s} />}
           {tab === 'sign' && <><SignatureCard s={s} /><SealCard s={s} /><SamplePreview /></>}
           {tab === 'qr' && <QrCard s={s} />}
+          {tab === 'short' && <ShortcutsCard s={s} />}
           {tab === 'layout' && <LayoutCard s={s} />}
           {tab === 'lang' && <LangCard s={s} />}
           {tab === 'favs' && <FavCard />}
@@ -57,6 +60,38 @@ export default function SettingsPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+/* ---------------- Text shortcuts ---------------- */
+const SCOPES: { k: ShortcutScope; l: string }[] = [{ k: 'advice', l: 'Advice' }, { k: 'exam', l: 'Examination' }, { k: 'notes', l: 'Notes' }, { k: 'all', l: 'Any box' }];
+function ShortcutsCard({ s }: { s: AppSettings }) {
+  const toast = useToast();
+  const list: Shortcut[] = s.shortcuts ?? DEFAULT_SHORTCUTS;
+  const put = (next: Shortcut[]) => updateSettings((x) => { x.shortcuts = next; });
+  const edit = (id: string, patch: Partial<Shortcut>) => put(list.map((x) => (x.id === id ? { ...x, ...patch } : x)));
+  const dup = (k: string, id: string) => list.some((x) => x.id !== id && x.key === k);
+  return (
+    <Card className="space-y-4 p-5">
+      <div><h2 className="text-lg font-extrabold">Text shortcuts</h2><p className="text-sm text-slate-600">In the prescription, type <b>;</b> and the shortcut name, then press Space or Enter (for example <b>;nwb</b>). The saved text goes in. Edit these, delete them, or add your own.</p></div>
+      <div className="space-y-3">
+        {list.map((x) => (
+          <div key={x.id} className="rounded-xl border border-slate-200 bg-white p-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-extrabold text-slate-500">;</span>
+              <input aria-label="Shortcut name" className="field !w-32" defaultValue={x.key} onBlur={(e) => { const k = cleanKey(e.target.value); if (!k) { e.target.value = x.key; return; } if (dup(k, x.id)) { toast('That name is already used', { tone: 'err' }); e.target.value = x.key; return; } if (k !== x.key) edit(x.id, { key: k }); e.target.value = k; }} />
+              <select aria-label="Works in" className="field !w-auto" value={x.scope} onChange={(e) => edit(x.id, { scope: e.target.value as ShortcutScope })}>{SCOPES.map((o) => <option key={o.k} value={o.k}>{o.l}</option>)}</select>
+              <button type="button" aria-label={`Delete ;${x.key}`} className="ml-auto p-2 text-slate-400 hover:text-red-600" onClick={() => put(list.filter((y) => y.id !== x.id))}><Trash2 size={16} /></button>
+            </div>
+            <textarea aria-label="Text" className="field mt-2 min-h-[64px]" defaultValue={x.text} onBlur={(e) => e.target.value !== x.text && edit(x.id, { text: e.target.value })} placeholder="The text that goes in" />
+          </div>))}
+        {!list.length && <div className="rounded-xl border border-dashed border-slate-300 p-4 text-sm text-slate-500">No shortcuts yet.</div>}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Btn onClick={() => put([...list, { id: 'sc-' + uid(), key: 'new' + (list.length + 1), text: '', scope: 'advice' }])}><Plus size={16} /> Add shortcut</Btn>
+        <Btn variant="secondary" onClick={() => { if (confirm('Go back to the built-in shortcuts? Your own changes here will be removed.')) updateSettings((x) => { delete x.shortcuts; }); }}>Reset to built-in</Btn>
+      </div>
+    </Card>
   );
 }
 

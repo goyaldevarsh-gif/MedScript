@@ -40,6 +40,7 @@ import WarnBanner from '../components/WarnBanner';
 import { STARTERS, TOP10 } from '../data/templates';
 import { DIAGNOSES } from '../data/diagnoses';
 import ClassifyTool from '../components/ClassifyTool';
+import { DEFAULT_SHORTCUTS, expandShortcut, type ShortcutScope } from '../data/shortcuts';
 const DX_ALL = [...new Set([...STARTERS.map((s) => s.clinical.diagnosis), ...DIAGNOSES])];
 import { cx, fmtDateTime, norm, uid } from '../lib/util';
 
@@ -58,6 +59,7 @@ function Builder() {
   const [askDelRx, setAskDelRx] = useState(false);
   const toast = useToast();
   const settings = useSettings();
+  const shortcuts = settings?.shortcuts ?? DEFAULT_SHORTCUTS;
   const ortho = isOrtho(settings);
   const [rx, setRx] = useState<Prescription | null>(null);
   async function saveToOv() {
@@ -367,13 +369,13 @@ function Builder() {
                 <span className="lbl">Side</span>
                 <div className="flex flex-wrap gap-2">{(['Left', 'Right', 'Bilateral', 'N/A'] as Side[]).map((s) => <Chip key={s} active={rx.clinical.side === s || (rx.clinical.side === 'Bilateral' && (s === 'Left' || s === 'Right'))} onClick={() => setClin({ side: nextSide(rx.clinical.side, s) })}>{s}</Chip>)}</div>
               </div>}
-              <PrintField label="Examination findings" value={rx.clinical.examination} onChange={(v) => setClin({ examination: v })} on={rx.print.examination} setOn={(b) => update((r) => ({ ...r, print: { ...r.print, examination: b } }))} />
+              <PrintField scope="exam" label="Examination findings" value={rx.clinical.examination} onChange={(v) => setClin({ examination: v })} on={rx.print.examination} setOn={(b) => update((r) => ({ ...r, print: { ...r.print, examination: b } }))} />
               {!readOnly && isOrtho(settings) && <ExamPicker clin={rx.clinical} value={rx.clinical.examination} onChange={(v) => setClin({ examination: v })} />}
               {!readOnly && isOrtho(settings) && <AssessCard rx={rx} update={update} />}
               <PrintField label="Investigations" value={rx.clinical.investigations} onChange={(v) => setClin({ investigations: v })} on={rx.print.investigations} setOn={(b) => update((r) => ({ ...r, print: { ...r.print, investigations: b } }))} />
               {!readOnly && pkgs.length > 0 && <div className="flex flex-wrap gap-1.5">{pkgs.map((k) => <Chip key={k.id} onClick={() => setClin({ investigations: addTests(rx.clinical.investigations, k.tests) })}>+ {k.name}</Chip>)}</div>}
               {!readOnly && <TestPicker clin={rx.clinical} value={rx.clinical.investigations} onChange={(v) => setClin({ investigations: v })} usual={usualTests} patient={rx.patient} />}
-              <PrintField label="Clinical notes (private by default)" value={rx.clinical.notes} onChange={(v) => setClin({ notes: v })} on={rx.print.notes} setOn={(b) => update((r) => ({ ...r, print: { ...r.print, notes: b } }))} />
+              <PrintField scope="notes" label="Clinical notes (private by default)" value={rx.clinical.notes} onChange={(v) => setClin({ notes: v })} on={rx.print.notes} setOn={(b) => update((r) => ({ ...r, print: { ...r.print, notes: b } }))} />
               <label className="flex items-center gap-2 text-xs font-semibold text-slate-600"><input type="checkbox" checked={rx.print.complaint} onChange={(e) => update((r) => ({ ...r, print: { ...r.print, complaint: e.target.checked } }))} /> Print chief complaint on prescription</label>
             </fieldset>
           </Card>
@@ -411,7 +413,7 @@ function Builder() {
           <Card className="p-4">
             <fieldset disabled={readOnly} className="space-y-3">
               <Field label="Advice (one point per line, 2-3 short points are enough)">
-                <textarea className="field min-h-[110px]" value={rx.clinical.advice.join('\n')} onChange={(e) => setClin({ advice: e.target.value.split('\n') })} placeholder={'Rest\nPhysiotherapy as advised\nHot fomentation'} />
+                <textarea className="field min-h-[110px]" value={rx.clinical.advice.join('\n')} onChange={(e) => typeWithShortcuts(e, shortcuts, 'advice', (v) => setClin({ advice: v.split('\n') }))} placeholder={'Rest\nPhysiotherapy as advised\nHot fomentation'} />
                 {!readOnly && ortho && <div className="mt-2 flex flex-wrap gap-1.5">{topAdvice(settings?.adviceUse, [...myAdvice.map((a) => a.en), ...ADVICE_CHIPS]).filter((x) => !rx.clinical.advice.includes(x)).map((x) => <Chip key={x} onClick={() => setClin({ advice: [...rx.clinical.advice.filter((l) => l.trim()), x] })}>+ {x}</Chip>)}</div>}
               </Field>
               <Field label="Tests to bring on next visit (optional)"><input className="field" value={rx.clinical.nextTests || ''} onChange={(e) => setClin({ nextTests: e.target.value })} placeholder="e.g. CBC, ESR" /></Field>
@@ -467,12 +469,19 @@ const nextSide = (cur: Side | undefined, tap: Side): Side => {
 };
 const blankRxPatient = (): Patient => ({ id: '', pid: '', name: '', age: '', ageUnit: 'Y', sex: '', phone: '', weight: '', allergies: '', createdAt: Date.now(), updatedAt: Date.now() });
 
-function PrintField({ label, value, onChange, on, setOn }: { label: string; value: string; onChange: (v: string) => void; on: boolean; setOn: (b: boolean) => void }) {
+/** a text box change: when ;key + space was just typed, the saved text goes in and the caret stays after it */
+function typeWithShortcuts(e: React.ChangeEvent<HTMLTextAreaElement>, list: typeof DEFAULT_SHORTCUTS, scope: ShortcutScope, set: (v: string) => void) {
+  const t = e.target; const r = expandShortcut(t.value, t.selectionStart ?? t.value.length, list, scope);
+  if (!r) return set(t.value);
+  set(r.value); requestAnimationFrame(() => { try { t.setSelectionRange(r.caret, r.caret); } catch { /* ignore */ } });
+}
+function PrintField({ label, value, onChange, on, setOn, scope }: { label: string; value: string; onChange: (v: string) => void; on: boolean; setOn: (b: boolean) => void; scope?: ShortcutScope }) {
+  const list = useSettings()?.shortcuts ?? DEFAULT_SHORTCUTS;
   return (
     <div>
       <div className="mb-1 flex items-center justify-between"><span className="lbl !mb-0">{label}</span>
         <label className="flex items-center gap-1.5 text-[11px] font-bold text-slate-500"><input type="checkbox" checked={on} onChange={(e) => setOn(e.target.checked)} /> Print</label></div>
-      <textarea aria-label={label} className="field min-h-[56px]" rows={2} value={value} onChange={(e) => onChange(e.target.value)} />
+      <textarea aria-label={label} className="field min-h-[56px]" rows={2} value={value} onChange={(e) => typeWithShortcuts(e, list, scope || 'all', onChange)} />
     </div>
   );
 }
