@@ -10,7 +10,7 @@ import OvInbox from '../components/OvInbox';
 import { matchPatient, mergeAllergy } from '../lib/desk';
 import { findPatients } from '../lib/find';
 import { decodeDesk, decodeOvIn, ovSaveUrl, ovSex, ovSide } from '../lib/orthovault';
-import BodyPicker from '../components/BodyPicker';
+import SiteCard from '../components/SiteCard';
 import WoundCard from '../components/WoundCard';
 import DeleteRx from '../components/DeleteRx';
 import { addTests, useCustomAdvice, usePackages } from '../lib/masters';
@@ -82,6 +82,7 @@ function Builder() {
   const [openItem, setOpenItem] = useState<string | null>(null);
   const [preview, setPreview] = useState(false);
   const [review, setReview] = useState(false);
+  const [advMore, setAdvMore] = useState(false);
   const [tplPicker, setTplPicker] = useState(false);
   const starterRank = (t: Template) => { const top = TOP10.indexOf(t.sourceKey || ''); if (top >= 0) return top; const i = STARTERS.findIndex((s) => s.key === t.sourceKey); return i < 0 ? 999 : 10 + i; };
   const pastRx = useLiveQuery(() => db.prescriptions.orderBy('updatedAt').reverse().limit(400).toArray(), []) || [];
@@ -289,7 +290,7 @@ function Builder() {
   const clinicOptions = settings.clinics;
   const p = rx.patient;
   const itemWarn = (id: string) => warnings.filter((w) => w.itemId === id);
-  const topWarnRaw = warnings.filter((w) => w.level !== 'info' && !w.itemId);
+  const topWarnRaw = warnings.filter((w) => w.level !== 'info' && !w.itemId && !w.req); // name / age / sex / diagnosis missing are shown when the doctor taps Review & finalize
   const missing = topWarnRaw.filter((w) => /^Patient (name|age|sex) is missing/.test(w.text));
   const topWarn = missing.length > 1
     ? [{ ...missing[0], text: 'Patient details missing: ' + missing.map((w) => w.text.replace(/^Patient (\w+) is missing.*/, '$1')).join(', ') + '.' }, ...topWarnRaw.filter((w) => !missing.includes(w))]
@@ -353,23 +354,23 @@ function Builder() {
       {!readOnly && !rx.patient.name.trim() && !rx.items.length && <div className="mb-3"><OvInbox compact /></div>}
       {!readOnly && rx.patientId && <FollowUpCard patientId={rx.patientId} curId={rx.id} hasItems={rx.items.length > 0} clinicName={(cid) => settings.clinics.find((c) => c.id === cid)?.name || ''} onApply={continueFrom} />}
       {!readOnly && !rx.items.length && !rx.clinical.diagnosis.trim() && quickTpls.length > 0 && (
-        <div className="mb-3 flex items-center gap-2 overflow-x-auto pb-1 scroll-thin" aria-label="Quick start">
+        <div className="mb-3 flex items-center gap-2 overflow-x-auto pb-1 scroll-thin lg:flex-wrap lg:overflow-visible" aria-label="Quick start">
           <span className="shrink-0 text-xs font-extrabold uppercase tracking-wide text-slate-500">Quick start</span>
           {quickTpls.map((t) => <Chip key={t.id} tone="teal" className="whitespace-nowrap" onClick={() => pickTemplate(t)}>{t.favourite ? '★ ' : ''}{t.name}{t.items.length ? ` · ${t.items.length} meds` : ''}</Chip>)}
           <Chip className="whitespace-nowrap" onClick={() => setTplPicker(true)}>All templates</Chip>
         </div>
       )}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className="space-y-4 lg:col-span-5">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 xl:items-start">
+        <div className="space-y-4 lg:col-start-1 lg:col-span-5 lg:row-start-1 xl:col-span-3">
           <PatientCard onTemplates={() => setTplPicker(true)} p={p} nextPid={nextPid} readOnly={!!readOnly} setPatient={setPatient} onPick={(pt) => update((r) => ({ ...r, patient: { ...pt }, patientId: pt.id, dismissedWarn: undefined }))} onClear={() => update((r) => ({ ...r, patient: { ...blankRxPatient(), id: uid() }, patientId: '', dismissedWarn: undefined }))} />
-          {ortho && <Card className="p-4">
-            <div className="mb-2 text-sm font-extrabold uppercase tracking-wide text-slate-500">Site of complaint</div>
-            <BodyPicker clin={rx.clinical} set={setClin} readOnly={!!readOnly} />
-          </Card>}
+          {ortho && <SiteCard clin={rx.clinical} set={setClin} readOnly={!!readOnly} />}
+        </div>
+
+        <div className="space-y-4 lg:col-start-1 lg:col-span-5 lg:row-start-2 xl:col-start-4 xl:col-span-4 xl:row-start-1">
           <Card className="p-4">
             <fieldset disabled={readOnly} className="space-y-3">
               <div className="text-sm font-extrabold uppercase tracking-wide text-slate-500">Clinical details</div>
-              <Field label="Chief complaint (one per line, printed as 1. 2. 3.)"><textarea className="field min-h-[44px]" rows={2} value={rx.clinical.complaint} onChange={(e) => setClin({ complaint: e.target.value })} placeholder="e.g. Pain in right knee for 3 months" /></Field>
+              <Field label="Chief complaint"><textarea className="field min-h-[44px]" rows={2} value={rx.clinical.complaint} onChange={(e) => setClin({ complaint: e.target.value })} placeholder="One per line, e.g. Pain in right knee for 3 months" /></Field>
               <Field label="Diagnosis"><input list="dx-list" className="field" value={rx.clinical.diagnosis} onChange={(e) => setClin({ diagnosis: e.target.value })} placeholder="Start typing…" />{!readOnly && ortho && <div className="mt-1.5"><ClassifyTool patient={rx.patient} onDiagnosis={(t) => setClin({ diagnosis: rx.clinical.diagnosis.trim() ? `${rx.clinical.diagnosis.trim()} - ${t}` : t })} onNote={(t) => setClin({ notes: rx.clinical.notes.trim() ? `${rx.clinical.notes.trim()}\n${t}` : t })} /></div>}</Field>
               <Field label="Comorbidities (optional)"><input className="field" value={rx.clinical.comorbidities || ''} onChange={(e) => setClin({ comorbidities: e.target.value })} placeholder="e.g. Diabetes, Hypertension, Anaemia" />
                 <CondChips value={rx.clinical.comorbidities || ''} onChange={(v) => setClin({ comorbidities: v })} patient={rx.patient} /></Field>
@@ -393,7 +394,7 @@ function Builder() {
           <ProcedureNotes rx={rx} update={update} readOnly={!!readOnly} />
         </div>
 
-        <div className="space-y-4 lg:col-span-7">
+        <div className="space-y-4 lg:col-start-6 lg:col-span-7 lg:row-start-1 lg:row-span-2 xl:col-start-8 xl:col-span-5 xl:row-span-1">
           <Card className="p-4">
             <div className="mb-3 flex items-center justify-between"><div className="text-sm font-extrabold uppercase tracking-wide text-slate-500">Medicines {rx.items.length > 0 && <span className="ml-1 rounded-full bg-navy px-2 py-0.5 text-xs text-white">{rx.items.length}</span>}</div></div>
             {!readOnly && <MedicineSearch onPick={addMedicine} />}
@@ -422,20 +423,20 @@ function Builder() {
 
           <Card className="p-4">
             <fieldset disabled={readOnly} className="space-y-3">
-              <Field label="Advice (one point per line, 2-3 short points are enough)">
+              <Field label="Advice">
                 <textarea className="field min-h-[110px]" value={rx.clinical.advice.join('\n')} onChange={(e) => typeWithShortcuts(e, shortcuts, 'advice', (v) => setClin({ advice: v.split('\n') }))} placeholder={'Rest\nPhysiotherapy as advised\nHot fomentation'} />
-                {!readOnly && ortho && <div className="mt-2 flex flex-wrap gap-1.5">{adviceChips({ use: settings?.adviceUse, builtIn: ADVICE_CHIPS, saved: myAdvice.map((x) => x.en), hidden: settings?.adviceHide }).filter((c) => !rx.clinical.advice.includes(c.text)).map((c) => (
+                {!readOnly && ortho && (() => { const all = adviceChips({ use: settings?.adviceUse, builtIn: ADVICE_CHIPS, saved: myAdvice.map((x) => x.en), hidden: settings?.adviceHide }).filter((c) => !rx.clinical.advice.includes(c.text)); return <div className="mt-2 flex flex-wrap gap-1.5">{(advMore ? all : all.slice(0, 6)).map((c) => (
                   <span key={c.text} className={`inline-flex max-w-full items-stretch overflow-hidden rounded-full border text-[13px] font-semibold ${c.kind === 'new' ? 'border-amber-300 bg-amber-50 text-amber-900' : 'border-slate-300 bg-white text-slate-700'}`}>
                     <button type="button" className="min-w-0 px-3 py-1.5 text-left" onClick={() => setClin({ advice: [...rx.clinical.advice.filter((l) => l.trim()), c.text] })}>+ {c.text}</button>
                     <button type="button" aria-label={`Remove "${c.text}" from suggestions`} className="border-l border-black/10 px-2 text-slate-400 hover:bg-red-50 hover:text-red-600" onClick={() => { if (c.kind === 'saved') void saveCustomAdvice(myAdvice.filter((x) => x.en.trim() !== c.text)); else updateSettings((st) => { st.adviceHide = [...new Set([...(st.adviceHide || []), c.text])]; }); }}><X size={13} /></button>
-                  </span>))}</div>}
+                  </span>))}{all.length > 6 && <button type="button" className="rounded-full border border-dashed border-slate-300 px-3 py-1.5 text-[13px] font-bold text-slate-500" onClick={() => setAdvMore(!advMore)}>{advMore ? 'Fewer' : `More (${all.length - 6})`}</button>}</div>; })()}
               </Field>
               <Field label="Tests to bring on next visit (optional)"><input className="field" value={rx.clinical.nextTests || ''} onChange={(e) => setClin({ nextTests: e.target.value })} placeholder="e.g. CBC, ESR" /></Field>
               <div>
                 <span className="lbl">Next visit <span className="text-xs font-semibold normal-case text-slate-400">(medicines run until this day)</span></span>
                 <div className="flex flex-wrap items-center gap-2">
                   {FU.map((d) => <Chip key={d} tone="teal" active={rx.followUpDays === d} onClick={() => update((r) => ({ ...r, followUpDays: d, followUpManual: true }))}>{fuLabel(d)}</Chip>)}
-                  <input type="number" min="0" className="field w-24" value={rx.followUpDays || ''} placeholder="days" onChange={(e) => update((r) => ({ ...r, followUpDays: Number(e.target.value) || 0, followUpManual: true }))} aria-label="Custom follow-up days" />
+                  <input type="number" min="0" className="field !w-20" value={rx.followUpDays || ''} placeholder="days" onChange={(e) => update((r) => ({ ...r, followUpDays: Number(e.target.value) || 0, followUpManual: true }))} aria-label="Custom follow-up days" />
                   <label className="flex items-center gap-1.5 rounded-xl border border-teal-300 bg-teal-50 px-3 py-2 text-sm font-bold text-teal-800">
                     <CalendarDays size={16} /> Pick date
                     <input type="date" className="w-[7.5rem] bg-transparent text-sm font-bold outline-none" aria-label="Pick next visit date" min={isoDay(rx.visitAt || Date.now())} value={fuDate(rx)} onChange={(e) => { const d = fuDays(e.target.value, rx.visitAt || Date.now()); if (d != null) update((r) => ({ ...r, followUpDays: d, followUpManual: true })); }} />
@@ -443,7 +444,9 @@ function Builder() {
                 </div>
                 {rx.followUpDays > 0 && <p className="mt-1.5 text-sm font-bold text-teal-700">Next visit: {new Date(startDay(rx.visitAt || Date.now()) + rx.followUpDays * 86400000).toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' })}</p>}
               </div>
+              <details><summary className="cursor-pointer text-xs font-bold text-slate-500">Advanced: QR link on this prescription</summary><div className="mt-2">
               <Field label="QR on prescription: patient education link (optional)" hint="Filled automatically from the diagnosis if your guide site is set. Edit to use a different link for this Rx; clear it for no QR."><input className="field" value={rx.qrUrl ?? (eduUrl(rx, settings?.doctor.eduBase) || settings?.doctor.eduBase || settings?.clinics.find((c) => c.id === rx.clinicId)?.qrUrl || settings?.doctor.qrUrl) ?? ''} onChange={(e) => update((r) => ({ ...r, qrUrl: e.target.value }))} placeholder="Paste a condition-guide link, leave empty for no QR" /></Field>
+              </div></details>
             </fieldset>
           </Card>
         </div>
@@ -512,9 +515,9 @@ function PatientCard({ onTemplates, p, nextPid, readOnly, setPatient, onPick, on
   return (
     <Card className="p-4">
       <fieldset disabled={readOnly} className="space-y-3">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-1.5">
           <div className="text-sm font-extrabold uppercase tracking-wide text-slate-500">Patient</div>
-          <div className="flex items-center gap-2">{!readOnly && <button type="button" className="flex items-center gap-1 rounded-lg border border-slate-300 px-2 py-1 text-xs font-bold text-slate-700 hover:border-brand" onClick={onTemplates}><Search size={13} /> Templates</button>}<Badge tone="blue">{p.pid || nextPid || 'P-…'}{!p.pid && ' (new)'}</Badge>
+          <div className="flex items-center gap-2"><Badge tone="blue">{p.pid || nextPid || 'P-…'}{!p.pid && ' (new)'}</Badge>
             {p.pid && !readOnly && <button className="flex items-center gap-1 text-xs font-bold text-brand" onClick={onClear}><UserPlus size={13} /> New patient</button>}</div>
         </div>
         {!readOnly && !p.pid && (
@@ -534,7 +537,7 @@ function PatientCard({ onTemplates, p, nextPid, readOnly, setPatient, onPick, on
           <div className="col-span-5"><span className="lbl">Sex</span><div className="flex gap-1.5">{(['Male', 'Female', 'Other'] as const).map((s) => <Chip key={s} className="flex-1 !px-2" active={p.sex === s} onClick={() => setPatient({ sex: s })}>{s}</Chip>)}</div></div>
         </div>
         <div className="grid grid-cols-2 gap-2">
-          <Field label="Phone"><input className="field" type="tel" inputMode="tel" value={p.phone} onChange={(e) => setPatient({ phone: e.target.value })} placeholder="10-digit mobile" /></Field>
+          <Field label="Phone"><input className="field" type="tel" inputMode="tel" value={p.phone} onChange={(e) => setPatient({ phone: e.target.value })} placeholder="Mobile" /></Field>
           <Field label="Weight (kg)"><input className="field" type="number" min="0" inputMode="decimal" value={p.weight} onChange={(e) => setPatient({ weight: e.target.value })} /></Field>
         </div>
         <Field label="Known allergies">

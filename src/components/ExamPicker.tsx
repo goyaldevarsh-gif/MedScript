@@ -53,6 +53,10 @@ export default function ExamPicker({ clin, value, onChange }: { clin: Clinical; 
   const set = (item: ExamItem, opt: string, extra = '') => onChange(setVal(value, item, buildVal(item, opt, extra)));
   const missing = g.items.filter((x) => !getVal(value, x));
   const [undo, setUndo] = useState<string | null>(null);
+  const [redOpen, setRedOpen] = useState(false);
+  const redSet = red.filter((x) => !!getVal(value, x)).length;
+  const redShow = redOpen || flagged.length > 0 || (redSet > 0 && redSet < red.length);
+  const noneRed = () => { let v = value; for (const x of red) if (!getVal(v, x)) v = setVal(v, x, x.normal); setUndo(value); onChange(v); };
   const anySet = g.items.some((x) => !!getVal(value, x));
   const clearGroup = () => { let v = value; for (const x of g.items) v = setVal(v, x, ''); setUndo(value); onChange(v); };
   const fillNormal = () => { setUndo(value); let v = value; for (const x of missing) v = setVal(v, x, x.normal); onChange(v.split('\n').filter((l) => !/^[^:]+:\s*$/.test(l)).join('\n')); }; // unfilled template lines are dropped once the rest is marked normal
@@ -70,7 +74,16 @@ export default function ExamPicker({ clin, value, onChange }: { clin: Clinical; 
   }
   return (
     <div className="mt-1.5 space-y-1.5">
-      {red.length > 0 && (
+      {red.length > 0 && !redShow && (
+        <div className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs font-bold text-red-800">
+          <AlertTriangle size={13} />{redSet === red.length ? 'Red flags: none present' : 'Red flags: not checked'}
+          <span className="ml-auto flex gap-1.5">
+            {redSet < red.length && <button type="button" className="rounded-md border border-red-300 bg-white px-2 py-0.5 text-[11px] font-bold text-red-700" onClick={noneRed}>None present</button>}
+            <button type="button" className="rounded-md border border-red-300 bg-white px-2 py-0.5 text-[11px] font-bold text-red-700" onClick={() => setRedOpen(true)}>{redSet === red.length ? 'Edit' : 'Check'}</button>
+          </span>
+        </div>
+      )}
+      {red.length > 0 && redShow && (
         <div className="rounded-lg border border-red-200 bg-red-50 px-2.5 py-2">
           <div className="mb-1 flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-wide text-red-700"><AlertTriangle size={13} /> Do not miss{red.some((x) => !getVal(value, x)) && <button type="button" className="ml-auto rounded-md border border-red-300 bg-white px-2 py-0.5 text-[11px] font-bold normal-case tracking-normal text-red-700" onClick={() => { let v = value; for (const x of red) if (!getVal(v, x)) v = setVal(v, x, x.normal); setUndo(value); onChange(v); }}>None present</button>}</div>
           <div className="flex flex-wrap gap-1.5">{red.map((x) => chip(x, x.id))}</div>
