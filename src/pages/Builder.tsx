@@ -381,14 +381,14 @@ function Builder() {
           </div>
         </nav>
       )}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 xl:items-start">
-        <div className="space-y-4 lg:col-start-1 lg:col-span-5 lg:row-start-1 xl:col-span-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:gap-6 2xl:items-start">
+        <div className="space-y-4 lg:col-start-1 lg:col-span-5 lg:row-start-1 2xl:col-span-3">
           <PatientCard onTemplates={() => setTplPicker(true)} p={p} nextPid={nextPid} readOnly={!!readOnly} setPatient={setPatient} onClear={() => update((r) => ({ ...r, patient: { ...blankRxPatient(), id: uid() }, patientId: '', dismissedWarn: undefined }))} />
           {ortho && <SiteCard clin={rx.clinical} set={setClin} readOnly={!!readOnly} />}
         </div>
 
-        <div className="space-y-4 lg:col-start-1 lg:col-span-5 lg:row-start-2 xl:col-start-4 xl:col-span-4 xl:row-start-1">
-          <div id="rx-complaint" className="scroll-mt-16 rounded-2xl"><Card className="p-4">
+        <div className="space-y-4 lg:col-start-1 lg:col-span-5 lg:row-start-2 2xl:col-start-4 2xl:col-span-4 2xl:row-start-1">
+          <div id="rx-complaint" className="scroll-mt-16 rounded-2xl"><Card className="p-4 lg:p-5">
             <fieldset disabled={readOnly} className="space-y-3">
               <div className="text-sm font-extrabold uppercase tracking-wide text-slate-500">Clinical details</div>
               <Field label="Chief complaint"><textarea className="field min-h-[44px]" rows={2} value={rx.clinical.complaint} onChange={(e) => setClin({ complaint: e.target.value })} placeholder="One per line, e.g. Pain in right knee for 3 months" /></Field>
@@ -417,8 +417,8 @@ function Builder() {
           <ProcedureNotes rx={rx} update={update} readOnly={!!readOnly} />
         </div>
 
-        <div className="space-y-4 lg:col-start-6 lg:col-span-7 lg:row-start-1 lg:row-span-2 xl:col-start-8 xl:col-span-5 xl:row-span-1">
-          <div id="rx-meds" className="scroll-mt-16 rounded-2xl"><Card className="p-4">
+        <div className="space-y-4 lg:col-start-6 lg:col-span-7 lg:row-start-1 lg:row-span-2 2xl:col-start-8 2xl:col-span-5 2xl:row-span-1">
+          <div id="rx-meds" className="scroll-mt-16 rounded-2xl"><Card className="p-4 lg:p-5">
             <div className="mb-3 flex items-center justify-between"><div className="text-sm font-extrabold uppercase tracking-wide text-slate-500">Medicines {rx.items.length > 0 && <span className="ml-1 rounded-full bg-navy px-2 py-0.5 text-xs text-white">{rx.items.length}</span>}</div></div>
             {!readOnly && <MedicineSearch onPick={addMedicine} />}
             {!readOnly && usual.length > 0 && (
@@ -444,7 +444,7 @@ function Builder() {
             <p className="mt-3 text-[11px] leading-relaxed text-slate-500">{disclaimer}</p>
           </Card></div>
 
-          <div id="rx-advice" className="scroll-mt-16 rounded-2xl"><Card className="p-4">
+          <div id="rx-advice" className="scroll-mt-16 rounded-2xl"><Card className="p-4 lg:p-5">
             <fieldset disabled={readOnly} className="space-y-3">
               <Field label="Advice">
                 <textarea className="field min-h-[110px]" value={rx.clinical.advice.join('\n')} onChange={(e) => typeWithShortcuts(e, shortcuts, 'advice', (v) => setClin({ advice: v.split('\n') }))} placeholder={'Rest\nPhysiotherapy as advised\nHot fomentation'} />
@@ -533,7 +533,7 @@ function PrintField({ label, value, onChange, on, setOn, scope }: { label: strin
 
 function PatientCard({ onTemplates, p, nextPid, readOnly, setPatient, onClear }: { onTemplates: () => void; p: Patient; nextPid: string; readOnly: boolean; setPatient: (p: Partial<Patient>) => void; onClear: () => void }) {
   return (
-    <Card className="p-4">
+    <Card className="p-4 lg:p-5">
       <fieldset disabled={readOnly} className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-1.5">
           <div className="text-sm font-extrabold uppercase tracking-wide text-slate-500">Patient</div>
