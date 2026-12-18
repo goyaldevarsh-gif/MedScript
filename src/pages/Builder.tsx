@@ -8,7 +8,6 @@ import { isOrtho } from '../lib/defaults';
 import { markSent, ovMsg, sendRx } from '../lib/ovcloud';
 import OvInbox from '../components/OvInbox';
 import { matchPatient, mergeAllergy } from '../lib/desk';
-import { findPatients } from '../lib/find';
 import { decodeDesk, decodeOvIn, ovSaveUrl, ovSex, ovSide } from '../lib/orthovault';
 import SiteCard from '../components/SiteCard';
 import WoundCard from '../components/WoundCard';
@@ -20,7 +19,7 @@ import FollowUpCard from '../components/FollowUpCard';
 import { medKey, shortDate, visitTs } from '../lib/followup';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Check, Eye, FilePlus2, Layers, Save, ShieldCheck, Copy, FileEdit, Lock, Search, X, UserPlus, Loader2, ExternalLink, Receipt, Trash2, CalendarDays } from 'lucide-react';
+import { Check, Eye, FilePlus2, Layers, Save, ShieldCheck, Copy, FileEdit, Lock, X, UserPlus, Loader2, ExternalLink, Receipt, Trash2, CalendarDays } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import type { Clinical, Lang, Medicine, Patient, Prescription, RxItem, Side, Template } from '../lib/types';
 import { blankRx, itemFromMedicine } from '../lib/defaults';
@@ -362,7 +361,7 @@ function Builder() {
       )}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 xl:items-start">
         <div className="space-y-4 lg:col-start-1 lg:col-span-5 lg:row-start-1 xl:col-span-3">
-          <PatientCard onTemplates={() => setTplPicker(true)} p={p} nextPid={nextPid} readOnly={!!readOnly} setPatient={setPatient} onPick={(pt) => update((r) => ({ ...r, patient: { ...pt }, patientId: pt.id, dismissedWarn: undefined }))} onClear={() => update((r) => ({ ...r, patient: { ...blankRxPatient(), id: uid() }, patientId: '', dismissedWarn: undefined }))} />
+          <PatientCard onTemplates={() => setTplPicker(true)} p={p} nextPid={nextPid} readOnly={!!readOnly} setPatient={setPatient} onClear={() => update((r) => ({ ...r, patient: { ...blankRxPatient(), id: uid() }, patientId: '', dismissedWarn: undefined }))} />
           {ortho && <SiteCard clin={rx.clinical} set={setClin} readOnly={!!readOnly} />}
         </div>
 
@@ -508,10 +507,7 @@ function PrintField({ label, value, onChange, on, setOn, scope }: { label: strin
   );
 }
 
-function PatientCard({ onTemplates, p, nextPid, readOnly, setPatient, onPick, onClear }: { onTemplates: () => void; p: Patient; nextPid: string; readOnly: boolean; setPatient: (p: Partial<Patient>) => void; onPick: (p: Patient) => void; onClear: () => void }) {
-  const [q, setQ] = useState('');
-  const all = useLiveQuery(() => db.patients.orderBy('updatedAt').reverse().toArray(), []) || [];
-  const matches = q.trim() ? findPatients(all, q).slice(0, 6) : [];
+function PatientCard({ onTemplates, p, nextPid, readOnly, setPatient, onClear }: { onTemplates: () => void; p: Patient; nextPid: string; readOnly: boolean; setPatient: (p: Partial<Patient>) => void; onClear: () => void }) {
   return (
     <Card className="p-4">
       <fieldset disabled={readOnly} className="space-y-3">
@@ -520,17 +516,6 @@ function PatientCard({ onTemplates, p, nextPid, readOnly, setPatient, onPick, on
           <div className="flex items-center gap-2"><Badge tone="blue">{p.pid || nextPid || 'P-…'}{!p.pid && ' (new)'}</Badge>
             {p.pid && !readOnly && <button className="flex items-center gap-1 text-xs font-bold text-brand" onClick={onClear}><UserPlus size={13} /> New patient</button>}</div>
         </div>
-        {!readOnly && !p.pid && (
-          <div className="relative">
-            <Search size={16} className="absolute left-3 top-3 text-slate-400" />
-            <input className="field pl-9" placeholder="Search existing patient" value={q} onChange={(e) => setQ(e.target.value)} />
-            {matches.length > 0 && (
-              <div className="absolute inset-x-0 top-full z-20 mt-1 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl">
-                {matches.map((m) => <button key={m.id} className="flex w-full items-center justify-between px-3 py-2.5 text-left hover:bg-brand-50" onClick={() => { onPick(m); setQ(''); }}><span className="text-sm font-bold">{m.name}</span><span className="text-xs text-slate-500">{m.age}{m.ageUnit} · {m.sex} · {m.phone || m.pid}</span></button>)}
-              </div>
-            )}
-          </div>
-        )}
         <Field label="Patient name *"><input className="field" value={p.name} onChange={(e) => setPatient({ name: e.target.value })} placeholder="Full name" autoComplete="off" /></Field>
         <div className="grid grid-cols-5 gap-2">
           <Field label="Age" className="col-span-5"><AgeInput age={p.age} unit={p.ageUnit} onChange={(v) => setPatient({ ...v, dob: undefined })} compact /><DobInput dob={p.dob} onChange={(dob) => setPatient({ dob, ...(ageOnDate(dob) ?? {}) })} /></Field>
