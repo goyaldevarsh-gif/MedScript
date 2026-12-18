@@ -19,7 +19,7 @@ import FollowUpCard from '../components/FollowUpCard';
 import { medKey, shortDate, visitTs } from '../lib/followup';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Check, Eye, FilePlus2, Layers, Save, ShieldCheck, Copy, FileEdit, Lock, X, UserPlus, Loader2, ExternalLink, Receipt, Trash2, CalendarDays, ClipboardList, Stethoscope, Pill, ListChecks } from 'lucide-react';
+import { Check, Eye, FilePlus2, Layers, Save, ShieldCheck, Copy, FileEdit, Lock, X, UserPlus, Loader2, ExternalLink, Receipt, Trash2, CalendarDays, ClipboardList, Stethoscope, Pill, ListChecks, ChevronDown } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import type { Clinical, Lang, Medicine, Patient, Prescription, RxItem, Side, Template } from '../lib/types';
 import { blankRx, itemFromMedicine } from '../lib/defaults';
@@ -35,6 +35,7 @@ import { dropWomenStatus } from '../lib/conditions';
 import ProcedureNotes from '../components/ProcedureNote';
 import { splitTests, testKey } from '../data/tests';
 import PreviewModal from '../components/PreviewModal';
+import LivePreview from '../components/LivePreview';
 import ReviewModal from '../components/ReviewModal';
 import { checkRx, disclaimer, fuDaysFor, isHidden, warnKey, type Warning } from '../lib/safety';
 import WarnBanner from '../components/WarnBanner';
@@ -82,6 +83,10 @@ function Builder() {
   const [preview, setPreview] = useState(false);
   const [review, setReview] = useState(false);
   const [advMore, setAdvMore] = useState(false);
+  const flowLayout = settings?.layout?.rxFlow === true;
+  const [liveOpen, setLiveOpen] = useState(false);
+  const togglePreview = () => { if (flowLayout && window.matchMedia('(min-width: 1536px)').matches) setLiveOpen((o) => !o); else setPreview(true); };
+  const [moreOpen, setMoreOpen] = useState<boolean | null>(null);
   const jumpTo = useCallback((id: string) => {
     const el = document.getElementById(id);
     if (!el) return;
@@ -155,6 +160,10 @@ function Builder() {
   }, [settings]); // eslint-disable-line
 
   const readOnly = rx?.status === 'final';
+  const filled = (v?: string) => !!(v && v.trim());
+  const moreFilled = !!rx && (filled(rx.clinical.comorbidities) || filled(rx.clinical.investigations) || filled(rx.clinical.notes) || (rx.reports?.items?.length ?? 0) > 0 || !!rx.assess);
+  const moreShown = moreOpen ?? moreFilled;
+  const moreSummary = rx ? [filled(rx.clinical.comorbidities) && 'Comorbidities', filled(rx.clinical.investigations) && 'Investigations', filled(rx.clinical.notes) && 'Notes'].filter(Boolean).join(' · ') || 'Comorbidities, assessment, reports, investigations, notes' : '';
   const update = useCallback((fn: (r: Prescription) => Prescription) => { setRx((r) => (r ? fn(r) : r)); setRev((v) => v + 1); setStatus('idle'); }, []);
 
   /* ---------- autosave ---------- */
@@ -308,6 +317,7 @@ function Builder() {
 
   return (
     <div className="mx-auto max-w-7xl p-3 pb-32 sm:p-5 md:pb-28">
+      <div className={readOnly ? '' : 'sticky top-0 z-20 -mx-3 -mt-3 mb-3 border-b border-slate-200/70 bg-bg/95 px-3 pb-2 pt-3 backdrop-blur sm:-mx-5 sm:-mt-5 sm:px-5 sm:pt-4'}>
       {/* top bar */}
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <h1 className="mr-auto whitespace-nowrap text-lg font-extrabold sm:text-xl">{readOnly ? <span className="flex items-center gap-2"><Lock size={20} className="text-teal" /> {rx.rxNo}</span> : 'New Prescription'}</h1>
@@ -362,15 +372,15 @@ function Builder() {
       {!readOnly && !rx.patient.name.trim() && !rx.items.length && <div className="mb-3"><OvInbox compact /></div>}
       {!readOnly && rx.patientId && <FollowUpCard patientId={rx.patientId} curId={rx.id} hasItems={rx.items.length > 0} clinicName={(cid) => settings.clinics.find((c) => c.id === cid)?.name || ''} onApply={continueFrom} />}
       {!readOnly && !rx.items.length && !rx.clinical.diagnosis.trim() && quickTpls.length > 0 && (
-        <div className="mb-2 flex items-center gap-1.5 overflow-x-auto scroll-thin" aria-label="Quick start">
+        <div className="mb-2 hidden md:flex items-center gap-1.5 overflow-x-auto scroll-thin" aria-label="Quick start">
           <span className="shrink-0 pr-1 text-xs font-bold text-slate-500">Quick start</span>
           {quickTpls.map((t) => <Chip key={t.id} className="shrink-0 whitespace-nowrap !min-h-0 !py-1 !text-[13px] !font-semibold" onClick={() => pickTemplate(t)}>{t.favourite ? '★ ' : ''}{t.name}{t.items.length ? ` · ${t.items.length} meds` : ''}</Chip>)}
           <Chip className="shrink-0 whitespace-nowrap !min-h-0 !border-dashed !py-1 !text-[13px] !font-semibold !text-slate-500" onClick={() => setTplPicker(true)}>All templates</Chip>
         </div>
       )}
       {!readOnly && (
-        <nav aria-label="Jump to section" className="sticky top-0 z-20 -mx-3 mb-3 border-b border-slate-200/70 bg-bg/90 px-3 py-1.5 backdrop-blur sm:-mx-5 sm:px-5">
-          <div className="mx-auto grid max-w-7xl grid-cols-4 gap-2 sm:flex sm:gap-2.5">
+        <nav aria-label="Jump to section">
+          <div className="mx-auto grid max-w-7xl grid-cols-4 gap-2 sm:flex sm:gap-2.5 sm:items-center">
             {([['rx-complaint', 'Complaint', ClipboardList], ['rx-exam', 'Exam', Stethoscope], ['rx-meds', 'Medicines', Pill], ['rx-advice', 'Advice', ListChecks]] as [string, string, typeof Pill][]).map(([id, label, Icon]) => (
               <button key={id} type="button" onClick={() => jumpTo(id)}
                 className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2 text-[13px] font-bold text-navy shadow-sm transition hover:border-brand hover:text-brand active:scale-95 sm:min-h-[32px] sm:px-3.5">
@@ -378,9 +388,128 @@ function Builder() {
                 {id === 'rx-meds' && rx.items.length > 0 && <span className="rounded-full bg-navy px-1.5 text-[11px] leading-[18px] text-white">{rx.items.length}</span>}
               </button>
             ))}
+            <button type="button" onClick={togglePreview} className="hidden min-h-[32px] items-center gap-1.5 rounded-lg border border-brand bg-white px-3.5 text-[13px] font-bold text-brand shadow-sm transition hover:bg-brand hover:text-white active:scale-95 sm:ml-auto sm:inline-flex"><Eye size={15} aria-hidden />{liveOpen ? 'Hide preview' : 'Preview'}</button>
           </div>
         </nav>
       )}
+      </div>
+      {!readOnly && !rx.items.length && !rx.clinical.diagnosis.trim() && quickTpls.length > 0 && (
+        <div className="mb-3 flex md:hidden items-center gap-1.5 overflow-x-auto scroll-thin" aria-label="Quick start">
+          <span className="shrink-0 pr-1 text-xs font-bold text-slate-500">Quick start</span>
+          {quickTpls.map((t) => <Chip key={t.id} className="shrink-0 whitespace-nowrap !min-h-0 !py-1 !text-[13px] !font-semibold" onClick={() => pickTemplate(t)}>{t.favourite ? '★ ' : ''}{t.name}{t.items.length ? ` · ${t.items.length} meds` : ''}</Chip>)}
+          <Chip className="shrink-0 whitespace-nowrap !min-h-0 !border-dashed !py-1 !text-[13px] !font-semibold !text-slate-500" onClick={() => setTplPicker(true)}>All templates</Chip>
+        </div>
+      )}
+      {flowLayout ? (
+      <div className={`grid grid-cols-1 gap-6 ${liveOpen ? '2xl:grid-cols-[minmax(0,1fr)_420px]' : ''} 2xl:items-start`}>
+        <div className="min-w-0 max-w-5xl space-y-4">
+          <div className={`grid grid-cols-1 gap-4 ${ortho ? 'lg:grid-cols-2' : ''} lg:items-start`}>
+          <PatientCard onTemplates={() => setTplPicker(true)} p={p} nextPid={nextPid} readOnly={!!readOnly} setPatient={setPatient} onClear={() => update((r) => ({ ...r, patient: { ...blankRxPatient(), id: uid() }, patientId: '', dismissedWarn: undefined }))} />
+          {ortho && <SiteCard clin={rx.clinical} set={setClin} readOnly={!!readOnly} />}
+          </div>
+
+          <div id="rx-complaint" className="scroll-mt-40 rounded-2xl"><Card className="p-4 lg:p-5">
+            <fieldset disabled={readOnly} className="space-y-3">
+              <SectionHead icon={<ClipboardList size={15} />} title="Complaint and diagnosis" right={ortho && rx.clinical.side && rx.clinical.side !== 'N/A' ? <span className="text-xs font-bold normal-case tracking-normal text-slate-500">Side: {rx.clinical.side}</span> : undefined} />
+              <Field label="Chief complaint"><textarea className="field min-h-[44px]" rows={2} value={rx.clinical.complaint} onChange={(e) => setClin({ complaint: e.target.value })} placeholder="One per line, e.g. Pain in right knee for 3 months" /></Field>
+              <Field label="Diagnosis"><input list="dx-list" className="field" value={rx.clinical.diagnosis} onChange={(e) => setClin({ diagnosis: e.target.value })} placeholder="Start typing…" />{!readOnly && ortho && <div className="mt-1.5"><ClassifyTool patient={rx.patient} onDiagnosis={(t) => setClin({ diagnosis: rx.clinical.diagnosis.trim() ? `${rx.clinical.diagnosis.trim()} - ${t}` : t })} onNote={(t) => setClin({ notes: rx.clinical.notes.trim() ? `${rx.clinical.notes.trim()}\n${t}` : t })} /></div>}</Field>
+              <datalist id="dx-list">{(ortho ? DX_ALL : []).map((d) => <option key={d} value={d} />)}</datalist>
+              {ortho && <div>
+                <span className="lbl">Side</span>
+                <div className="flex flex-wrap gap-2">{(['Left', 'Right', 'Bilateral', 'N/A'] as Side[]).map((s) => <Chip key={s} active={rx.clinical.side === s || (rx.clinical.side === 'Bilateral' && (s === 'Left' || s === 'Right'))} onClick={() => setClin({ side: nextSide(rx.clinical.side, s) })}>{s}</Chip>)}</div>
+              </div>}
+              <label className="flex items-center gap-2 text-xs font-semibold text-slate-600"><input type="checkbox" checked={rx.print.complaint} onChange={(e) => update((r) => ({ ...r, print: { ...r.print, complaint: e.target.checked } }))} /> Print chief complaint on prescription</label>
+            </fieldset>
+          </Card></div>
+
+          <div id="rx-exam" className="scroll-mt-40 rounded-2xl"><Card className="p-4 lg:p-5">
+            <fieldset disabled={readOnly} className="space-y-3">
+              <SectionHead icon={<Stethoscope size={15} />} title="Examination" />
+                <PrintField scope="exam" label="Examination findings" value={rx.clinical.examination} onChange={(v) => setClin({ examination: v })} on={rx.print.examination} setOn={(b) => update((r) => ({ ...r, print: { ...r.print, examination: b } }))} />
+                {!readOnly && isOrtho(settings) && <ExamPicker clin={rx.clinical} value={rx.clinical.examination} onChange={(v) => setClin({ examination: v })} />}
+            </fieldset>
+          </Card></div>
+
+          <div id="rx-meds" className="scroll-mt-40 rounded-2xl"><Card className="p-4 lg:p-5">
+            <SectionHead icon={<Pill size={15} />} title="Medicines" right={rx.items.length > 0 ? <span className="rounded-full bg-navy px-2 py-0.5 text-xs font-bold normal-case tracking-normal text-white">{rx.items.length}</span> : undefined} />
+            {!readOnly && <MedicineSearch onPick={addMedicine} />}
+            {!readOnly && usual.length > 0 && (
+              <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                <span className="text-xs font-extrabold uppercase tracking-wide text-slate-500">Usually for this</span>
+                {usual.map(({ it, n }) => <Chip key={it.id} tone="teal" onClick={() => update((r) => ({ ...r, items: [...r.items, { ...JSON.parse(JSON.stringify(it)), id: uid() }] }))}>+ {it.brand || it.generic} {it.strength}{n > 1 ? ` ×${n}` : ''}</Chip>)}
+              </div>
+            )}
+            {(topWarn.length > 0 || itemWarnAll.length > 0) && (
+              <div className="mt-3 space-y-1.5">
+                {[...topWarn, ...itemWarnAll].map((w, i) => <WarnBanner key={i} w={w} onHide={readOnly ? undefined : hideWarn} />)}
+              </div>
+            )}
+            {hiddenCount > 0 && !readOnly && <p className="mt-2 text-xs font-semibold text-slate-500">{hiddenCount} alert{hiddenCount > 1 ? 's' : ''} hidden as not relevant. <button className="font-bold text-brand underline" onClick={() => update((r) => ({ ...r, dismissedWarn: undefined }))}>Show again</button></p>}
+            <div className="mt-3 space-y-2.5">
+              {rx.items.map((it, i) => (
+                <ItemEditor key={it.id} it={it} index={i} total={rx.items.length} open={openItem === it.id} onToggle={() => setOpenItem(openItem === it.id ? null : it.id)}
+                  onChange={(n) => update((r) => ({ ...r, items: r.items.map((x) => (x.id === n.id ? n : x)) }))} onRemove={() => removeItem(it)} onMove={(d) => move(i, d)}
+                  lang={rx.lang} warnings={itemWarn(it.id)} onHideWarn={hideWarn} readOnly={!!readOnly} caps={settings.layout.genericCaps} nameMode={settings.layout.nameDisplay} weightKg={kidKg} />
+              ))}
+              {!rx.items.length && <div className="rounded-xl border border-dashed border-slate-300 p-6 text-center text-sm font-medium text-slate-500">No medicines yet. Search above, tap a favourite, or open the Library.</div>}
+            </div>
+            <p className="mt-3 text-[11px] leading-relaxed text-slate-500">{disclaimer}</p>
+          </Card></div>
+
+          <div id="rx-advice" className="scroll-mt-40 rounded-2xl"><Card className="p-4 lg:p-5">
+            <fieldset disabled={readOnly} className="space-y-3">
+              <SectionHead icon={<ListChecks size={15} />} title="Advice and next visit" right={rx.followUpDays > 0 ? <span className="text-xs font-bold normal-case tracking-normal text-teal-700">Next visit {fuLabel(rx.followUpDays)}</span> : undefined} />
+              <Field label="Advice">
+                <textarea className="field min-h-[110px]" value={rx.clinical.advice.join('\n')} onChange={(e) => typeWithShortcuts(e, shortcuts, 'advice', (v) => setClin({ advice: v.split('\n') }))} placeholder={'Rest\nPhysiotherapy as advised\nHot fomentation'} />
+                {!readOnly && ortho && (() => { const all = adviceChips({ use: settings?.adviceUse, builtIn: ADVICE_CHIPS, saved: myAdvice.map((x) => x.en), hidden: settings?.adviceHide }).filter((c) => !rx.clinical.advice.includes(c.text)); return <div className="mt-2 flex flex-wrap gap-1.5">{(advMore ? all : all.slice(0, 6)).map((c) => (
+                  <span key={c.text} className={`inline-flex max-w-full items-stretch overflow-hidden rounded-full border text-[13px] font-semibold ${c.kind === 'new' ? 'border-amber-300 bg-amber-50 text-amber-900' : 'border-slate-300 bg-white text-slate-700'}`}>
+                    <button type="button" className="min-w-0 px-3 py-1.5 text-left" onClick={() => setClin({ advice: [...rx.clinical.advice.filter((l) => l.trim()), c.text] })}>+ {c.text}</button>
+                    <button type="button" aria-label={`Remove "${c.text}" from suggestions`} className="border-l border-black/10 px-2 text-slate-400 hover:bg-red-50 hover:text-red-600" onClick={() => { if (c.kind === 'saved') void saveCustomAdvice(myAdvice.filter((x) => x.en.trim() !== c.text)); else updateSettings((st) => { st.adviceHide = [...new Set([...(st.adviceHide || []), c.text])]; }); }}><X size={13} /></button>
+                  </span>))}{all.length > 6 && <button type="button" className="rounded-full border border-dashed border-slate-300 px-3 py-1.5 text-[13px] font-bold text-slate-500" onClick={() => setAdvMore(!advMore)}>{advMore ? 'Fewer' : `More (${all.length - 6})`}</button>}</div>; })()}
+              </Field>
+              <Field label="Tests to bring on next visit (optional)"><input className="field" value={rx.clinical.nextTests || ''} onChange={(e) => setClin({ nextTests: e.target.value })} placeholder="e.g. CBC, ESR" /></Field>
+              <div>
+                <span className="lbl">Next visit <span className="text-xs font-semibold normal-case text-slate-400">(medicines run until this day)</span></span>
+                <div className="flex flex-wrap items-center gap-2">
+                  {FU.map((d) => <Chip key={d} tone="teal" active={rx.followUpDays === d} onClick={() => update((r) => ({ ...r, followUpDays: d, followUpManual: true }))}>{fuLabel(d)}</Chip>)}
+                  <input type="number" min="0" className="field !w-20" value={rx.followUpDays || ''} placeholder="days" onChange={(e) => update((r) => ({ ...r, followUpDays: Number(e.target.value) || 0, followUpManual: true }))} aria-label="Custom follow-up days" />
+                  <label className="flex items-center gap-1.5 rounded-xl border border-teal-300 bg-teal-50 px-3 py-2 text-sm font-bold text-teal-800">
+                    <CalendarDays size={16} /> Pick date
+                    <input type="date" className="w-[7.5rem] bg-transparent text-sm font-bold outline-none" aria-label="Pick next visit date" min={isoDay(rx.visitAt || Date.now())} value={fuDate(rx)} onChange={(e) => { const d = fuDays(e.target.value, rx.visitAt || Date.now()); if (d != null) update((r) => ({ ...r, followUpDays: d, followUpManual: true })); }} />
+                  </label>
+                </div>
+                {rx.followUpDays > 0 && <p className="mt-1.5 text-sm font-bold text-teal-700">Next visit: {new Date(startDay(rx.visitAt || Date.now()) + rx.followUpDays * 86400000).toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' })}</p>}
+              </div>
+              <details><summary className="cursor-pointer text-xs font-bold text-slate-500">Advanced: QR link on this prescription</summary><div className="mt-2">
+              <Field label="QR on prescription: patient education link (optional)" hint="Filled automatically from the diagnosis if your guide site is set. Edit to use a different link for this Rx; clear it for no QR."><input className="field" value={rx.qrUrl ?? (eduUrl(rx, settings?.doctor.eduBase) || settings?.doctor.eduBase || settings?.clinics.find((c) => c.id === rx.clinicId)?.qrUrl || settings?.doctor.qrUrl) ?? ''} onChange={(e) => update((r) => ({ ...r, qrUrl: e.target.value }))} placeholder="Paste a condition-guide link, leave empty for no QR" /></Field>
+              </div></details>
+            </fieldset>
+          </Card></div>
+
+          <div id="rx-more" className="scroll-mt-40 rounded-2xl"><Card className="p-4 lg:p-5">
+            <button type="button" aria-expanded={moreShown} className="flex w-full items-center justify-between gap-2 text-left" onClick={() => setMoreOpen(!moreShown)}>
+              <SectionHead icon={<ChevronDown size={15} className={moreShown ? '' : '-rotate-90'} />} title="More" className="!mb-0" />
+              <span className="min-w-0 truncate text-xs font-semibold text-slate-500">{moreShown ? 'Hide' : moreSummary}</span>
+            </button>
+            {moreShown && (
+              <fieldset disabled={readOnly} className="mt-3 space-y-3">
+              <Field label="Comorbidities (optional)"><input className="field" value={rx.clinical.comorbidities || ''} onChange={(e) => setClin({ comorbidities: e.target.value })} placeholder="e.g. Diabetes, Hypertension, Anaemia" />
+                <CondChips value={rx.clinical.comorbidities || ''} onChange={(v) => setClin({ comorbidities: v })} patient={rx.patient} /></Field>
+                {!readOnly && isOrtho(settings) && <AssessCard rx={rx} update={update} />}
+              {!readOnly && <ReportsCard rx={rx} update={update} />}
+              <PrintField label="Investigations" value={rx.clinical.investigations} onChange={(v) => setClin({ investigations: v })} on={rx.print.investigations} setOn={(b) => update((r) => ({ ...r, print: { ...r.print, investigations: b } }))} />
+              {!readOnly && pkgs.length > 0 && <div className="flex flex-wrap gap-1.5">{pkgs.map((k) => <Chip key={k.id} onClick={() => setClin({ investigations: addTests(rx.clinical.investigations, k.tests) })}>+ {k.name}</Chip>)}</div>}
+              {!readOnly && <TestPicker clin={rx.clinical} value={rx.clinical.investigations} onChange={(v) => setClin({ investigations: v })} usual={usualTests} patient={rx.patient} />}
+              <PrintField scope="notes" label="Clinical notes (private by default)" value={rx.clinical.notes} onChange={(v) => setClin({ notes: v })} on={rx.print.notes} setOn={(b) => update((r) => ({ ...r, print: { ...r.print, notes: b } }))} />
+              </fieldset>
+            )}
+          </Card></div>
+          {ortho && <WoundCard rx={rx} update={update} readOnly={!!readOnly} />}
+          <ProcedureNotes rx={rx} update={update} readOnly={!!readOnly} />
+        </div>
+        {liveOpen && <LivePreview rx={rx} onClose={() => setLiveOpen(false)} />}
+      </div>
+      ) : (
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:gap-6 2xl:items-start">
         <div className="space-y-4 lg:col-start-1 lg:col-span-5 lg:row-start-1 2xl:col-span-3">
           <PatientCard onTemplates={() => setTplPicker(true)} p={p} nextPid={nextPid} readOnly={!!readOnly} setPatient={setPatient} onClear={() => update((r) => ({ ...r, patient: { ...blankRxPatient(), id: uid() }, patientId: '', dismissedWarn: undefined }))} />
@@ -474,6 +603,7 @@ function Builder() {
           </Card></div>
         </div>
       </div>
+      )}
 
       {/* sticky action bar */}
       <div className="safe-b fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 px-3 py-2.5 backdrop-blur md:left-64">
@@ -499,6 +629,15 @@ function Builder() {
         onDone={(done) => { setReview(false); setRx(done); window.history.replaceState(null, '', `#/rx/${done.id}`); setPreview(true); }} />}
       {askDelRx && <DeleteRx rx={rx} onClose={() => setAskDelRx(false)} onDeleted={() => nav(rx.patientId ? `/patients/${rx.patientId}` : '/')} />}
       {saveTpl && <SaveTemplateModal rx={rx} onClose={() => setSaveTpl(false)} />}
+    </div>
+  );
+}
+
+/** one header style for every card: icon, title, small status on the right */
+function SectionHead({ icon, title, right, className = '' }: { icon: React.ReactNode; title: string; right?: React.ReactNode; className?: string }) {
+  return (
+    <div className={`mb-3 flex items-center justify-between gap-2 text-sm font-extrabold uppercase tracking-wide text-slate-500 ${className}`}>
+      <span className="flex items-center gap-1.5">{icon}{title}</span>{right}
     </div>
   );
 }

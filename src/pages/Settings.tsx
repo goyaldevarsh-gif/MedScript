@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Zap, QrCode as QrCodeIcon, BadgeCheck, Building2, Cloud, Download, Eye, FileSignature, Layout as LayoutIcon, Pill, Plus, Smartphone, Star, Trash2, Upload, User, Stamp, Languages, Check, AlertTriangle, ShieldAlert, Printer } from 'lucide-react';
+import { Zap, QrCode as QrCodeIcon, BadgeCheck, Building2, Cloud, Download, Eye, FileSignature, Layout as LayoutIcon, Pill, Plus, Smartphone, Star, Trash2, Upload, User, Stamp, Languages, Check, AlertTriangle, ShieldAlert, Printer, ChevronDown } from 'lucide-react';
 import type { AppSettings, Clinic, Doctor, Lang, Prescription } from '../lib/types';
 import { db, exportAll, importAll, toggleFavourite, updateSettings, useMedicineIndex, useSettings, wipeAll } from '../lib/db';
 import OvLinkCard from '../components/OvLinkCard';
@@ -28,38 +28,78 @@ const TABS = [
   { k: 'qr', l: 'QR codes', i: QrCodeIcon }, { k: 'short', l: 'Text shortcuts', i: Zap }, { k: 'layout', l: 'Prescription layout', i: LayoutIcon }, { k: 'lang', l: 'Default language', i: Languages }, { k: 'favs', l: 'Favourite medicines', i: Pill },
   { k: 'safety', l: 'Drug safety checks', i: ShieldAlert }, { k: 'backup', l: 'Backup & restore', i: Cloud }, { k: 'app', l: 'Application', i: Smartphone },
 ] as const;
+/** four pages; each page holds a few sections. `of` lists the old section keys, so old links still land in the right place */
+type Sec = { id: string; l: string; i: typeof User; of: string[] };
+const GROUPS: { k: string; l: string; i: typeof User; secs: Sec[] }[] = [
+  { k: 'profile', l: 'Profile', i: User, secs: [
+    { id: 'doctor', l: 'Doctor profile', i: User, of: ['doctor'] }, { id: 'clinic', l: 'Clinic profile', i: Building2, of: ['clinic'] },
+    { id: 'sign', l: 'Signature and sample', i: FileSignature, of: ['sign'] }, { id: 'seal', l: 'Seal and stamp', i: Stamp, of: ['seal'] }] },
+  { k: 'prescription', l: 'Prescription', i: LayoutIcon, secs: [
+    { id: 'layout', l: 'Prescription layout', i: LayoutIcon, of: ['layout'] }, { id: 'lang', l: 'Default language', i: Languages, of: ['lang'] }, { id: 'qr', l: 'QR codes', i: QrCodeIcon, of: ['qr'] },
+    { id: 'short', l: 'Text shortcuts', i: Zap, of: ['short'] }, { id: 'favs', l: 'Favourite medicines', i: Pill, of: ['favs'] }] },
+  { k: 'safety-data', l: 'Safety and data', i: ShieldAlert, secs: [
+    { id: 'safety', l: 'Drug safety checks', i: ShieldAlert, of: ['safety'] }, { id: 'backup', l: 'Backup and restore', i: Cloud, of: ['backup'] }] },
+  { k: 'app', l: 'App', i: Smartphone, secs: [
+    { id: 'stock', l: 'Stock', i: Pill, of: ['stock'] }, { id: 'ov', l: 'OrthoVault link', i: Cloud, of: ['ov'] },
+    { id: 'desk', l: 'Reception desk', i: User, of: ['desk'] }, { id: 'app', l: 'Install and updates', i: Smartphone, of: ['app'] }] },
+];
 
 export default function SettingsPage() {
   const s = useSettings();
   const [sp, setSp] = useSearchParams();
-  const tab = sp.get('tab') || 'doctor';
+  const raw = sp.get('tab') || 'doctor';
+  // old links use a section key (?tab=layout); new ones use a page key (?tab=prescription)
+  const group = GROUPS.find((g) => g.k === raw) ?? GROUPS.find((g) => g.secs.some((x) => x.of.includes(raw))) ?? GROUPS[0];
+  const want = group.secs.find((x) => x.of.includes(raw))?.id ?? group.secs[0].id;
   if (!s) return <div className="flex h-64 items-center justify-center"><Spinner /></div>;
+  const body: Record<string, React.ReactNode> = {
+    doctor: <DoctorCard s={s} />,
+    clinic: <ClinicsCard s={s} />,
+    sign: <><SignatureCard s={s} /><SamplePreview /></>,
+    seal: <SealCard s={s} />,
+    layout: <LayoutCard s={s} />,
+    lang: <LangCard s={s} />,
+    qr: <QrCard s={s} />,
+    short: <ShortcutsCard s={s} />,
+    favs: <FavCard />,
+    safety: <SafetyRules s={s} />,
+    backup: <BackupCard s={s} />,
+    stock: <Link to="/stock" className="block rounded-2xl border border-slate-200 bg-white p-4 text-sm font-extrabold">Stock: splints, braces, bandages <span className="font-semibold text-slate-500">(count what you have)</span></Link>,
+    ov: <OvLinkCard s={s} />,
+    desk: <DeskCard s={s} />,
+    app: <AppCard />,
+  };
   return (
     <div className="mx-auto max-w-6xl p-4 sm:p-6">
       <h1 className="mb-4 text-2xl font-extrabold">Settings</h1>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-[230px_minmax(0,1fr)]">
-        <nav className="scroll-thin flex gap-1.5 overflow-x-auto md:flex-col md:overflow-visible">
-          {TABS.map((t) => (
-            <button key={t.k} onClick={() => setSp({ tab: t.k }, { replace: true })} className={cx('flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-xl px-3.5 py-2.5 text-left text-sm font-bold transition', tab === t.k ? 'bg-navy text-white' : 'bg-white text-navy hover:bg-slate-100 md:bg-transparent')}>
-              <t.i size={17} /> {t.l}
+        <nav aria-label="Settings pages" className="grid grid-cols-2 gap-1.5 md:grid-cols-1 md:self-start">
+          {GROUPS.map((g) => (
+            <button key={g.k} type="button" onClick={() => setSp({ tab: g.k }, { replace: true })} className={cx('flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-left text-sm font-bold transition', group.k === g.k ? 'bg-navy text-white' : 'bg-white text-navy hover:bg-slate-100 md:bg-transparent')}>
+              <g.i size={17} /> {g.l}
             </button>
           ))}
         </nav>
-        <div className="min-w-0 space-y-4">
-          {tab === 'doctor' && <DoctorCard s={s} />}
-          {tab === 'clinic' && <ClinicsCard s={s} />}
-          {tab === 'sign' && <><SignatureCard s={s} /><SealCard s={s} /><SamplePreview /></>}
-          {tab === 'qr' && <QrCard s={s} />}
-          {tab === 'short' && <ShortcutsCard s={s} />}
-          {tab === 'layout' && <LayoutCard s={s} />}
-          {tab === 'lang' && <LangCard s={s} />}
-          {tab === 'favs' && <FavCard />}
-          {tab === 'safety' && <SafetyRules s={s} />}
-          {tab === 'backup' && <BackupCard s={s} />}
-          {tab === 'app' && <><Link to="/stock" className="mb-3 block rounded-2xl border border-slate-200 bg-white p-4 text-sm font-extrabold">Stock: splints, braces, bandages <span className="font-semibold text-slate-500">(count what you have)</span></Link><OvLinkCard s={s} /><DeskCard s={s} /><AppCard /></>}
+        <div className="min-w-0 space-y-3" key={group.k}>
+          {group.secs.length === 1 ? body[group.secs[0].id] : group.secs.map((x) => (
+            <Fold key={x.id} title={x.l} icon={<x.i size={17} />} defaultOpen={x.id === want}>{body[x.id]}</Fold>
+          ))}
         </div>
       </div>
     </div>
+  );
+}
+
+/** a section that opens and closes; its content is only built while open */
+function Fold({ title, icon, defaultOpen, children }: { title: string; icon: React.ReactNode; defaultOpen: boolean; children: React.ReactNode }) {
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+    <section className="rounded-2xl border border-slate-200 bg-white">
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex w-full items-center gap-2.5 px-4 py-3 text-left text-sm font-extrabold text-navy">
+        {icon}<span className="mr-auto">{title}</span><ChevronDown size={17} className={cx('text-slate-400 transition', open && 'rotate-180')} />
+      </button>
+      {open && <div className="space-y-5 border-t border-slate-200 p-1 sm:p-2 [&_.card]:!border-0 [&_.card]:!bg-transparent [&_.card]:!shadow-none">{children}</div>}
+    </section>
   );
 }
 
@@ -436,6 +476,9 @@ function LayoutCard({ s }: { s: AppSettings }) {
         <div><h2 className="text-lg font-extrabold">Prescription layout</h2><p className="text-sm text-slate-600">A4, selectable text, built for print.</p></div>
         <div><span className="lbl">Medicine names</span>
           <div className="flex flex-wrap gap-2"><Chip active={L.nameDisplay === 'generic'} onClick={() => patch({ nameDisplay: 'generic' })}>Generic first (NMC recommended)</Chip><Chip active={L.nameDisplay === 'brand'} onClick={() => patch({ nameDisplay: 'brand' })}>Brand in CAPS, salt small below</Chip></div></div>
+        <div><span className="lbl">New prescription screen</span>
+          <div className="flex flex-wrap gap-2"><Chip active={L.rxFlow !== true} onClick={() => patch({ rxFlow: false })}>Classic (columns)</Chip><Chip active={L.rxFlow === true} onClick={() => patch({ rxFlow: true })}>One flow (new)</Chip></div>
+          <p className="mt-1 text-xs text-slate-500">Classic keeps the side-by-side columns. One flow shows everything top to bottom, with a Preview button.</p></div>
         <div><span className="lbl">Text size</span><div className="flex gap-2"><Chip active={L.fontScale === 'normal'} onClick={() => patch({ fontScale: 'normal' })}>Normal</Chip><Chip active={L.fontScale === 'large'} onClick={() => patch({ fontScale: 'large' })}>Large</Chip></div></div>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <Sw k="genericCaps" label="Generic names in CAPITAL LETTERS" hint="NMC: legibly and preferably in capitals" />
