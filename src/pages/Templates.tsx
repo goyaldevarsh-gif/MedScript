@@ -3,10 +3,12 @@ import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Copy, Pencil, Plus, RotateCcw, Search, Star, Trash2 } from 'lucide-react';
 import { db, resetBuiltInTemplate, useSettings } from '../lib/db';
-import type { Side, Template } from '../lib/types';
+import { MedicineSearch } from '../components/MedicineLibrary';
+import ItemEditor from '../components/ItemEditor';
+import type { Medicine, Side, Template } from '../lib/types';
 import { Badge, Btn, Chip, Empty, Field, Modal, useToast } from '../components/ui';
 import { TemplateIcon } from '../components/TemplateIcon';
-import { emptyClinical, isOrtho } from '../lib/defaults';
+import { emptyClinical, isOrtho, itemFromMedicine } from '../lib/defaults';
 import { cx, norm, uid } from '../lib/util';
 
 const ICONS = ['knee', 'spine', 'ankle', 'shoulder', 'hip', 'hand', 'fracture', 'bone', 'postop'];
@@ -28,7 +30,7 @@ export default function Templates() {
       <div className="flex items-center gap-3"><h1 className="mr-auto text-2xl font-extrabold">My Templates</h1><Btn className="shrink-0 whitespace-nowrap" onClick={() => setEdit(blank())}><Plus size={17} /> New template</Btn></div>
       <div className="relative"><Search size={18} className="absolute left-3 top-3 text-slate-400" /><input className="field pl-10" placeholder="Search templates" value={q} onChange={(e) => setQ(e.target.value)} /></div>
       <div className="flex gap-2">{([['all', 'All'], ['fav', 'Favourites'], ['mine', 'Created by me']] as const).map(([v, l]) => <Chip key={v} active={tab === v} onClick={() => setTab(v)}>{l}</Chip>)}</div>
-      <p className="text-xs text-slate-600">Starter templates fill diagnosis, examination, investigations and advice. They never add medicines on their own. All templates are editable.</p>
+      <p className="text-xs text-slate-600">Starter templates fill diagnosis, examination, investigations and advice. They never add medicines on their own. Open any template with the pencil to add your own medicines with your dose; it then adds them whenever you use it.</p>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {f.map((t) => (
           <div key={t.id} className="card flex flex-col p-3.5">
@@ -58,6 +60,15 @@ function TemplateEditor({ t, onClose }: { t: Template; onClose: () => void }) {
   const [d, setD] = useState<Template>(t);
   const c = (x: Partial<Template['clinical']>) => setD({ ...d, clinical: { ...d.clinical, ...x } });
   const [err, setErr] = useState('');
+  const [openItem, setOpenItem] = useState<string | null>(null);
+  const st = useSettings();
+  async function addMed(m: Medicine) {
+    const it = itemFromMedicine(m);
+    try { const mm = m.id ? await db.meta.get(m.id) : undefined; if (mm?.reg) Object.assign(it, mm.reg); } catch { /* ignore */ }
+    setD((x) => ({ ...x, items: [...x.items, it] }));
+    setOpenItem(it.id);
+  }
+  const moveItem = (i: number, dir: -1 | 1) => setD((x) => { const a = [...x.items]; const j = i + dir; if (j < 0 || j >= a.length) return x; [a[i], a[j]] = [a[j], a[i]]; return { ...x, items: a }; });
   async function save() {
     if (!d.name.trim()) return setErr('Give the template a name.');
     await db.templates.put({ ...d, name: d.name.trim(), clinical: { ...d.clinical, advice: d.clinical.advice.map((a) => a.trim()).filter(Boolean) }, updatedAt: Date.now() });
@@ -75,7 +86,19 @@ function TemplateEditor({ t, onClose }: { t: Template; onClose: () => void }) {
         <Field label="Investigations"><textarea className="field" rows={2} value={d.clinical.investigations} onChange={(e) => c({ investigations: e.target.value })} /></Field>
         <Field label="Advice (one per line)"><textarea className="field min-h-[120px]" value={d.clinical.advice.join('\n')} onChange={(e) => c({ advice: e.target.value.split('\n') })} /></Field>
         <Field label="Default follow-up (days)"><input type="number" min="0" className="field w-32" value={d.followUpDays} onChange={(e) => setD({ ...d, followUpDays: Number(e.target.value) })} /></Field>
-        {d.items.length > 0 && <div><span className="lbl">Included medicines</span>{d.items.map((i) => <div key={i.id} className="mb-1 flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-sm font-semibold">{i.brand || i.generic} {i.strength}<button className="text-danger" onClick={() => setD({ ...d, items: d.items.filter((x) => x.id !== i.id) })}><Trash2 size={15} /></button></div>)}</div>}
+        <div className="rounded-xl border border-slate-200 p-3">
+          <div className="mb-2 text-sm font-extrabold">Medicines {d.items.length > 0 && <span className="ml-1 rounded-full bg-navy px-2 py-0.5 text-xs text-white">{d.items.length}</span>}</div>
+          <p className="mb-2 text-xs text-slate-500">Optional. These are added, with the dose you set here, when you use this template. You can still change them on the prescription.</p>
+          <MedicineSearch onPick={addMed} />
+          <div className="mt-3 space-y-2.5">
+            {d.items.map((it, i) => (
+              <ItemEditor key={it.id} it={it} index={i} total={d.items.length} open={openItem === it.id} onToggle={() => setOpenItem(openItem === it.id ? null : it.id)}
+                onChange={(n) => setD((x) => ({ ...x, items: x.items.map((y) => (y.id === n.id ? n : y)) }))} onRemove={() => setD((x) => ({ ...x, items: x.items.filter((y) => y.id !== it.id) }))} onMove={(dir) => moveItem(i, dir)}
+                lang="en" warnings={[]} caps={!!st?.layout.genericCaps} nameMode={st?.layout.nameDisplay || 'generic'} />
+            ))}
+            {!d.items.length && <div className="rounded-xl border border-dashed border-slate-300 p-4 text-center text-sm font-medium text-slate-500">No medicines. Search above to add one.</div>}
+          </div>
+        </div>
         {err && <div className="text-sm font-semibold text-danger">{err}</div>}
       </div>
     </Modal>
