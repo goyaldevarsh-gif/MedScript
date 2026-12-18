@@ -42,7 +42,7 @@ import { STARTERS, TOP10 } from '../data/templates';
 import { DIAGNOSES } from '../data/diagnoses';
 import ClassifyTool from '../components/ClassifyTool';
 import { DEFAULT_SHORTCUTS, expandShortcut, type ShortcutScope } from '../data/shortcuts';
-const DX_ALL = [...new Set([...STARTERS.map((s) => s.clinical.diagnosis), ...DIAGNOSES])];
+const DX_ALL = [...new Map([...STARTERS.map((s) => s.clinical.diagnosis), ...DIAGNOSES].map((x) => [x.toLowerCase(), x])).values()];
 import { cx, fmtDateTime, norm, uid } from '../lib/util';
 
 // a draft is only worth keeping once a medicine is added (stops empty duplicate drafts)

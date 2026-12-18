@@ -1964,7 +1964,8 @@ import { STARTERS2 } from './templates2';
 import { STARTERS3 } from './templates3';
 import { STARTERS4 } from './templates4';
 import { STARTERS5 } from './templates5';
-export const STARTERS: StarterTemplate[] = [...BASE, ...STARTERS2, ...STARTERS3, ...STARTERS4, ...STARTERS5];
+import { STARTERS6 } from './templates6';
+export const STARTERS: StarterTemplate[] = [...BASE, ...STARTERS2, ...STARTERS3, ...STARTERS4, ...STARTERS5, ...STARTERS6];
 
 /** the ten most common OPD problems: shown first and starred for a new install */
 export const TOP10 = ['knee-oa', 'lbp', 'cervical', 'frozen-shoulder', 'plantar-fasciitis', 'ankle-sprain', 'fracture-fu', 'pivd', 'tennis-elbow', 'carpal-tunnel'];

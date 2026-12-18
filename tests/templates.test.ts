@@ -6,7 +6,7 @@ const META = /\b(only if|usually|if suspected|if persistent|if not improving|as 
 
 describe('starter templates', () => {
   it('has unique keys, names and diagnoses', () => {
-    expect(STARTERS.length).toBeGreaterThanOrEqual(430);
+    expect(STARTERS.length).toBeGreaterThanOrEqual(500);
     for (const f of ['key', 'name'] as const) expect(new Set(STARTERS.map((s) => s[f])).size).toBe(STARTERS.length);
     const dx = STARTERS.map((s) => s.clinical.diagnosis); expect(new Set(dx).size).toBe(dx.length);
   });
@@ -34,9 +34,16 @@ describe('starter templates', () => {
 import { DIAGNOSES } from '../src/data/diagnoses';
 describe('diagnosis list', () => {
   it('is large, has no blanks and no exact repeats', () => {
-    expect(DIAGNOSES.length).toBeGreaterThanOrEqual(500);
+    expect(DIAGNOSES.length).toBeGreaterThanOrEqual(1500);
     expect(DIAGNOSES.every((d) => d.trim() === d && d.length > 3)).toBe(true);
     expect(new Set(DIAGNOSES.map((d) => d.toLowerCase())).size).toBe(DIAGNOSES.length);
+  });
+});
+
+describe('diagnosis suggestions in the prescription', () => {
+  it('offers at least 2000 different diagnoses (list plus template diagnoses)', () => {
+    const all = new Map([...STARTERS.map((s) => s.clinical.diagnosis), ...DIAGNOSES].map((x) => [x.toLowerCase(), x]));
+    expect(all.size).toBeGreaterThanOrEqual(2000);
   });
 });
 
