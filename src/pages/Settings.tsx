@@ -28,12 +28,13 @@ const TABS = [
   { k: 'qr', l: 'QR codes', i: QrCodeIcon }, { k: 'short', l: 'Text shortcuts', i: Zap }, { k: 'layout', l: 'Prescription layout', i: LayoutIcon }, { k: 'lang', l: 'Default language', i: Languages }, { k: 'favs', l: 'Favourite medicines', i: Pill },
   { k: 'safety', l: 'Drug safety checks', i: ShieldAlert }, { k: 'backup', l: 'Backup & restore', i: Cloud }, { k: 'app', l: 'Application', i: Smartphone },
 ] as const;
-/** four pages; each holds its sections as folds, so nothing is hidden behind a long list of tabs */
-const GROUPS: { k: string; l: string; i: typeof User; keys: string[] }[] = [
-  { k: 'profile', l: 'Profile', i: User, keys: ['doctor', 'clinic', 'sign'] },
-  { k: 'prescription', l: 'Prescription', i: LayoutIcon, keys: ['layout', 'lang', 'short', 'favs', 'qr'] },
-  { k: 'safety-data', l: 'Safety and data', i: ShieldAlert, keys: ['safety', 'backup'] },
-  { k: 'app', l: 'App', i: Smartphone, keys: ['app'] },
+/** four pages; each page holds a few sections. `of` lists the old section keys, so old links still land in the right place */
+type Sec = { id: string; l: string; i: typeof User; of: string[] };
+const GROUPS: { k: string; l: string; i: typeof User; secs: Sec[] }[] = [
+  { k: 'profile', l: 'Profile', i: User, secs: [{ id: 'who', l: 'Doctor and clinic', i: User, of: ['doctor', 'clinic'] }, { id: 'sign', l: 'Signature and seal', i: FileSignature, of: ['sign'] }] },
+  { k: 'prescription', l: 'Prescription', i: LayoutIcon, secs: [{ id: 'layout', l: 'Layout, language and QR', i: LayoutIcon, of: ['layout', 'lang', 'qr'] }, { id: 'quick', l: 'Shortcuts and favourites', i: Zap, of: ['short', 'favs'] }] },
+  { k: 'safety-data', l: 'Safety', i: ShieldAlert, secs: [{ id: 'safety', l: 'Drug safety checks', i: ShieldAlert, of: ['safety'] }] },
+  { k: 'app', l: 'App and backup', i: Smartphone, secs: [{ id: 'app', l: 'App and backup', i: Smartphone, of: ['app', 'backup'] }] },
 ];
 
 export default function SettingsPage() {
@@ -41,21 +42,16 @@ export default function SettingsPage() {
   const [sp, setSp] = useSearchParams();
   const raw = sp.get('tab') || 'doctor';
   // old links use a section key (?tab=layout); new ones use a page key (?tab=prescription)
-  const group = GROUPS.find((g) => g.k === raw) ?? GROUPS.find((g) => g.keys.includes(raw)) ?? GROUPS[0];
-  const want = group.keys.includes(raw) ? raw : group.keys[0];
+  const group = GROUPS.find((g) => g.k === raw) ?? GROUPS.find((g) => g.secs.some((x) => x.of.includes(raw))) ?? GROUPS[0];
+  const want = group.secs.find((x) => x.of.includes(raw))?.id ?? group.secs[0].id;
   if (!s) return <div className="flex h-64 items-center justify-center"><Spinner /></div>;
   const body: Record<string, React.ReactNode> = {
-    doctor: <DoctorCard s={s} />,
-    clinic: <ClinicsCard s={s} />,
+    who: <><DoctorCard s={s} /><ClinicsCard s={s} /></>,
     sign: <><SignatureCard s={s} /><SealCard s={s} /><SamplePreview /></>,
-    qr: <QrCard s={s} />,
-    short: <ShortcutsCard s={s} />,
-    layout: <LayoutCard s={s} />,
-    lang: <LangCard s={s} />,
-    favs: <FavCard />,
+    layout: <><LayoutCard s={s} /><LangCard s={s} /><QrCard s={s} /></>,
+    quick: <><ShortcutsCard s={s} /><FavCard /></>,
     safety: <SafetyRules s={s} />,
-    backup: <BackupCard s={s} />,
-    app: <><Link to="/stock" className="mb-3 block rounded-2xl border border-slate-200 bg-white p-4 text-sm font-extrabold">Stock: splints, braces, bandages <span className="font-semibold text-slate-500">(count what you have)</span></Link><OvLinkCard s={s} /><DeskCard s={s} /><AppCard /></>,
+    app: <><Link to="/stock" className="mb-3 block rounded-2xl border border-slate-200 bg-white p-4 text-sm font-extrabold">Stock: splints, braces, bandages <span className="font-semibold text-slate-500">(count what you have)</span></Link><OvLinkCard s={s} /><DeskCard s={s} /><AppCard /><BackupCard s={s} /></>,
   };
   return (
     <div className="mx-auto max-w-6xl p-4 sm:p-6">
@@ -69,10 +65,9 @@ export default function SettingsPage() {
           ))}
         </nav>
         <div className="min-w-0 space-y-3" key={group.k}>
-          {group.keys.length === 1 ? body[group.keys[0]] : group.keys.map((k) => {
-            const t = TABS.find((x) => x.k === k)!;
-            return <Fold key={k} title={t.l} icon={<t.i size={17} />} defaultOpen={k === want}>{body[k]}</Fold>;
-          })}
+          {group.secs.length === 1 ? body[group.secs[0].id] : group.secs.map((x) => (
+            <Fold key={x.id} title={x.l} icon={<x.i size={17} />} defaultOpen={x.id === want}>{body[x.id]}</Fold>
+          ))}
         </div>
       </div>
     </div>
