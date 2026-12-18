@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Zap, QrCode as QrCodeIcon, BadgeCheck, Building2, Cloud, Download, Eye, FileSignature, Layout as LayoutIcon, Pill, Plus, Smartphone, Star, Trash2, Upload, User, Stamp, Languages, Check, AlertTriangle, ShieldAlert, Printer } from 'lucide-react';
+import { Zap, QrCode as QrCodeIcon, BadgeCheck, Building2, Cloud, Download, Eye, FileSignature, Layout as LayoutIcon, Pill, Plus, Smartphone, Star, Trash2, Upload, User, Stamp, Languages, Check, AlertTriangle, ShieldAlert, Printer, Menu, ChevronDown } from 'lucide-react';
 import type { AppSettings, Clinic, Doctor, Lang, Prescription } from '../lib/types';
 import { db, exportAll, importAll, toggleFavourite, updateSettings, useMedicineIndex, useSettings, wipeAll } from '../lib/db';
 import OvLinkCard from '../components/OvLinkCard';
@@ -28,6 +28,13 @@ const TABS = [
   { k: 'qr', l: 'QR codes', i: QrCodeIcon }, { k: 'short', l: 'Text shortcuts', i: Zap }, { k: 'layout', l: 'Prescription layout', i: LayoutIcon }, { k: 'lang', l: 'Default language', i: Languages }, { k: 'favs', l: 'Favourite medicines', i: Pill },
   { k: 'safety', l: 'Drug safety checks', i: ShieldAlert }, { k: 'backup', l: 'Backup & restore', i: Cloud }, { k: 'app', l: 'Application', i: Smartphone },
 ] as const;
+/** the same tabs, gathered so a person can find the one they want */
+const GROUPS: { l: string; keys: string[] }[] = [
+  { l: 'Profile', keys: ['doctor', 'clinic', 'sign'] },
+  { l: 'Prescription', keys: ['layout', 'lang', 'short', 'favs', 'qr'] },
+  { l: 'Safety and data', keys: ['safety', 'backup'] },
+  { l: 'App', keys: ['app'] },
+];
 
 export default function SettingsPage() {
   const s = useSettings();
@@ -38,13 +45,7 @@ export default function SettingsPage() {
     <div className="mx-auto max-w-6xl p-4 sm:p-6">
       <h1 className="mb-4 text-2xl font-extrabold">Settings</h1>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-[230px_minmax(0,1fr)]">
-        <nav className="scroll-thin flex gap-1.5 overflow-x-auto md:flex-col md:overflow-visible">
-          {TABS.map((t) => (
-            <button key={t.k} onClick={() => setSp({ tab: t.k }, { replace: true })} className={cx('flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-xl px-3.5 py-2.5 text-left text-sm font-bold transition', tab === t.k ? 'bg-navy text-white' : 'bg-white text-navy hover:bg-slate-100 md:bg-transparent')}>
-              <t.i size={17} /> {t.l}
-            </button>
-          ))}
-        </nav>
+        <SettingsNav tab={tab} onPick={(k) => setSp({ tab: k }, { replace: true })} />
         <div className="min-w-0 space-y-4">
           {tab === 'doctor' && <DoctorCard s={s} />}
           {tab === 'clinic' && <ClinicsCard s={s} />}
@@ -60,6 +61,38 @@ export default function SettingsPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+/** phone: one menu button that shows where you are and opens the grouped list; computer: the grouped list always open */
+function SettingsNav({ tab, onPick }: { tab: string; onPick: (k: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const cur = TABS.find((t) => t.k === tab) ?? TABS[0];
+  const list = (
+    <div className="space-y-3">
+      {GROUPS.map((g) => (
+        <div key={g.l}>
+          <div className="mb-1 px-3.5 text-xs font-extrabold uppercase tracking-wide text-slate-500">{g.l}</div>
+          <div className="space-y-0.5">
+            {g.keys.map((k) => { const t = TABS.find((x) => x.k === k)!; return (
+              <button key={k} type="button" onClick={() => { onPick(k); setOpen(false); }} className={cx('flex w-full items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-left text-sm font-bold transition', tab === k ? 'bg-navy text-white' : 'text-navy hover:bg-slate-100')}>
+                <t.i size={17} /> {t.l}
+              </button>); })}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+  return (
+    <nav aria-label="Settings sections">
+      <div className="md:hidden">
+        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex w-full items-center gap-2.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-left text-sm font-bold text-navy shadow-sm">
+          <Menu size={18} /> <span className="mr-auto flex items-center gap-2"><cur.i size={16} /> {cur.l}</span> <ChevronDown size={16} className={open ? 'rotate-180' : ''} />
+        </button>
+        {open && <div className="mt-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-lg">{list}</div>}
+      </div>
+      <div className="hidden md:block">{list}</div>
+    </nav>
   );
 }
 
