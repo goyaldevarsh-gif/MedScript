@@ -83,6 +83,8 @@ function Builder() {
   const [preview, setPreview] = useState(false);
   const [review, setReview] = useState(false);
   const [advMore, setAdvMore] = useState(false);
+  const [liveOpen, setLiveOpen] = useState(false);
+  const togglePreview = () => { if (window.matchMedia('(min-width: 1536px)').matches) setLiveOpen((o) => !o); else setPreview(true); };
   const [moreOpen, setMoreOpen] = useState<boolean | null>(null);
   const jumpTo = useCallback((id: string) => {
     const el = document.getElementById(id);
@@ -314,6 +316,7 @@ function Builder() {
 
   return (
     <div className="mx-auto max-w-7xl p-3 pb-32 sm:p-5 md:pb-28">
+      <div className={readOnly ? '' : 'sticky top-0 z-20 -mx-3 -mt-3 mb-3 border-b border-slate-200/70 bg-bg/95 px-3 pb-2 pt-3 backdrop-blur sm:-mx-5 sm:-mt-5 sm:px-5 sm:pt-4'}>
       {/* top bar */}
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <h1 className="mr-auto whitespace-nowrap text-lg font-extrabold sm:text-xl">{readOnly ? <span className="flex items-center gap-2"><Lock size={20} className="text-teal" /> {rx.rxNo}</span> : 'New Prescription'}</h1>
@@ -368,15 +371,15 @@ function Builder() {
       {!readOnly && !rx.patient.name.trim() && !rx.items.length && <div className="mb-3"><OvInbox compact /></div>}
       {!readOnly && rx.patientId && <FollowUpCard patientId={rx.patientId} curId={rx.id} hasItems={rx.items.length > 0} clinicName={(cid) => settings.clinics.find((c) => c.id === cid)?.name || ''} onApply={continueFrom} />}
       {!readOnly && !rx.items.length && !rx.clinical.diagnosis.trim() && quickTpls.length > 0 && (
-        <div className="mb-2 flex items-center gap-1.5 overflow-x-auto scroll-thin" aria-label="Quick start">
+        <div className="mb-2 hidden md:flex items-center gap-1.5 overflow-x-auto scroll-thin" aria-label="Quick start">
           <span className="shrink-0 pr-1 text-xs font-bold text-slate-500">Quick start</span>
           {quickTpls.map((t) => <Chip key={t.id} className="shrink-0 whitespace-nowrap !min-h-0 !py-1 !text-[13px] !font-semibold" onClick={() => pickTemplate(t)}>{t.favourite ? '★ ' : ''}{t.name}{t.items.length ? ` · ${t.items.length} meds` : ''}</Chip>)}
           <Chip className="shrink-0 whitespace-nowrap !min-h-0 !border-dashed !py-1 !text-[13px] !font-semibold !text-slate-500" onClick={() => setTplPicker(true)}>All templates</Chip>
         </div>
       )}
       {!readOnly && (
-        <nav aria-label="Jump to section" className="sticky top-0 z-20 -mx-3 mb-3 border-b border-slate-200/70 bg-bg/90 px-3 py-1.5 backdrop-blur sm:-mx-5 sm:px-5">
-          <div className="mx-auto grid max-w-7xl grid-cols-4 gap-2 sm:flex sm:gap-2.5">
+        <nav aria-label="Jump to section">
+          <div className="mx-auto grid max-w-7xl grid-cols-4 gap-2 sm:flex sm:gap-2.5 sm:items-center">
             {([['rx-complaint', 'Complaint', ClipboardList], ['rx-exam', 'Exam', Stethoscope], ['rx-meds', 'Medicines', Pill], ['rx-advice', 'Advice', ListChecks]] as [string, string, typeof Pill][]).map(([id, label, Icon]) => (
               <button key={id} type="button" onClick={() => jumpTo(id)}
                 className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2 text-[13px] font-bold text-navy shadow-sm transition hover:border-brand hover:text-brand active:scale-95 sm:min-h-[32px] sm:px-3.5">
@@ -384,17 +387,26 @@ function Builder() {
                 {id === 'rx-meds' && rx.items.length > 0 && <span className="rounded-full bg-navy px-1.5 text-[11px] leading-[18px] text-white">{rx.items.length}</span>}
               </button>
             ))}
+            <button type="button" onClick={togglePreview} className="hidden min-h-[32px] items-center gap-1.5 rounded-lg border border-brand bg-white px-3.5 text-[13px] font-bold text-brand shadow-sm transition hover:bg-brand hover:text-white active:scale-95 sm:ml-auto sm:inline-flex"><Eye size={15} aria-hidden />{liveOpen ? 'Hide preview' : 'Preview'}</button>
           </div>
         </nav>
       )}
-      <div className="grid grid-cols-1 gap-6 2xl:grid-cols-[minmax(0,1fr)_420px] 2xl:items-start">
+      </div>
+      {!readOnly && !rx.items.length && !rx.clinical.diagnosis.trim() && quickTpls.length > 0 && (
+        <div className="mb-3 flex md:hidden items-center gap-1.5 overflow-x-auto scroll-thin" aria-label="Quick start">
+          <span className="shrink-0 pr-1 text-xs font-bold text-slate-500">Quick start</span>
+          {quickTpls.map((t) => <Chip key={t.id} className="shrink-0 whitespace-nowrap !min-h-0 !py-1 !text-[13px] !font-semibold" onClick={() => pickTemplate(t)}>{t.favourite ? '★ ' : ''}{t.name}{t.items.length ? ` · ${t.items.length} meds` : ''}</Chip>)}
+          <Chip className="shrink-0 whitespace-nowrap !min-h-0 !border-dashed !py-1 !text-[13px] !font-semibold !text-slate-500" onClick={() => setTplPicker(true)}>All templates</Chip>
+        </div>
+      )}
+      <div className={`grid grid-cols-1 gap-6 ${liveOpen ? '2xl:grid-cols-[minmax(0,1fr)_420px]' : ''} 2xl:items-start`}>
         <div className="min-w-0 max-w-5xl space-y-4">
           <div className={`grid grid-cols-1 gap-4 ${ortho ? 'lg:grid-cols-2' : ''} lg:items-start`}>
           <PatientCard onTemplates={() => setTplPicker(true)} p={p} nextPid={nextPid} readOnly={!!readOnly} setPatient={setPatient} onClear={() => update((r) => ({ ...r, patient: { ...blankRxPatient(), id: uid() }, patientId: '', dismissedWarn: undefined }))} />
           {ortho && <SiteCard clin={rx.clinical} set={setClin} readOnly={!!readOnly} />}
           </div>
 
-          <div id="rx-complaint" className="scroll-mt-16 rounded-2xl"><Card className="p-4 lg:p-5">
+          <div id="rx-complaint" className="scroll-mt-40 rounded-2xl"><Card className="p-4 lg:p-5">
             <fieldset disabled={readOnly} className="space-y-3">
               <SectionHead icon={<ClipboardList size={15} />} title="Complaint and diagnosis" right={ortho && rx.clinical.side && rx.clinical.side !== 'N/A' ? <span className="text-xs font-bold normal-case tracking-normal text-slate-500">Side: {rx.clinical.side}</span> : undefined} />
               <Field label="Chief complaint"><textarea className="field min-h-[44px]" rows={2} value={rx.clinical.complaint} onChange={(e) => setClin({ complaint: e.target.value })} placeholder="One per line, e.g. Pain in right knee for 3 months" /></Field>
@@ -408,7 +420,7 @@ function Builder() {
             </fieldset>
           </Card></div>
 
-          <div id="rx-exam" className="scroll-mt-16 rounded-2xl"><Card className="p-4 lg:p-5">
+          <div id="rx-exam" className="scroll-mt-40 rounded-2xl"><Card className="p-4 lg:p-5">
             <fieldset disabled={readOnly} className="space-y-3">
               <SectionHead icon={<Stethoscope size={15} />} title="Examination" />
                 <PrintField scope="exam" label="Examination findings" value={rx.clinical.examination} onChange={(v) => setClin({ examination: v })} on={rx.print.examination} setOn={(b) => update((r) => ({ ...r, print: { ...r.print, examination: b } }))} />
@@ -416,7 +428,7 @@ function Builder() {
             </fieldset>
           </Card></div>
 
-          <div id="rx-meds" className="scroll-mt-16 rounded-2xl"><Card className="p-4 lg:p-5">
+          <div id="rx-meds" className="scroll-mt-40 rounded-2xl"><Card className="p-4 lg:p-5">
             <SectionHead icon={<Pill size={15} />} title="Medicines" right={rx.items.length > 0 ? <span className="rounded-full bg-navy px-2 py-0.5 text-xs font-bold normal-case tracking-normal text-white">{rx.items.length}</span> : undefined} />
             {!readOnly && <MedicineSearch onPick={addMedicine} />}
             {!readOnly && usual.length > 0 && (
@@ -442,7 +454,7 @@ function Builder() {
             <p className="mt-3 text-[11px] leading-relaxed text-slate-500">{disclaimer}</p>
           </Card></div>
 
-          <div id="rx-advice" className="scroll-mt-16 rounded-2xl"><Card className="p-4 lg:p-5">
+          <div id="rx-advice" className="scroll-mt-40 rounded-2xl"><Card className="p-4 lg:p-5">
             <fieldset disabled={readOnly} className="space-y-3">
               <SectionHead icon={<ListChecks size={15} />} title="Advice and next visit" right={rx.followUpDays > 0 ? <span className="text-xs font-bold normal-case tracking-normal text-teal-700">Next visit {fuLabel(rx.followUpDays)}</span> : undefined} />
               <Field label="Advice">
@@ -472,7 +484,7 @@ function Builder() {
             </fieldset>
           </Card></div>
 
-          <div id="rx-more" className="scroll-mt-16 rounded-2xl"><Card className="p-4 lg:p-5">
+          <div id="rx-more" className="scroll-mt-40 rounded-2xl"><Card className="p-4 lg:p-5">
             <button type="button" aria-expanded={moreShown} className="flex w-full items-center justify-between gap-2 text-left" onClick={() => setMoreOpen(!moreShown)}>
               <SectionHead icon={<ChevronDown size={15} className={moreShown ? '' : '-rotate-90'} />} title="More" className="!mb-0" />
               <span className="min-w-0 truncate text-xs font-semibold text-slate-500">{moreShown ? 'Hide' : moreSummary}</span>
@@ -493,7 +505,7 @@ function Builder() {
           {ortho && <WoundCard rx={rx} update={update} readOnly={!!readOnly} />}
           <ProcedureNotes rx={rx} update={update} readOnly={!!readOnly} />
         </div>
-        <LivePreview rx={rx} />
+        {liveOpen && <LivePreview rx={rx} onClose={() => setLiveOpen(false)} />}
       </div>
 
       {/* sticky action bar */}
