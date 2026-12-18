@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Copy, Pencil, Plus, RotateCcw, Search, Star, Trash2 } from 'lucide-react';
-import { db, resetBuiltInTemplate, useSettings } from '../lib/db';
+import { db, resetBuiltInTemplate, toggleTemplateFavourite, useSettings } from '../lib/db';
 import { MedicineSearch } from '../components/MedicineLibrary';
 import ItemEditor from '../components/ItemEditor';
 import type { Medicine, Side, Template } from '../lib/types';
@@ -38,7 +38,7 @@ export default function Templates() {
               <TemplateIcon name={t.icon} className="h-10 w-10 shrink-0 rounded-xl bg-brand-50 p-2 text-brand" />
               <div className="min-w-0 flex-1"><div className="text-[15px] font-extrabold leading-tight">{t.name}</div><div className="mt-0.5 line-clamp-2 text-xs text-slate-500">{t.clinical.diagnosis}</div>
                 <div className="mt-1 flex gap-1.5">{t.builtIn ? <Badge tone="blue">Starter</Badge> : <Badge tone="teal">Mine</Badge>}{t.items.length > 0 && <Badge>{t.items.length} meds</Badge>}</div></div>
-              <button aria-label="Favourite" onClick={() => db.templates.update(t.id, { favourite: !t.favourite })} className={cx('rounded-lg p-1.5 hover:bg-slate-100', t.favourite ? 'text-amber-500' : 'text-slate-400')}><Star size={18} fill={t.favourite ? 'currentColor' : 'none'} /></button>
+              <button aria-label="Favourite" onClick={() => toggleTemplateFavourite(t)} className={cx('rounded-lg p-1.5 hover:bg-slate-100', t.favourite ? 'text-amber-500' : 'text-slate-400')}><Star size={18} fill={t.favourite ? 'currentColor' : 'none'} /></button>
             </div>
             <div className="mt-3 flex items-center gap-1.5">
               <Btn size="sm" className="flex-1" onClick={() => nav(`/new?template=${t.id}`)}>Use template</Btn>

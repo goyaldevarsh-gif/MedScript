@@ -93,7 +93,8 @@ function Builder() {
   const [tplPicker, setTplPicker] = useState(false);
   const starterRank = (t: Template) => { const top = TOP10.indexOf(t.sourceKey || ''); if (top >= 0) return top; const i = STARTERS.findIndex((s) => s.key === t.sourceKey); return i < 0 ? 999 : 10 + i; };
   const pastRx = useLiveQuery(() => db.prescriptions.orderBy('updatedAt').reverse().limit(400).toArray(), []) || [];
-  const quickTpls = (useLiveQuery(() => db.templates.toArray(), []) || []).filter((t) => isOrtho(settings) || !t.builtIn).sort((a, b) => Number(b.favourite) - Number(a.favourite) || Number(b.items.length > 0) - Number(a.items.length > 0) || starterRank(a) - starterRank(b) || a.name.localeCompare(b.name)).slice(0, 5);
+  const favRank = (t: Template) => (t.favourite ? (t.favAt ? 0 : 1) : 2);
+  const quickTpls = (useLiveQuery(() => db.templates.toArray(), []) || []).filter((t) => isOrtho(settings) || !t.builtIn).sort((a, b) => favRank(a) - favRank(b) || (favRank(a) === 0 ? (a.favAt || 0) - (b.favAt || 0) : 0) || Number(b.items.length > 0) - Number(a.items.length > 0) || starterRank(a) - starterRank(b) || a.name.localeCompare(b.name)).slice(0, 6);
   const [saveTpl, setSaveTpl] = useState(false);
   const [nextPid, setNextPid] = useState('');
   const rxRef = useRef<Prescription | null>(null);

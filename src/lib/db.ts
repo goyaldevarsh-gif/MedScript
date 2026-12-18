@@ -86,6 +86,10 @@ export async function seedIfNeeded() {
   if (!s.top10Done) { for (const k of TOP10) { const t = await db.templates.get('tpl-' + k); if (t && !t.favourite) await db.templates.put({ ...t, favourite: true }); } await updateSettings((x) => { x.top10Done = true; }); }
   if (fresh) await updateSettings((x) => { x.seeded = true; });
 }
+/** star or unstar a template; the Quick start row on a new prescription shows starred ones, the doctor's own stars first in the order starred */
+export async function toggleTemplateFavourite(t: Pick<Template, 'id' | 'favourite'>) {
+  await db.templates.update(t.id, t.favourite ? { favourite: false, favAt: undefined } : { favourite: true, favAt: Date.now() });
+}
 export async function resetBuiltInTemplate(id: string) {
   const t = await db.templates.get(id);
   const st = STARTERS.find((s) => s.key === t?.sourceKey);

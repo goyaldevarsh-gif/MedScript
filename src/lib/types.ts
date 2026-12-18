@@ -105,7 +105,7 @@ export interface Prescription {
   doctorSnapshot?: DoctorSnapshot; warningsAtAuth?: string[]; /** alerts the doctor hid as not relevant for this prescription (kept with the record) */ dismissedWarn?: string[];
 }
 export interface Template {
-  id: string; name: string; builtIn: boolean; sourceKey?: string; icon: string; favourite: boolean;
+  id: string; name: string; builtIn: boolean; sourceKey?: string; icon: string; favourite: boolean; /** when the doctor starred it: the Quick start row shows the doctor's own stars first, in this order */ favAt?: number;
   clinical: Clinical; followUpDays: number; items: RxItem[]; createdAt: number; updatedAt: number;
 }
 export interface AuditEntry { id: string; ts: number; event: string; rxId: string; rxNo: string; details: string; hash?: string }
