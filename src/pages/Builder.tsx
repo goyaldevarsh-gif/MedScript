@@ -19,7 +19,7 @@ import FollowUpCard from '../components/FollowUpCard';
 import { medKey, shortDate, visitTs } from '../lib/followup';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Check, Eye, FilePlus2, Layers, Save, ShieldCheck, Copy, FileEdit, Lock, X, UserPlus, Loader2, ExternalLink, Receipt, Trash2, CalendarDays, ClipboardList, Stethoscope, Pill, ListChecks } from 'lucide-react';
+import { Check, Eye, FilePlus2, Layers, Save, ShieldCheck, Copy, FileEdit, Lock, X, UserPlus, Loader2, ExternalLink, Receipt, Trash2, CalendarDays, ClipboardList, Stethoscope, Pill, ListChecks, ChevronDown } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import type { Clinical, Lang, Medicine, Patient, Prescription, RxItem, Side, Template } from '../lib/types';
 import { blankRx, itemFromMedicine } from '../lib/defaults';
@@ -35,6 +35,7 @@ import { dropWomenStatus } from '../lib/conditions';
 import ProcedureNotes from '../components/ProcedureNote';
 import { splitTests, testKey } from '../data/tests';
 import PreviewModal from '../components/PreviewModal';
+import LivePreview from '../components/LivePreview';
 import ReviewModal from '../components/ReviewModal';
 import { checkRx, disclaimer, fuDaysFor, isHidden, warnKey, type Warning } from '../lib/safety';
 import WarnBanner from '../components/WarnBanner';
@@ -82,6 +83,7 @@ function Builder() {
   const [preview, setPreview] = useState(false);
   const [review, setReview] = useState(false);
   const [advMore, setAdvMore] = useState(false);
+  const [moreOpen, setMoreOpen] = useState<boolean | null>(null);
   const jumpTo = useCallback((id: string) => {
     const el = document.getElementById(id);
     if (!el) return;
@@ -155,6 +157,10 @@ function Builder() {
   }, [settings]); // eslint-disable-line
 
   const readOnly = rx?.status === 'final';
+  const filled = (v?: string) => !!(v && v.trim());
+  const moreFilled = !!rx && (filled(rx.clinical.comorbidities) || filled(rx.clinical.investigations) || filled(rx.clinical.notes) || (rx.reports?.items?.length ?? 0) > 0 || !!rx.assess);
+  const moreShown = moreOpen ?? moreFilled;
+  const moreSummary = rx ? [filled(rx.clinical.comorbidities) && 'Comorbidities', filled(rx.clinical.investigations) && 'Investigations', filled(rx.clinical.notes) && 'Notes'].filter(Boolean).join(' · ') || 'Comorbidities, assessment, reports, investigations, notes' : '';
   const update = useCallback((fn: (r: Prescription) => Prescription) => { setRx((r) => (r ? fn(r) : r)); setRev((v) => v + 1); setStatus('idle'); }, []);
 
   /* ---------- autosave ---------- */
@@ -381,45 +387,37 @@ function Builder() {
           </div>
         </nav>
       )}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:gap-6 2xl:items-start">
-        <div className="space-y-4 lg:col-start-1 lg:col-span-5 lg:row-start-1 2xl:col-span-3">
+      <div className="grid grid-cols-1 gap-6 2xl:grid-cols-[minmax(0,1fr)_420px] 2xl:items-start">
+        <div className="min-w-0 max-w-5xl space-y-4">
+          <div className={`grid grid-cols-1 gap-4 ${ortho ? 'lg:grid-cols-2' : ''} lg:items-start`}>
           <PatientCard onTemplates={() => setTplPicker(true)} p={p} nextPid={nextPid} readOnly={!!readOnly} setPatient={setPatient} onClear={() => update((r) => ({ ...r, patient: { ...blankRxPatient(), id: uid() }, patientId: '', dismissedWarn: undefined }))} />
           {ortho && <SiteCard clin={rx.clinical} set={setClin} readOnly={!!readOnly} />}
-        </div>
+          </div>
 
-        <div className="space-y-4 lg:col-start-1 lg:col-span-5 lg:row-start-2 2xl:col-start-4 2xl:col-span-4 2xl:row-start-1">
           <div id="rx-complaint" className="scroll-mt-16 rounded-2xl"><Card className="p-4 lg:p-5">
             <fieldset disabled={readOnly} className="space-y-3">
-              <div className="text-sm font-extrabold uppercase tracking-wide text-slate-500">Clinical details</div>
+              <SectionHead icon={<ClipboardList size={15} />} title="Complaint and diagnosis" right={ortho && rx.clinical.side && rx.clinical.side !== 'N/A' ? <span className="text-xs font-bold normal-case tracking-normal text-slate-500">Side: {rx.clinical.side}</span> : undefined} />
               <Field label="Chief complaint"><textarea className="field min-h-[44px]" rows={2} value={rx.clinical.complaint} onChange={(e) => setClin({ complaint: e.target.value })} placeholder="One per line, e.g. Pain in right knee for 3 months" /></Field>
               <Field label="Diagnosis"><input list="dx-list" className="field" value={rx.clinical.diagnosis} onChange={(e) => setClin({ diagnosis: e.target.value })} placeholder="Start typing…" />{!readOnly && ortho && <div className="mt-1.5"><ClassifyTool patient={rx.patient} onDiagnosis={(t) => setClin({ diagnosis: rx.clinical.diagnosis.trim() ? `${rx.clinical.diagnosis.trim()} - ${t}` : t })} onNote={(t) => setClin({ notes: rx.clinical.notes.trim() ? `${rx.clinical.notes.trim()}\n${t}` : t })} /></div>}</Field>
-              <Field label="Comorbidities (optional)"><input className="field" value={rx.clinical.comorbidities || ''} onChange={(e) => setClin({ comorbidities: e.target.value })} placeholder="e.g. Diabetes, Hypertension, Anaemia" />
-                <CondChips value={rx.clinical.comorbidities || ''} onChange={(v) => setClin({ comorbidities: v })} patient={rx.patient} /></Field>
               <datalist id="dx-list">{(ortho ? DX_ALL : []).map((d) => <option key={d} value={d} />)}</datalist>
               {ortho && <div>
                 <span className="lbl">Side</span>
                 <div className="flex flex-wrap gap-2">{(['Left', 'Right', 'Bilateral', 'N/A'] as Side[]).map((s) => <Chip key={s} active={rx.clinical.side === s || (rx.clinical.side === 'Bilateral' && (s === 'Left' || s === 'Right'))} onClick={() => setClin({ side: nextSide(rx.clinical.side, s) })}>{s}</Chip>)}</div>
               </div>}
-              <div id="rx-exam" className="scroll-mt-16 space-y-3 rounded-xl">
-                <PrintField scope="exam" label="Examination findings" value={rx.clinical.examination} onChange={(v) => setClin({ examination: v })} on={rx.print.examination} setOn={(b) => update((r) => ({ ...r, print: { ...r.print, examination: b } }))} />
-                {!readOnly && isOrtho(settings) && <ExamPicker clin={rx.clinical} value={rx.clinical.examination} onChange={(v) => setClin({ examination: v })} />}
-                {!readOnly && isOrtho(settings) && <AssessCard rx={rx} update={update} />}
-              </div>
-              {!readOnly && <ReportsCard rx={rx} update={update} />}
-              <PrintField label="Investigations" value={rx.clinical.investigations} onChange={(v) => setClin({ investigations: v })} on={rx.print.investigations} setOn={(b) => update((r) => ({ ...r, print: { ...r.print, investigations: b } }))} />
-              {!readOnly && pkgs.length > 0 && <div className="flex flex-wrap gap-1.5">{pkgs.map((k) => <Chip key={k.id} onClick={() => setClin({ investigations: addTests(rx.clinical.investigations, k.tests) })}>+ {k.name}</Chip>)}</div>}
-              {!readOnly && <TestPicker clin={rx.clinical} value={rx.clinical.investigations} onChange={(v) => setClin({ investigations: v })} usual={usualTests} patient={rx.patient} />}
-              <PrintField scope="notes" label="Clinical notes (private by default)" value={rx.clinical.notes} onChange={(v) => setClin({ notes: v })} on={rx.print.notes} setOn={(b) => update((r) => ({ ...r, print: { ...r.print, notes: b } }))} />
               <label className="flex items-center gap-2 text-xs font-semibold text-slate-600"><input type="checkbox" checked={rx.print.complaint} onChange={(e) => update((r) => ({ ...r, print: { ...r.print, complaint: e.target.checked } }))} /> Print chief complaint on prescription</label>
             </fieldset>
           </Card></div>
-          {ortho && <WoundCard rx={rx} update={update} readOnly={!!readOnly} />}
-          <ProcedureNotes rx={rx} update={update} readOnly={!!readOnly} />
-        </div>
 
-        <div className="space-y-4 lg:col-start-6 lg:col-span-7 lg:row-start-1 lg:row-span-2 2xl:col-start-8 2xl:col-span-5 2xl:row-span-1">
+          <div id="rx-exam" className="scroll-mt-16 rounded-2xl"><Card className="p-4 lg:p-5">
+            <fieldset disabled={readOnly} className="space-y-3">
+              <SectionHead icon={<Stethoscope size={15} />} title="Examination" />
+                <PrintField scope="exam" label="Examination findings" value={rx.clinical.examination} onChange={(v) => setClin({ examination: v })} on={rx.print.examination} setOn={(b) => update((r) => ({ ...r, print: { ...r.print, examination: b } }))} />
+                {!readOnly && isOrtho(settings) && <ExamPicker clin={rx.clinical} value={rx.clinical.examination} onChange={(v) => setClin({ examination: v })} />}
+            </fieldset>
+          </Card></div>
+
           <div id="rx-meds" className="scroll-mt-16 rounded-2xl"><Card className="p-4 lg:p-5">
-            <div className="mb-3 flex items-center justify-between"><div className="text-sm font-extrabold uppercase tracking-wide text-slate-500">Medicines {rx.items.length > 0 && <span className="ml-1 rounded-full bg-navy px-2 py-0.5 text-xs text-white">{rx.items.length}</span>}</div></div>
+            <SectionHead icon={<Pill size={15} />} title="Medicines" right={rx.items.length > 0 ? <span className="rounded-full bg-navy px-2 py-0.5 text-xs font-bold normal-case tracking-normal text-white">{rx.items.length}</span> : undefined} />
             {!readOnly && <MedicineSearch onPick={addMedicine} />}
             {!readOnly && usual.length > 0 && (
               <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
@@ -446,6 +444,7 @@ function Builder() {
 
           <div id="rx-advice" className="scroll-mt-16 rounded-2xl"><Card className="p-4 lg:p-5">
             <fieldset disabled={readOnly} className="space-y-3">
+              <SectionHead icon={<ListChecks size={15} />} title="Advice and next visit" right={rx.followUpDays > 0 ? <span className="text-xs font-bold normal-case tracking-normal text-teal-700">Next visit {fuLabel(rx.followUpDays)}</span> : undefined} />
               <Field label="Advice">
                 <textarea className="field min-h-[110px]" value={rx.clinical.advice.join('\n')} onChange={(e) => typeWithShortcuts(e, shortcuts, 'advice', (v) => setClin({ advice: v.split('\n') }))} placeholder={'Rest\nPhysiotherapy as advised\nHot fomentation'} />
                 {!readOnly && ortho && (() => { const all = adviceChips({ use: settings?.adviceUse, builtIn: ADVICE_CHIPS, saved: myAdvice.map((x) => x.en), hidden: settings?.adviceHide }).filter((c) => !rx.clinical.advice.includes(c.text)); return <div className="mt-2 flex flex-wrap gap-1.5">{(advMore ? all : all.slice(0, 6)).map((c) => (
@@ -472,7 +471,29 @@ function Builder() {
               </div></details>
             </fieldset>
           </Card></div>
+
+          <div id="rx-more" className="scroll-mt-16 rounded-2xl"><Card className="p-4 lg:p-5">
+            <button type="button" aria-expanded={moreShown} className="flex w-full items-center justify-between gap-2 text-left" onClick={() => setMoreOpen(!moreShown)}>
+              <SectionHead icon={<ChevronDown size={15} className={moreShown ? '' : '-rotate-90'} />} title="More" className="!mb-0" />
+              <span className="min-w-0 truncate text-xs font-semibold text-slate-500">{moreShown ? 'Hide' : moreSummary}</span>
+            </button>
+            {moreShown && (
+              <fieldset disabled={readOnly} className="mt-3 space-y-3">
+              <Field label="Comorbidities (optional)"><input className="field" value={rx.clinical.comorbidities || ''} onChange={(e) => setClin({ comorbidities: e.target.value })} placeholder="e.g. Diabetes, Hypertension, Anaemia" />
+                <CondChips value={rx.clinical.comorbidities || ''} onChange={(v) => setClin({ comorbidities: v })} patient={rx.patient} /></Field>
+                {!readOnly && isOrtho(settings) && <AssessCard rx={rx} update={update} />}
+              {!readOnly && <ReportsCard rx={rx} update={update} />}
+              <PrintField label="Investigations" value={rx.clinical.investigations} onChange={(v) => setClin({ investigations: v })} on={rx.print.investigations} setOn={(b) => update((r) => ({ ...r, print: { ...r.print, investigations: b } }))} />
+              {!readOnly && pkgs.length > 0 && <div className="flex flex-wrap gap-1.5">{pkgs.map((k) => <Chip key={k.id} onClick={() => setClin({ investigations: addTests(rx.clinical.investigations, k.tests) })}>+ {k.name}</Chip>)}</div>}
+              {!readOnly && <TestPicker clin={rx.clinical} value={rx.clinical.investigations} onChange={(v) => setClin({ investigations: v })} usual={usualTests} patient={rx.patient} />}
+              <PrintField scope="notes" label="Clinical notes (private by default)" value={rx.clinical.notes} onChange={(v) => setClin({ notes: v })} on={rx.print.notes} setOn={(b) => update((r) => ({ ...r, print: { ...r.print, notes: b } }))} />
+              </fieldset>
+            )}
+          </Card></div>
+          {ortho && <WoundCard rx={rx} update={update} readOnly={!!readOnly} />}
+          <ProcedureNotes rx={rx} update={update} readOnly={!!readOnly} />
         </div>
+        <LivePreview rx={rx} />
       </div>
 
       {/* sticky action bar */}
@@ -499,6 +520,15 @@ function Builder() {
         onDone={(done) => { setReview(false); setRx(done); window.history.replaceState(null, '', `#/rx/${done.id}`); setPreview(true); }} />}
       {askDelRx && <DeleteRx rx={rx} onClose={() => setAskDelRx(false)} onDeleted={() => nav(rx.patientId ? `/patients/${rx.patientId}` : '/')} />}
       {saveTpl && <SaveTemplateModal rx={rx} onClose={() => setSaveTpl(false)} />}
+    </div>
+  );
+}
+
+/** one header style for every card: icon, title, small status on the right */
+function SectionHead({ icon, title, right, className = '' }: { icon: React.ReactNode; title: string; right?: React.ReactNode; className?: string }) {
+  return (
+    <div className={`mb-3 flex items-center justify-between gap-2 text-sm font-extrabold uppercase tracking-wide text-slate-500 ${className}`}>
+      <span className="flex items-center gap-1.5">{icon}{title}</span>{right}
     </div>
   );
 }
