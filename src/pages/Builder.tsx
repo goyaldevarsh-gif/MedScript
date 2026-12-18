@@ -93,7 +93,7 @@ function Builder() {
   const [tplPicker, setTplPicker] = useState(false);
   const starterRank = (t: Template) => { const top = TOP10.indexOf(t.sourceKey || ''); if (top >= 0) return top; const i = STARTERS.findIndex((s) => s.key === t.sourceKey); return i < 0 ? 999 : 10 + i; };
   const pastRx = useLiveQuery(() => db.prescriptions.orderBy('updatedAt').reverse().limit(400).toArray(), []) || [];
-  const quickTpls = (useLiveQuery(() => db.templates.toArray(), []) || []).filter((t) => isOrtho(settings) || !t.builtIn).sort((a, b) => Number(b.favourite) - Number(a.favourite) || Number(b.items.length > 0) - Number(a.items.length > 0) || starterRank(a) - starterRank(b) || a.name.localeCompare(b.name)).slice(0, 7);
+  const quickTpls = (useLiveQuery(() => db.templates.toArray(), []) || []).filter((t) => isOrtho(settings) || !t.builtIn).sort((a, b) => Number(b.favourite) - Number(a.favourite) || Number(b.items.length > 0) - Number(a.items.length > 0) || starterRank(a) - starterRank(b) || a.name.localeCompare(b.name)).slice(0, 5);
   const [saveTpl, setSaveTpl] = useState(false);
   const [nextPid, setNextPid] = useState('');
   const rxRef = useRef<Prescription | null>(null);
@@ -308,8 +308,8 @@ function Builder() {
   return (
     <div className="mx-auto max-w-7xl p-3 pb-32 sm:p-5 md:pb-28">
       {/* top bar */}
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        <h1 className="mr-auto whitespace-nowrap text-xl font-extrabold sm:text-2xl">{readOnly ? <span className="flex items-center gap-2"><Lock size={20} className="text-teal" /> {rx.rxNo}</span> : 'New Prescription'}</h1>
+      <div className="mb-2 flex flex-wrap items-center gap-2">
+        <h1 className="mr-auto whitespace-nowrap text-lg font-extrabold sm:text-xl">{readOnly ? <span className="flex items-center gap-2"><Lock size={20} className="text-teal" /> {rx.rxNo}</span> : 'New Prescription'}</h1>
         {!readOnly && (
           <span className="flex items-center gap-1.5 text-xs font-bold text-slate-500">
             {status === 'saving' ? <><Loader2 size={13} className="animate-spin" /> Saving…</> : status === 'saved' ? <><Check size={14} className="text-teal" /> Draft saved</> : hasContent(rx) ? 'Autosave on' : ''}
@@ -336,7 +336,7 @@ function Builder() {
         {!readOnly && (
           <label className="flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-600"><input type="checkbox" checked={rx.showInstr !== false} onChange={(e) => update((r) => ({ ...r, showInstr: e.target.checked }))} /> Instruction line</label>
         )}
-        {!readOnly && <Btn variant="secondary" size="sm" className="!px-3" onClick={() => setTplPicker(true)}><Layers size={16} /> Template</Btn>}
+        {!readOnly && <Btn variant="secondary" size="sm" className="!px-3" aria-label="Templates" onClick={() => setTplPicker(true)}><Layers size={16} /><span className="hidden sm:inline">Template</span></Btn>}
       </div>
 
       {unsetProfile && !readOnly && (
@@ -361,18 +361,18 @@ function Builder() {
       {!readOnly && !rx.patient.name.trim() && !rx.items.length && <div className="mb-3"><OvInbox compact /></div>}
       {!readOnly && rx.patientId && <FollowUpCard patientId={rx.patientId} curId={rx.id} hasItems={rx.items.length > 0} clinicName={(cid) => settings.clinics.find((c) => c.id === cid)?.name || ''} onApply={continueFrom} />}
       {!readOnly && !rx.items.length && !rx.clinical.diagnosis.trim() && quickTpls.length > 0 && (
-        <div className="mb-3 flex items-center gap-2 overflow-x-auto pb-1 scroll-thin lg:flex-wrap lg:overflow-visible" aria-label="Quick start">
-          <span className="shrink-0 text-xs font-extrabold uppercase tracking-wide text-slate-500">Quick start</span>
-          {quickTpls.map((t) => <Chip key={t.id} tone="teal" className="whitespace-nowrap" onClick={() => pickTemplate(t)}>{t.favourite ? '★ ' : ''}{t.name}{t.items.length ? ` · ${t.items.length} meds` : ''}</Chip>)}
-          <Chip className="whitespace-nowrap" onClick={() => setTplPicker(true)}>All templates</Chip>
+        <div className="mb-2 flex items-center gap-1.5 overflow-x-auto scroll-thin" aria-label="Quick start">
+          <span className="shrink-0 pr-1 text-xs font-bold text-slate-500">Quick start</span>
+          {quickTpls.map((t) => <Chip key={t.id} className="shrink-0 whitespace-nowrap !min-h-0 !py-1 !text-[13px] !font-semibold" onClick={() => pickTemplate(t)}>{t.favourite ? '★ ' : ''}{t.name}{t.items.length ? ` · ${t.items.length} meds` : ''}</Chip>)}
+          <Chip className="shrink-0 whitespace-nowrap !min-h-0 !border-dashed !py-1 !text-[13px] !font-semibold !text-slate-500" onClick={() => setTplPicker(true)}>All templates</Chip>
         </div>
       )}
       {!readOnly && (
-        <nav aria-label="Jump to section" className="sticky top-0 z-20 -mx-3 mb-3 border-b border-slate-200/70 bg-bg/90 px-3 py-2 backdrop-blur sm:-mx-5 sm:px-5">
+        <nav aria-label="Jump to section" className="sticky top-0 z-20 -mx-3 mb-3 border-b border-slate-200/70 bg-bg/90 px-3 py-1.5 backdrop-blur sm:-mx-5 sm:px-5">
           <div className="mx-auto grid max-w-7xl grid-cols-4 gap-2 sm:flex sm:gap-2.5">
             {([['rx-complaint', 'Complaint', ClipboardList], ['rx-exam', 'Exam', Stethoscope], ['rx-meds', 'Medicines', Pill], ['rx-advice', 'Advice', ListChecks]] as [string, string, typeof Pill][]).map(([id, label, Icon]) => (
               <button key={id} type="button" onClick={() => jumpTo(id)}
-                className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2 text-[13px] font-bold text-navy shadow-sm transition hover:border-brand hover:text-brand active:scale-95 sm:min-h-[36px] sm:px-4 sm:text-sm">
+                className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2 text-[13px] font-bold text-navy shadow-sm transition hover:border-brand hover:text-brand active:scale-95 sm:min-h-[32px] sm:px-3.5">
                 <Icon size={15} className="hidden text-slate-400 sm:block" aria-hidden />{label}
                 {id === 'rx-meds' && rx.items.length > 0 && <span className="rounded-full bg-navy px-1.5 text-[11px] leading-[18px] text-white">{rx.items.length}</span>}
               </button>
