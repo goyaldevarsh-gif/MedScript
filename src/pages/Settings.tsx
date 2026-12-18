@@ -31,10 +31,17 @@ const TABS = [
 /** four pages; each page holds a few sections. `of` lists the old section keys, so old links still land in the right place */
 type Sec = { id: string; l: string; i: typeof User; of: string[] };
 const GROUPS: { k: string; l: string; i: typeof User; secs: Sec[] }[] = [
-  { k: 'profile', l: 'Profile', i: User, secs: [{ id: 'who', l: 'Doctor and clinic', i: User, of: ['doctor', 'clinic'] }, { id: 'sign', l: 'Signature and seal', i: FileSignature, of: ['sign'] }] },
-  { k: 'prescription', l: 'Prescription', i: LayoutIcon, secs: [{ id: 'layout', l: 'Layout, language and QR', i: LayoutIcon, of: ['layout', 'lang', 'qr'] }, { id: 'quick', l: 'Shortcuts and favourites', i: Zap, of: ['short', 'favs'] }] },
-  { k: 'safety-data', l: 'Safety', i: ShieldAlert, secs: [{ id: 'safety', l: 'Drug safety checks', i: ShieldAlert, of: ['safety'] }] },
-  { k: 'app', l: 'App and backup', i: Smartphone, secs: [{ id: 'app', l: 'App and backup', i: Smartphone, of: ['app', 'backup'] }] },
+  { k: 'profile', l: 'Profile', i: User, secs: [
+    { id: 'doctor', l: 'Doctor profile', i: User, of: ['doctor'] }, { id: 'clinic', l: 'Clinic profile', i: Building2, of: ['clinic'] },
+    { id: 'sign', l: 'Signature and sample', i: FileSignature, of: ['sign'] }, { id: 'seal', l: 'Seal and stamp', i: Stamp, of: ['seal'] }] },
+  { k: 'prescription', l: 'Prescription', i: LayoutIcon, secs: [
+    { id: 'layout', l: 'Prescription layout', i: LayoutIcon, of: ['layout'] }, { id: 'lang', l: 'Default language', i: Languages, of: ['lang'] }, { id: 'qr', l: 'QR codes', i: QrCodeIcon, of: ['qr'] },
+    { id: 'short', l: 'Text shortcuts', i: Zap, of: ['short'] }, { id: 'favs', l: 'Favourite medicines', i: Pill, of: ['favs'] }] },
+  { k: 'safety-data', l: 'Safety and data', i: ShieldAlert, secs: [
+    { id: 'safety', l: 'Drug safety checks', i: ShieldAlert, of: ['safety'] }, { id: 'backup', l: 'Backup and restore', i: Cloud, of: ['backup'] }] },
+  { k: 'app', l: 'App', i: Smartphone, secs: [
+    { id: 'stock', l: 'Stock', i: Pill, of: ['stock'] }, { id: 'ov', l: 'OrthoVault link', i: Cloud, of: ['ov'] },
+    { id: 'desk', l: 'Reception desk', i: User, of: ['desk'] }, { id: 'app', l: 'Install and updates', i: Smartphone, of: ['app'] }] },
 ];
 
 export default function SettingsPage() {
@@ -46,12 +53,21 @@ export default function SettingsPage() {
   const want = group.secs.find((x) => x.of.includes(raw))?.id ?? group.secs[0].id;
   if (!s) return <div className="flex h-64 items-center justify-center"><Spinner /></div>;
   const body: Record<string, React.ReactNode> = {
-    who: <><DoctorCard s={s} /><ClinicsCard s={s} /></>,
-    sign: <><SignatureCard s={s} /><SealCard s={s} /><SamplePreview /></>,
-    layout: <><LayoutCard s={s} /><LangCard s={s} /><QrCard s={s} /></>,
-    quick: <><ShortcutsCard s={s} /><FavCard /></>,
+    doctor: <DoctorCard s={s} />,
+    clinic: <ClinicsCard s={s} />,
+    sign: <><SignatureCard s={s} /><SamplePreview /></>,
+    seal: <SealCard s={s} />,
+    layout: <LayoutCard s={s} />,
+    lang: <LangCard s={s} />,
+    qr: <QrCard s={s} />,
+    short: <ShortcutsCard s={s} />,
+    favs: <FavCard />,
     safety: <SafetyRules s={s} />,
-    app: <><Link to="/stock" className="mb-3 block rounded-2xl border border-slate-200 bg-white p-4 text-sm font-extrabold">Stock: splints, braces, bandages <span className="font-semibold text-slate-500">(count what you have)</span></Link><OvLinkCard s={s} /><DeskCard s={s} /><AppCard /><BackupCard s={s} /></>,
+    backup: <BackupCard s={s} />,
+    stock: <Link to="/stock" className="block rounded-2xl border border-slate-200 bg-white p-4 text-sm font-extrabold">Stock: splints, braces, bandages <span className="font-semibold text-slate-500">(count what you have)</span></Link>,
+    ov: <OvLinkCard s={s} />,
+    desk: <DeskCard s={s} />,
+    app: <AppCard />,
   };
   return (
     <div className="mx-auto max-w-6xl p-4 sm:p-6">
