@@ -57,3 +57,86 @@ export function ottawaKnee(a: { age55: boolean; patella: boolean; fibula: boolea
 export function oxfordBand(total: number): string | null {
   if (!ok(total, 0, 48)) return null; return total >= 40 ? 'Satisfactory joint function' : total >= 30 ? 'Mild to moderate problems' : total >= 20 ? 'Moderate to severe problems' : 'Severe problems, may need surgery';
 }
+
+/* ---------- body size and surgery ---------- */
+/** Mosteller BSA (m²), Devine ideal weight, Boer lean weight, Mifflin-St Jeor resting energy (kcal/day) */
+export function bodySize(kg: number, cm: number, male: boolean, age: number): { bsa: number; ibw: number; lbw: number; bmr: number | null } | null {
+  if (!(ok(kg, 2, 300) && ok(cm, 40, 250))) return null;
+  const inchOver60 = Math.max(0, cm / 2.54 - 60);
+  const ibw = r1((male ? 50 : 45.5) + 2.3 * inchOver60);
+  const lbw = r1(male ? 0.407 * kg + 0.267 * cm - 19.2 : 0.252 * kg + 0.473 * cm - 48.3);
+  const bmr = age > 0 ? Math.round(10 * kg + 6.25 * cm - 5 * age + (male ? 5 : -161)) : null;
+  return { bsa: r2(Math.sqrt((cm * kg) / 3600)), ibw, lbw, bmr };
+}
+/** blood lost, estimated from the Hb fall: blood volume x (Hb before - Hb after) / average Hb */
+export function ebl(kg: number, female: boolean, hbPre: number, hbPost: number): { ebv: number; ml: number } | null {
+  if (!(kg > 0 && ok(hbPre, 3, 25) && ok(hbPost, 3, 25))) return null;
+  const ebv = Math.round(kg * (female ? 65 : 70)); const avg = (hbPre + hbPost) / 2;
+  return { ebv, ml: Math.max(0, Math.round((ebv * (hbPre - hbPost)) / avg)) };
+}
+/** tourniquet time: the usual 2 hour limit */
+export function tourniquet(min: number): string | null {
+  if (!ok(min, 0, 600)) return null;
+  return min < 60 ? 'Well within the usual limit' : min < 90 ? 'Within the usual limit' : min < 120 ? 'Approaching 2 hours: consider releasing for reperfusion' : 'Over 2 hours: release and allow 10 to 20 minutes of reperfusion before re-inflating';
+}
+/** mid-parental (genetic target) height in cm, with the usual 8.5 cm range */
+export function midParental(father: number, mother: number, boy: boolean): { target: number; lo: number; hi: number } | null {
+  if (!(ok(father, 120, 230) && ok(mother, 120, 230))) return null;
+  const t = r1((father + mother + (boy ? 13 : -13)) / 2); return { target: t, lo: r1(t - 8.5), hi: r1(t + 8.5) };
+}
+
+/* ---------- X-ray measurements: type the angle you measured, get the band ---------- */
+export interface Measure { k: string; name: string; unit: string; group: string; bands: [number, string][]; last: string; note?: string }
+export const MEASURES: Measure[] = [
+  { k: 'hka', group: 'Alignment', name: 'HKA angle (hip-knee-ankle)', unit: '°', bands: [[-3, 'Varus (more than 3°)'], [3.01, 'Normal (within 3°)']], last: 'Valgus (more than 3°)', note: 'Type varus as a minus number and valgus as a plus number.' },
+  { k: 'mad', group: 'Alignment', name: 'MAD (mechanical axis deviation)', unit: 'mm', bands: [[1, 'Lateral to normal (valgus)'], [15.01, 'Normal (1 to 15 mm medial)']], last: 'More medial (varus)', note: 'Distance of the mechanical axis from the knee centre. Medial is plus, lateral is minus.' },
+  { k: 'mldfa', group: 'Alignment', name: 'mLDFA (mechanical lateral distal femoral angle)', unit: '°', bands: [[85, 'Femoral valgus (under 85°)'], [90.01, 'Normal (85 to 90°)']], last: 'Femoral varus (over 90°)' },
+  { k: 'mpta', group: 'Alignment', name: 'MPTA (mechanical medial proximal tibial angle)', unit: '°', bands: [[85, 'Tibial varus (under 85°)'], [90.01, 'Normal (85 to 90°)']], last: 'Tibial valgus (over 90°)' },
+  { k: 'jlca', group: 'Alignment', name: 'JLCA (joint line convergence angle)', unit: '°', bands: [[0, 'Check the measurement (negative)'], [2.01, 'Normal (0 to 2°)']], last: 'Increased (over 2°): cartilage loss or ligament laxity' },
+  { k: 'aldfa', group: 'Alignment', name: 'aLDFA (anatomical lateral distal femoral angle)', unit: '°', bands: [[79, 'Below normal (under 79°)'], [83.01, 'Normal (79 to 83°)']], last: 'Above normal (over 83°)' },
+  { k: 'ampta', group: 'Alignment', name: 'aMPTA (anatomical medial proximal tibial angle)', unit: '°', bands: [[85, 'Below normal (under 85°)'], [90.01, 'Normal (85 to 90°)']], last: 'Above normal (over 90°)' },
+  { k: 'cd', group: 'Knee and patella', name: 'Caton-Deschamps index', unit: '', bands: [[0.6, 'Patella baja (under 0.6)'], [0.8, 'Low-normal (0.6 to 0.8)'], [1.21, 'Normal (0.8 to 1.2)']], last: 'Patella alta (over 1.2)' },
+  { k: 'bp', group: 'Knee and patella', name: 'Blackburne-Peel ratio', unit: '', bands: [[0.5, 'Patella baja (under 0.5)'], [1.01, 'Normal (0.5 to 1.0)']], last: 'Patella alta (over 1.0)' },
+  { k: 'tttg', group: 'Knee and patella', name: 'TT-TG distance', unit: 'mm', bands: [[15, 'Normal (under 15 mm)'], [20, 'Borderline (15 to 20 mm)']], last: 'Abnormal (20 mm or more): patellar instability risk' },
+  { k: 'slope', group: 'Knee and patella', name: 'Posterior tibial slope', unit: '°', bands: [[5, 'Low (under 5°)'], [11, 'Normal (5 to 10°)']], last: 'Steep (11° or more)' },
+  { k: 'qangle', group: 'Knee and patella', name: 'Q angle', unit: '°', bands: [[10, 'Low (under 10°)'], [18, 'Normal (10 to 17°)'], [20.01, 'Increased (18 to 20°)']], last: 'Abnormal (over 20°)', note: 'Men about 10 to 14°, women about 15 to 17°.' },
+  { k: 'sulcus', group: 'Knee and patella', name: 'Sulcus angle (trochlea)', unit: '°', bands: [[145.01, 'Normal (up to 145°)']], last: 'Flat trochlea, dysplasia (over 145°)' },
+  { k: 'congr', group: 'Knee and patella', name: 'Congruence angle (Merchant)', unit: '°', bands: [[16.01, 'Normal (up to +16°)']], last: 'Lateral patellar subluxation (over +16°)' },
+  { k: 'lcea', group: 'Hip', name: 'Lateral centre-edge angle (LCEA)', unit: '°', bands: [[20, 'Dysplasia (under 20°)'], [25, 'Borderline (20 to 25°)'], [40, 'Normal (25 to 39°)']], last: 'Over-coverage, pincer (40° or more)' },
+  { k: 'tonnis', group: 'Hip', name: 'Tönnis angle (acetabular inclination)', unit: '°', bands: [[0, 'Negative: pincer or retroversion pattern'], [10.01, 'Normal (0 to 10°)']], last: 'Increased (over 10°): steep roof, dysplasia' },
+  { k: 'sharp', group: 'Hip', name: 'Sharp angle', unit: '°', bands: [[45.01, 'Normal (up to 45°)']], last: 'Acetabular dysplasia (over 45°)' },
+  { k: 'alpha', group: 'Hip', name: 'Alpha angle (cam FAI)', unit: '°', bands: [[55.01, 'Normal (55° or less)']], last: 'Cam morphology (over 55°)' },
+  { k: 'offset', group: 'Hip', name: 'Head-neck offset ratio', unit: '', bands: [[0.17, 'Reduced (under 0.17): cam risk']], last: 'Normal (0.17 or more)', note: 'Anterior offset divided by head diameter.' },
+  { k: 'lld', group: 'Hip', name: 'Limb length discrepancy', unit: 'cm', bands: [[2, 'Under 2 cm: observe or a shoe raise'], [5, '2 to 5 cm: shoe lift, or epiphysiodesis in a growing child']], last: 'Over 5 cm: lengthening or shortening procedures are considered' },
+  { k: 'sva', group: 'Spine', name: 'Sagittal vertical axis (SVA)', unit: 'mm', bands: [[50, 'Normal (under 50 mm)']], last: 'Positive sagittal imbalance (50 mm or more)' },
+  { k: 'pi', group: 'Spine', name: 'Pelvic incidence (PI)', unit: '°', bands: [[40, 'Low (under 40°)'], [65.01, 'Typical (40 to 65°)']], last: 'High (over 65°)' },
+  { k: 'pt', group: 'Spine', name: 'Pelvic tilt (PT)', unit: '°', bands: [[20, 'Normal (under 20°)']], last: 'High (20° or more): pelvis tilted back to compensate' },
+  { k: 'pill', group: 'Spine', name: 'PI minus lumbar lordosis (mismatch)', unit: '°', bands: [[10, 'Matched (under 10°)'], [20.01, 'Moderate mismatch (10 to 20°)']], last: 'Marked mismatch (over 20°)' },
+];
+export function measureBand(k: string, v: number): { name: string; unit: string; label: string } | null {
+  const m = MEASURES.find((x) => x.k === k); if (!m || !Number.isFinite(v)) return null;
+  const hit = m.bands.find(([lim]) => v < lim); return { name: m.name, unit: m.unit, label: hit ? hit[1] : m.last };
+}
+
+/* ---------- outcome scores: the patient fills the form, the doctor enters the section scores ---------- */
+/** Oswestry Disability Index: 10 sections scored 0-5 (leave a section out if it was not answered) */
+export function odi(sections: (number | null)[]): { pct: number; band: string } | null {
+  const a = sections.filter((x): x is number => x !== null && Number.isFinite(x)); if (a.length < 8 || a.some((x) => x < 0 || x > 5)) return null;
+  const pct = Math.round((a.reduce((s, x) => s + x, 0) / (5 * a.length)) * 100);
+  return { pct, band: pct <= 20 ? 'Minimal disability' : pct <= 40 ? 'Moderate disability' : pct <= 60 ? 'Severe disability' : pct <= 80 ? 'Crippled' : 'Bed-bound or exaggerating' };
+}
+/** QuickDASH: 11 items scored 1-5, at least 10 answered. 0 = no disability, 100 = most severe. */
+export function quickDash(items: (number | null)[]): number | null {
+  const a = items.filter((x): x is number => x !== null && Number.isFinite(x)); if (a.length < 10 || a.some((x) => x < 1 || x > 5)) return null;
+  return r1((a.reduce((s, x) => s + x, 0) / a.length - 1) * 25);
+}
+/** WOMAC (0-4 version): pain 0-20, stiffness 0-8, function 0-68. Higher is worse. */
+export function womac(pain: number, stiff: number, func: number): { total: number; pct: number } | null {
+  if (!(ok(pain, 0, 20) && ok(stiff, 0, 8) && ok(func, 0, 68))) return null;
+  const total = pain + stiff + func; return { total, pct: Math.round((total / 96) * 100) };
+}
+/** Harris Hip Score: pain 0-44, function 0-47, deformity 0-4, range of movement 0-5 */
+export function harris(pain: number, func: number, deform: number, rom: number): { total: number; band: string } | null {
+  if (!(ok(pain, 0, 44) && ok(func, 0, 47) && ok(deform, 0, 4) && ok(rom, 0, 5))) return null;
+  const total = Math.round(pain + func + deform + rom); return { total, band: total >= 90 ? 'Excellent' : total >= 80 ? 'Good' : total >= 70 ? 'Fair' : 'Poor' };
+}

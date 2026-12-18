@@ -3,7 +3,7 @@ import { Btn, Chip } from './ui';
 import { bmi, crcl, crclNote } from '../data/classify';
 import { ageYears } from '../lib/age';
 import { KID, LA, abl, kidDose, laMax, periop, since, type KidDrug, type LaDrug } from '../lib/calcs';
-import ScoreCalc, { SCORES, type ScoreKey } from './ScoreCalc';
+import ScoreCalc, { SCORES, SCORE_GROUPS, type ScoreKey } from './ScoreCalc';
 import type { Patient } from '../lib/types';
 
 const CALCS = [
@@ -33,9 +33,9 @@ export default function CalcPanel({ patient, onNote }: { patient: Patient; onNot
   return (
     <div className="space-y-3">
       <select className="field" value={k} onChange={(e) => setK(e.target.value as K | ScoreKey)} aria-label="Calculator">
-        <optgroup label="OPD scores">{SCORES.map((c) => <option key={c.k} value={c.k}>{c.l}</option>)}</optgroup>
-        <optgroup label="Body and dose">{CALCS.map((c) => <option key={c.k} value={c.k}>{c.l}</option>)}</optgroup></select>
-      {isScore && <ScoreCalc key={k} k={k as ScoreKey} age={age} onNote={onNote} />}
+        {SCORE_GROUPS.map((g) => <optgroup key={g.g} label={g.g}>{g.items.map((c) => <option key={c.k} value={c.k}>{c.l}</option>)}</optgroup>)}
+        <optgroup label="Dose and other">{CALCS.map((c) => <option key={c.k} value={c.k}>{c.l}</option>)}</optgroup></select>
+      {isScore && <ScoreCalc key={k} k={k as ScoreKey} age={age} kg={kg} female={female} onNote={onNote} />}
       {!isScore && k !== 'since' && <In label="Weight (kg)" v={w} set={setW} />}
       {k === 'bmi' && <><In label="Height (cm)" v={h} set={setH} />{b && <Out note={`BMI ${b.v} (${b.label})`} onNote={onNote}><b>{b.v}</b> kg/m² · {b.label}</Out>}</>}
       {k === 'crcl' && <><In label="Serum creatinine (mg/dL)" v={cr} set={setCr} /><div className="text-xs text-slate-500">Uses age {age || '?'} and sex from the patient. Cockcroft-Gault.</div>
