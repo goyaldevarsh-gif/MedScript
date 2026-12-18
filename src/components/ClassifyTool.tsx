@@ -19,7 +19,7 @@ export default function ClassifyTool({ patient, onDiagnosis, onNote }: { patient
           <div className="space-y-3">
             <div className="flex gap-2"><Chip active={tab === 'cls'} onClick={() => setTab('cls')}><ListChecks size={14} className="mr-1" /> Classifications</Chip><Chip active={tab === 'calc'} onClick={() => setTab('calc')}><Calculator size={14} className="mr-1" /> Calculators</Chip></div>
             {tab === 'cls' && !cur && (<>
-              <input className="field" placeholder="Search: Garden, Schatzker, hip, ankle…" value={q} onChange={(e) => setQ(e.target.value)} />
+              <input className="field" placeholder="Search by name or area: Garden, shoulder, spine, hand, child…" value={q} onChange={(e) => setQ(e.target.value)} />
               <div className="grid gap-2 sm:grid-cols-2">{list.map((c) => <button key={c.id} type="button" className="rounded-xl border border-slate-200 bg-white p-3 text-left hover:border-brand" onClick={() => setSel(c.id)}><div className="text-sm font-extrabold">{c.name}</div><div className="text-xs text-slate-500">{c.area}</div></button>)}</div>
               {!list.length && <div className="text-sm text-slate-500">No classification with that name.</div>}
             </>)}

@@ -3,6 +3,7 @@ import { Btn, Chip } from './ui';
 import { bmi, crcl, crclNote } from '../data/classify';
 import { ageYears } from '../lib/age';
 import { KID, LA, abl, kidDose, laMax, periop, since, type KidDrug, type LaDrug } from '../lib/calcs';
+import ScoreCalc, { SCORES, type ScoreKey } from './ScoreCalc';
 import type { Patient } from '../lib/types';
 
 const CALCS = [
@@ -20,7 +21,8 @@ function Out({ children, note, onNote }: { children: React.ReactNode; note: stri
 
 /** One calculator at a time, picked from a list. Nothing goes on the prescription unless the doctor taps Add to notes. */
 export default function CalcPanel({ patient, onNote }: { patient: Patient; onNote: (t: string) => void }) {
-  const [k, setK] = useState<K>('bmi');
+  const [k, setK] = useState<K | ScoreKey>('bmi');
+  const isScore = SCORES.some((x) => x.k === k);
   const [w, setW] = useState(patient.weight || ''); const [h, setH] = useState(''); const [cr, setCr] = useState('');
   const [drug, setDrug] = useState<LaDrug>('lido'); const [adr, setAdr] = useState(false);
   const [hb, setHb] = useState(''); const [hbMin, setHbMin] = useState('8');
@@ -30,8 +32,11 @@ export default function CalcPanel({ patient, onNote }: { patient: Patient; onNot
   const la = laMax(drug, adr, kg); const bl = abl(kg, female, Number(hb), Number(hbMin)); const pp = periop(kg); const kdose = kidDose(kd, kg); const sn = since(dt);
   return (
     <div className="space-y-3">
-      <select className="field" value={k} onChange={(e) => setK(e.target.value as K)} aria-label="Calculator">{CALCS.map((c) => <option key={c.k} value={c.k}>{c.l}</option>)}</select>
-      {k !== 'since' && <In label="Weight (kg)" v={w} set={setW} />}
+      <select className="field" value={k} onChange={(e) => setK(e.target.value as K | ScoreKey)} aria-label="Calculator">
+        <optgroup label="OPD scores">{SCORES.map((c) => <option key={c.k} value={c.k}>{c.l}</option>)}</optgroup>
+        <optgroup label="Body and dose">{CALCS.map((c) => <option key={c.k} value={c.k}>{c.l}</option>)}</optgroup></select>
+      {isScore && <ScoreCalc key={k} k={k as ScoreKey} age={age} onNote={onNote} />}
+      {!isScore && k !== 'since' && <In label="Weight (kg)" v={w} set={setW} />}
       {k === 'bmi' && <><In label="Height (cm)" v={h} set={setH} />{b && <Out note={`BMI ${b.v} (${b.label})`} onNote={onNote}><b>{b.v}</b> kg/m² · {b.label}</Out>}</>}
       {k === 'crcl' && <><In label="Serum creatinine (mg/dL)" v={cr} set={setCr} /><div className="text-xs text-slate-500">Uses age {age || '?'} and sex from the patient. Cockcroft-Gault.</div>
         {cc !== null && <Out note={`CrCl ${cc} mL/min (creatinine ${cr})`} onNote={onNote}><b>{cc}</b> mL/min · {crclNote(cc)}</Out>}</>}
@@ -52,7 +57,7 @@ export default function CalcPanel({ patient, onNote }: { patient: Patient; onNot
           <b>{kdose.mg} mg</b> per dose, {KID[kd].every} ({KID[kd].perKg} mg/kg). Daily maximum {kdose.dayMax} mg.<div>{kdose.ml.map((m) => `${m.ml} mL of ${m.l}`).join(' or ')}</div><div className="text-xs text-slate-500">Check the strength on the bottle.</div></Out>}</>}
       {k === 'since' && <><label className="block"><span className="lbl">Date of injury or surgery</span><input type="date" className="field" value={dt} onChange={(e) => setDt(e.target.value)} /></label>
         {sn && <Out note={`${sn.text} since injury/surgery (${dt})`} onNote={onNote}><b>{sn.text}</b></Out>}</>}
-      <div className="text-[11px] text-slate-500">Typical adult or standard values. Check against your own protocol.</div>
+      {!isScore && <div className="text-[11px] text-slate-500">Typical adult or standard values. Check against your own protocol.</div>}
     </div>
   );
 }
