@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Zap, QrCode as QrCodeIcon, BadgeCheck, Building2, Cloud, Download, Eye, FileSignature, Layout as LayoutIcon, Pill, Plus, Smartphone, Star, Trash2, Upload, User, Stamp, Languages, Check, AlertTriangle, ShieldAlert, Printer, Menu, ChevronDown } from 'lucide-react';
+import { Zap, QrCode as QrCodeIcon, BadgeCheck, Building2, Cloud, Download, Eye, FileSignature, Layout as LayoutIcon, Pill, Plus, Smartphone, Star, Trash2, Upload, User, Stamp, Languages, Check, AlertTriangle, ShieldAlert, Printer, ChevronDown } from 'lucide-react';
 import type { AppSettings, Clinic, Doctor, Lang, Prescription } from '../lib/types';
 import { db, exportAll, importAll, toggleFavourite, updateSettings, useMedicineIndex, useSettings, wipeAll } from '../lib/db';
 import OvLinkCard from '../components/OvLinkCard';
@@ -28,71 +28,67 @@ const TABS = [
   { k: 'qr', l: 'QR codes', i: QrCodeIcon }, { k: 'short', l: 'Text shortcuts', i: Zap }, { k: 'layout', l: 'Prescription layout', i: LayoutIcon }, { k: 'lang', l: 'Default language', i: Languages }, { k: 'favs', l: 'Favourite medicines', i: Pill },
   { k: 'safety', l: 'Drug safety checks', i: ShieldAlert }, { k: 'backup', l: 'Backup & restore', i: Cloud }, { k: 'app', l: 'Application', i: Smartphone },
 ] as const;
-/** the same tabs, gathered so a person can find the one they want */
-const GROUPS: { l: string; keys: string[] }[] = [
-  { l: 'Profile', keys: ['doctor', 'clinic', 'sign'] },
-  { l: 'Prescription', keys: ['layout', 'lang', 'short', 'favs', 'qr'] },
-  { l: 'Safety and data', keys: ['safety', 'backup'] },
-  { l: 'App', keys: ['app'] },
+/** four pages; each holds its sections as folds, so nothing is hidden behind a long list of tabs */
+const GROUPS: { k: string; l: string; i: typeof User; keys: string[] }[] = [
+  { k: 'profile', l: 'Profile', i: User, keys: ['doctor', 'clinic', 'sign'] },
+  { k: 'prescription', l: 'Prescription', i: LayoutIcon, keys: ['layout', 'lang', 'short', 'favs', 'qr'] },
+  { k: 'safety-data', l: 'Safety and data', i: ShieldAlert, keys: ['safety', 'backup'] },
+  { k: 'app', l: 'App', i: Smartphone, keys: ['app'] },
 ];
 
 export default function SettingsPage() {
   const s = useSettings();
   const [sp, setSp] = useSearchParams();
-  const tab = sp.get('tab') || 'doctor';
+  const raw = sp.get('tab') || 'doctor';
+  // old links use a section key (?tab=layout); new ones use a page key (?tab=prescription)
+  const group = GROUPS.find((g) => g.k === raw) ?? GROUPS.find((g) => g.keys.includes(raw)) ?? GROUPS[0];
+  const want = group.keys.includes(raw) ? raw : group.keys[0];
   if (!s) return <div className="flex h-64 items-center justify-center"><Spinner /></div>;
+  const body: Record<string, React.ReactNode> = {
+    doctor: <DoctorCard s={s} />,
+    clinic: <ClinicsCard s={s} />,
+    sign: <><SignatureCard s={s} /><SealCard s={s} /><SamplePreview /></>,
+    qr: <QrCard s={s} />,
+    short: <ShortcutsCard s={s} />,
+    layout: <LayoutCard s={s} />,
+    lang: <LangCard s={s} />,
+    favs: <FavCard />,
+    safety: <SafetyRules s={s} />,
+    backup: <BackupCard s={s} />,
+    app: <><Link to="/stock" className="mb-3 block rounded-2xl border border-slate-200 bg-white p-4 text-sm font-extrabold">Stock: splints, braces, bandages <span className="font-semibold text-slate-500">(count what you have)</span></Link><OvLinkCard s={s} /><DeskCard s={s} /><AppCard /></>,
+  };
   return (
     <div className="mx-auto max-w-6xl p-4 sm:p-6">
       <h1 className="mb-4 text-2xl font-extrabold">Settings</h1>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-[230px_minmax(0,1fr)]">
-        <SettingsNav tab={tab} onPick={(k) => setSp({ tab: k }, { replace: true })} />
-        <div className="min-w-0 space-y-4">
-          {tab === 'doctor' && <DoctorCard s={s} />}
-          {tab === 'clinic' && <ClinicsCard s={s} />}
-          {tab === 'sign' && <><SignatureCard s={s} /><SealCard s={s} /><SamplePreview /></>}
-          {tab === 'qr' && <QrCard s={s} />}
-          {tab === 'short' && <ShortcutsCard s={s} />}
-          {tab === 'layout' && <LayoutCard s={s} />}
-          {tab === 'lang' && <LangCard s={s} />}
-          {tab === 'favs' && <FavCard />}
-          {tab === 'safety' && <SafetyRules s={s} />}
-          {tab === 'backup' && <BackupCard s={s} />}
-          {tab === 'app' && <><Link to="/stock" className="mb-3 block rounded-2xl border border-slate-200 bg-white p-4 text-sm font-extrabold">Stock: splints, braces, bandages <span className="font-semibold text-slate-500">(count what you have)</span></Link><OvLinkCard s={s} /><DeskCard s={s} /><AppCard /></>}
+        <nav aria-label="Settings pages" className="grid grid-cols-2 gap-1.5 md:grid-cols-1 md:self-start">
+          {GROUPS.map((g) => (
+            <button key={g.k} type="button" onClick={() => setSp({ tab: g.k }, { replace: true })} className={cx('flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-left text-sm font-bold transition', group.k === g.k ? 'bg-navy text-white' : 'bg-white text-navy hover:bg-slate-100 md:bg-transparent')}>
+              <g.i size={17} /> {g.l}
+            </button>
+          ))}
+        </nav>
+        <div className="min-w-0 space-y-3" key={group.k}>
+          {group.keys.length === 1 ? body[group.keys[0]] : group.keys.map((k) => {
+            const t = TABS.find((x) => x.k === k)!;
+            return <Fold key={k} title={t.l} icon={<t.i size={17} />} defaultOpen={k === want}>{body[k]}</Fold>;
+          })}
         </div>
       </div>
     </div>
   );
 }
 
-/** phone: one menu button that shows where you are and opens the grouped list; computer: the grouped list always open */
-function SettingsNav({ tab, onPick }: { tab: string; onPick: (k: string) => void }) {
-  const [open, setOpen] = useState(false);
-  const cur = TABS.find((t) => t.k === tab) ?? TABS[0];
-  const list = (
-    <div className="space-y-3">
-      {GROUPS.map((g) => (
-        <div key={g.l}>
-          <div className="mb-1 px-3.5 text-xs font-extrabold uppercase tracking-wide text-slate-500">{g.l}</div>
-          <div className="space-y-0.5">
-            {g.keys.map((k) => { const t = TABS.find((x) => x.k === k)!; return (
-              <button key={k} type="button" onClick={() => { onPick(k); setOpen(false); }} className={cx('flex w-full items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-left text-sm font-bold transition', tab === k ? 'bg-navy text-white' : 'text-navy hover:bg-slate-100')}>
-                <t.i size={17} /> {t.l}
-              </button>); })}
-          </div>
-        </div>
-      ))}
-    </div>
-  );
+/** a section that opens and closes; its content is only built while open */
+function Fold({ title, icon, defaultOpen, children }: { title: string; icon: React.ReactNode; defaultOpen: boolean; children: React.ReactNode }) {
+  const [open, setOpen] = useState(defaultOpen);
   return (
-    <nav aria-label="Settings sections">
-      <div className="md:hidden">
-        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex w-full items-center gap-2.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-left text-sm font-bold text-navy shadow-sm">
-          <Menu size={18} /> <span className="mr-auto flex items-center gap-2"><cur.i size={16} /> {cur.l}</span> <ChevronDown size={16} className={open ? 'rotate-180' : ''} />
-        </button>
-        {open && <div className="mt-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-lg">{list}</div>}
-      </div>
-      <div className="hidden md:block">{list}</div>
-    </nav>
+    <section className="rounded-2xl border border-slate-200 bg-white">
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex w-full items-center gap-2.5 px-4 py-3 text-left text-sm font-extrabold text-navy">
+        {icon}<span className="mr-auto">{title}</span><ChevronDown size={17} className={cx('text-slate-400 transition', open && 'rotate-180')} />
+      </button>
+      {open && <div className="space-y-5 border-t border-slate-200 p-1 sm:p-2 [&_.card]:!border-0 [&_.card]:!bg-transparent [&_.card]:!shadow-none">{children}</div>}
+    </section>
   );
 }
 
