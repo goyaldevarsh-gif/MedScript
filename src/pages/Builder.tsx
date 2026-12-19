@@ -315,9 +315,24 @@ function Builder() {
   const itemWarnAll = warnings.filter((w) => w.level !== 'info' && w.itemId);
   const unsetProfile = !settings.doctor.fullName.trim() || !settings.doctor.regNo.trim();
 
+  const jumpNav = (
+    <nav aria-label="Jump to section">
+      <div className="mx-auto grid max-w-7xl grid-cols-4 gap-2 sm:flex sm:gap-2.5 sm:items-center">
+        {([['rx-complaint', 'Complaint', ClipboardList], ['rx-exam', 'Exam', Stethoscope], ['rx-meds', 'Medicines', Pill], ['rx-advice', 'Advice', ListChecks]] as [string, string, typeof Pill][]).map(([id, label, Icon]) => (
+          <button key={id} type="button" onClick={() => jumpTo(id)}
+            className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2 text-[13px] font-bold text-navy shadow-sm transition hover:border-brand hover:text-brand active:scale-95 sm:min-h-[32px] sm:px-3.5">
+            <Icon size={15} className="hidden text-slate-400 sm:block" aria-hidden />{label}
+            {id === 'rx-meds' && rx.items.length > 0 && <span className="rounded-full bg-navy px-1.5 text-[11px] leading-[18px] text-white">{rx.items.length}</span>}
+          </button>
+        ))}
+        <button type="button" onClick={togglePreview} className="hidden min-h-[32px] items-center gap-1.5 rounded-lg border border-brand bg-white px-3.5 text-[13px] font-bold text-brand shadow-sm transition hover:bg-brand hover:text-white active:scale-95 sm:ml-auto sm:inline-flex"><Eye size={15} aria-hidden />{liveOpen ? 'Hide preview' : 'Preview'}</button>
+      </div>
+    </nav>
+  );
+
   return (
     <div className="mx-auto max-w-7xl p-3 pb-32 sm:p-5 md:pb-28">
-      <div className={readOnly ? '' : 'sticky top-0 z-20 -mx-3 -mt-3 mb-3 border-b border-slate-200/70 bg-bg/95 px-3 pb-2 pt-3 backdrop-blur sm:-mx-5 sm:-mt-5 sm:px-5 sm:pt-4'}>
+      <div className={readOnly ? '' : 'md:sticky md:top-0 md:z-20 -mx-3 -mt-3 mb-3 px-3 pb-2 pt-3 md:border-b md:border-slate-200/70 md:bg-bg/95 md:backdrop-blur sm:-mx-5 sm:-mt-5 sm:px-5 sm:pt-4'}>
       {/* top bar */}
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <h1 className="mr-auto whitespace-nowrap text-lg font-extrabold sm:text-xl">{readOnly ? <span className="flex items-center gap-2"><Lock size={20} className="text-teal" /> {rx.rxNo}</span> : 'New Prescription'}</h1>
@@ -378,21 +393,9 @@ function Builder() {
           <Chip className="shrink-0 whitespace-nowrap !min-h-0 !border-dashed !py-1 !text-[13px] !font-semibold !text-slate-500" onClick={() => setTplPicker(true)}>All templates</Chip>
         </div>
       )}
-      {!readOnly && (
-        <nav aria-label="Jump to section">
-          <div className="mx-auto grid max-w-7xl grid-cols-4 gap-2 sm:flex sm:gap-2.5 sm:items-center">
-            {([['rx-complaint', 'Complaint', ClipboardList], ['rx-exam', 'Exam', Stethoscope], ['rx-meds', 'Medicines', Pill], ['rx-advice', 'Advice', ListChecks]] as [string, string, typeof Pill][]).map(([id, label, Icon]) => (
-              <button key={id} type="button" onClick={() => jumpTo(id)}
-                className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2 text-[13px] font-bold text-navy shadow-sm transition hover:border-brand hover:text-brand active:scale-95 sm:min-h-[32px] sm:px-3.5">
-                <Icon size={15} className="hidden text-slate-400 sm:block" aria-hidden />{label}
-                {id === 'rx-meds' && rx.items.length > 0 && <span className="rounded-full bg-navy px-1.5 text-[11px] leading-[18px] text-white">{rx.items.length}</span>}
-              </button>
-            ))}
-            <button type="button" onClick={togglePreview} className="hidden min-h-[32px] items-center gap-1.5 rounded-lg border border-brand bg-white px-3.5 text-[13px] font-bold text-brand shadow-sm transition hover:bg-brand hover:text-white active:scale-95 sm:ml-auto sm:inline-flex"><Eye size={15} aria-hidden />{liveOpen ? 'Hide preview' : 'Preview'}</button>
-          </div>
-        </nav>
-      )}
+      {!readOnly && <div className="hidden md:block">{jumpNav}</div>}
       </div>
+      {!readOnly && <div className="sticky top-0 z-20 -mx-3 mb-3 border-b border-slate-200/70 bg-bg/95 px-3 pb-2 pt-2 backdrop-blur md:hidden">{jumpNav}</div>}
       {!readOnly && !rx.items.length && !rx.clinical.diagnosis.trim() && quickTpls.length > 0 && (
         <div className="mb-3 flex md:hidden items-center gap-1.5 overflow-x-auto scroll-thin" aria-label="Quick start">
           <span className="shrink-0 pr-1 text-xs font-bold text-slate-500">Quick start</span>
