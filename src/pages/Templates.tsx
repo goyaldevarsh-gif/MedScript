@@ -8,7 +8,7 @@ import ItemEditor from '../components/ItemEditor';
 import type { Medicine, Side, Template } from '../lib/types';
 import { Badge, Btn, Chip, Empty, Field, Modal, useToast } from '../components/ui';
 import { TemplateIcon } from '../components/TemplateIcon';
-import { emptyClinical, isOrtho, itemFromMedicine } from '../lib/defaults';
+import { emptyClinical, isOrtho, itemFromMedicine, usableReg } from '../lib/defaults';
 import { cx, norm, uid } from '../lib/util';
 
 const ICONS = ['knee', 'spine', 'ankle', 'shoulder', 'hip', 'hand', 'fracture', 'bone', 'postop'];
@@ -64,7 +64,7 @@ function TemplateEditor({ t, onClose }: { t: Template; onClose: () => void }) {
   const st = useSettings();
   async function addMed(m: Medicine) {
     const it = itemFromMedicine(m);
-    try { const mm = m.id ? await db.meta.get(m.id) : undefined; if (mm?.reg) Object.assign(it, mm.reg); } catch { /* ignore */ }
+    try { const mm = m.id ? await db.meta.get(m.id) : undefined; const reg = usableReg(mm?.reg, m); if (reg) Object.assign(it, reg); } catch { /* ignore */ }
     setD((x) => ({ ...x, items: [...x.items, it] }));
     setOpenItem(it.id);
   }
