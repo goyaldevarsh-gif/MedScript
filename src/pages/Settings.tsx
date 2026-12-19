@@ -98,7 +98,7 @@ function Fold({ title, icon, defaultOpen, children }: { title: string; icon: Rea
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex w-full items-center gap-2.5 px-4 py-3 text-left text-sm font-extrabold text-navy">
         {icon}<span className="mr-auto">{title}</span><ChevronDown size={17} className={cx('text-slate-400 transition', open && 'rotate-180')} />
       </button>
-      {open && <div className="space-y-5 border-t border-slate-200 p-1 sm:p-2 [&_.card]:!border-0 [&_.card]:!bg-transparent [&_.card]:!shadow-none">{children}</div>}
+      {open && <div className="space-y-5 border-t border-slate-200 p-1 sm:p-2 [&_.card]:!border-0 [&_.card]:!bg-transparent [&_.card]:!shadow-none max-sm:[&_.card]:!px-2 max-sm:[&_.card]:!py-2 [&_.card>h2:first-child]:hidden">{children}</div>}
     </section>
   );
 }
