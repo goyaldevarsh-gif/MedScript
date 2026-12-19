@@ -23,7 +23,7 @@ export default function Patients() {
   const f = q.trim() ? findPatients(list || [], q) : (list || []);
   return (
     <div className="mx-auto max-w-4xl space-y-4 p-4 sm:p-6">
-      <div className="flex items-center gap-3"><h1 className="mr-auto text-2xl font-extrabold">Patients</h1><Btn variant="secondary" onClick={() => setImp(true)}><FileUp size={17} /> Import</Btn><Btn variant="ghost" title="Export patients to Excel" aria-label="Export patients" onClick={() => setExp(true)}><Download size={17} /></Btn><Btn onClick={() => setAdd(true)}><Plus size={17} /> Add patient</Btn></div>
+      <div className="flex items-center gap-2 sm:gap-3"><h1 className="mr-auto text-2xl font-extrabold">Patients</h1><Btn variant="secondary" className="!px-3" aria-label="Import patients" onClick={() => setImp(true)}><FileUp size={17} /><span className="hidden sm:inline"> Import</span></Btn><Btn variant="ghost" title="Export patients to Excel" aria-label="Export patients" onClick={() => setExp(true)}><Download size={17} /></Btn><Btn className="whitespace-nowrap" onClick={() => setAdd(true)}><Plus size={17} /> Add<span className="hidden sm:inline"> patient</span></Btn></div>
       <div className="relative"><Search size={18} className="absolute left-3 top-3 text-slate-400" /><input className="field pl-10" placeholder="Search by name, phone or patient ID" value={q} onChange={(e) => setQ(e.target.value)} /></div>
       <div className="space-y-2">
         {f.map((p) => (
