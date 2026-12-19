@@ -1,3 +1,4 @@
+import { defaultDosing, PER_DAY } from '../data/dosing';
 import type { AppSettings, Clinical, RxItem, Prescription, Patient, PrintOpts } from './types';
 import { uid } from './util';
 
@@ -66,21 +67,40 @@ export const routeForForm = (form: string): string => {
 export function itemFromMedicine(m: { id?: string; brand: string; generic: string; ingredients: any[]; strength: string; form: string; route: string; manufacturer: string; verified: boolean; source?: any }): RxItem {
   const unit = unitForForm(m.form);
   const liquid = unit === 'mL';
-  const cat = ((m as any).category || '').toLowerCase();
-  const ppi = /ppi/.test(cat) && !/combination/.test(cat);
-  const is60k = /60000/.test(m.strength || '');
-  const supp = /vitamin|calcium|bone|supplement|chondro|collagen|joint|enzyme/.test(cat) && !/injection|antibiotic/.test(cat) && m.form !== 'Injection';
-  const base: Pick<RxItem, 'freq' | 'timesPerDay' | 'timing' | 'duration' | 'durationUnit'> = is60k
-    ? { freq: 'WEEKLY', timesPerDay: 1, timing: 'after', duration: 8, durationUnit: 'weeks' }
-    : supp ? { freq: ppi ? 'OD' : 'BD', timesPerDay: 2, timing: 'after', duration: 30, durationUnit: 'days' }
-    : { freq: ppi ? 'OD' : 'BD', timesPerDay: ppi ? 1 : 2, timing: ppi && !/p-cab/.test(cat) ? 'before' : 'after', duration: 5, durationUnit: 'days' };
+  const dz = defaultDosing({ generic: m.generic, ingredients: m.ingredients, strength: m.strength, form: m.form, route: m.route || routeForForm(m.form), category: (m as any).category, brand: m.brand });
+  const base = { freq: dz.freq, timesPerDay: PER_DAY[dz.freq], timing: dz.timing, duration: dz.duration, durationUnit: dz.durationUnit };
   return {
     id: uid(), medId: m.id, brand: m.brand, generic: m.generic, ingredients: m.ingredients, strength: m.strength,
     form: m.form, route: m.route || routeForForm(m.form), manufacturer: m.manufacturer, verified: m.verified, src: m.source,
-    doseQty: liquid ? 5 : 1, doseText: '', doseUnit: unit,
-    ...base, freqCustom: '', odSlot: 'morning',
-    sosMax: null, useTaper: false, taper: [], qtyOverride: '', instructionOverride: '', notes: '',
+    doseQty: dz.doseQty !== undefined ? dz.doseQty : liquid ? 5 : 1, doseText: '', doseUnit: dz.doseUnit || unit,
+    ...base, freqCustom: '', odSlot: dz.odSlot || 'morning',
+    sosMax: dz.sosMax ?? null, useTaper: false, taper: [], qtyOverride: '', instructionOverride: '', notes: '',
   };
+}
+
+/** the dosing fields a doctor can correct and that are remembered for the next time the same medicine is added */
+export const REG_KEYS = ['doseQty', 'doseText', 'doseUnit', 'freq', 'freqCustom', 'timesPerDay', 'odSlot', 'timing', 'duration', 'durationUnit', 'sosMax'] as const;
+const norm = (v: any) => (v === undefined || v === '' ? null : v);
+export const sameReg = (a: any, b: any) => REG_KEYS.every((k) => norm(a?.[k]) === norm(b?.[k]));
+/** the starting dose this app used before the per-drug table (every drug was BD after food for 5 days, PPIs once before food) */
+function legacyDefault(m: { strength: string; form: string; category?: string }): any {
+  const unit = unitForForm(m.form); const liquid = unit === 'mL';
+  const cat = (m.category || '').toLowerCase();
+  const ppi = /ppi/.test(cat) && !/combination/.test(cat);
+  const supp = /vitamin|calcium|bone|supplement|chondro|collagen|joint|enzyme/.test(cat) && !/injection|antibiotic/.test(cat) && m.form !== 'Injection';
+  const base = /60000/.test(m.strength || '') ? { freq: 'WEEKLY', timesPerDay: 1, timing: 'after', duration: 8, durationUnit: 'weeks' }
+    : supp ? { freq: ppi ? 'OD' : 'BD', timesPerDay: 2, timing: 'after', duration: 30, durationUnit: 'days' }
+    : { freq: ppi ? 'OD' : 'BD', timesPerDay: ppi ? 1 : 2, timing: ppi && !/p-cab/.test(cat) ? 'before' : 'after', duration: 5, durationUnit: 'days' };
+  return { ...base, doseQty: liquid ? 5 : 1, doseText: '', doseUnit: unit, freqCustom: '', odSlot: 'morning', sosMax: null };
+}
+/**
+ * A remembered dose counts only when the doctor really changed it. One that is identical to the app's own starting dose
+ * (today's or the older one) was never a correction, so it is ignored and the current starting dose is used.
+ */
+export function usableReg(reg: any, m: Parameters<typeof itemFromMedicine>[0]): any | null {
+  if (!reg) return null;
+  if (sameReg(reg, itemFromMedicine(m)) || sameReg(reg, legacyDefault(m as any))) return null;
+  return reg;
 }
 
 export const SPECIALTIES: { key: 'ortho' | 'general' | 'other'; label: string; sub: string; title: string }[] = [

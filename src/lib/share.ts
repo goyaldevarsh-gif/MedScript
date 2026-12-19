@@ -65,9 +65,14 @@ export function openWhatsApp(phone: string, text: string) { window.open(`https:/
 
 export async function shareWhatsApp(rx: Prescription, blob: Blob, name: string, doctorName: string): Promise<'shared' | 'downloaded' | 'cancelled'> {
   const text = rxMessage(rx, doctorName);
+  // The patient's number was typed in: open THAT chat (the phone share sheet cannot pick a number), with the PDF saved to attach.
+  if (hasWaNumber(rx.patient.phone)) {
+    download(blob, name);
+    openWhatsApp(rx.patient.phone, text + (rx.lang === 'hi' ? '\n(पर्चा PDF संलग्न है)' : '\n(PDF attached)'));
+    return 'downloaded';
+  }
+  // No number: let the person pick a contact in the phone share sheet, or just save the PDF.
   if (canShareFiles(blob, name)) return sharePdf(blob, name, text);
-  // Desktop fallback: save the PDF and open a WhatsApp chat with the patient's number to attach it.
   download(blob, name);
-  openWhatsApp(rx.patient.phone, text + (rx.lang === 'hi' ? '\n(पर्चा PDF में संलग्न करें)' : '\n(PDF attached)'));
   return 'downloaded';
 }

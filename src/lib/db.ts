@@ -5,7 +5,7 @@ import { defaultSettings } from './defaults';
 import { STARTERS, TOP10 } from '../data/templates';
 import { CATALOGUE } from '../data/catalogue';
 import { sha256, uid } from './util';
-import { itemFromMedicine } from './defaults';
+import { itemFromMedicine, REG_KEYS, sameReg } from './defaults';
 import { ADVICE_CHIPS } from '../data/advice';
 
 class MedDB extends Dexie {
@@ -178,14 +178,17 @@ export async function duplicateRx(id: string, amend = false): Promise<Prescripti
 }
 
 /* ---------- Medicines ---------- */
-const REG_KEYS = ['doseQty', 'doseText', 'doseUnit', 'freq', 'freqCustom', 'timesPerDay', 'odSlot', 'timing', 'duration', 'durationUnit', 'sosMax'] as const;
 export async function touchMedicines(items: RxItem[], saveReg = false) {
   const now = Date.now();
   for (const it of items) {
     const id = it.medId || 'custom-' + (it.brand || it.generic).toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + it.strength.toLowerCase().replace(/[^a-z0-9]+/g, '');
     const cur = await db.meta.get(id);
     let reg = cur?.reg;
-    if (saveReg && !it.useTaper) { reg = {}; for (const k of REG_KEYS) (reg as any)[k] = (it as any)[k]; }
+    if (saveReg && !it.useTaper) {
+      // remember only a real correction; if the dose is just the app's starting dose, forget any older copy so improvements to the starting dose reach this medicine
+      if (sameReg(it, itemFromMedicine(it))) reg = undefined;
+      else { reg = {}; for (const k of REG_KEYS) (reg as any)[k] = (it as any)[k]; }
+    }
     await db.meta.put({ id, favourite: cur?.favourite || false, lastUsedAt: now, useCount: (cur?.useCount || 0) + 1, reg });
     if (!it.medId && it.generic.trim()) {
       await db.medicines.put({ id, brand: it.brand, generic: it.generic, ingredients: it.ingredients, strength: it.strength, form: it.form, route: it.route, manufacturer: it.manufacturer, verified: false, source: 'custom' });

@@ -22,7 +22,7 @@ import { useLocation, useNavigate, useParams, useSearchParams } from 'react-rout
 import { Check, Eye, FilePlus2, Layers, Save, ShieldCheck, Copy, FileEdit, Lock, X, UserPlus, Loader2, ExternalLink, Receipt, Trash2, CalendarDays, ClipboardList, Stethoscope, Pill, ListChecks, ChevronDown } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import type { Clinical, Lang, Medicine, Patient, Prescription, RxItem, Side, Template } from '../lib/types';
-import { blankRx, itemFromMedicine } from '../lib/defaults';
+import { blankRx, itemFromMedicine, usableReg } from '../lib/defaults';
 import { db, deleteDraft, duplicateRx, peekPatientId, saveDraft, touchMedicines, updateSettings, useSettings } from '../lib/db';
 import { Badge, Btn, Card, Chip, Field, Modal, Spinner, useToast } from '../components/ui';
 import { MedicineSearch } from '../components/MedicineLibrary';
@@ -284,7 +284,7 @@ function Builder() {
   async function addMedicine(m: Medicine) {
     const it = itemFromMedicine(m);
     let remembered = false;
-    try { const mm = m.id ? await db.meta.get(m.id) : undefined; if (mm?.reg) { Object.assign(it, mm.reg); remembered = true; } } catch { /* ignore */ }
+    try { const mm = m.id ? await db.meta.get(m.id) : undefined; const reg = usableReg(mm?.reg, m); if (reg) { Object.assign(it, reg); remembered = true; } } catch { /* ignore */ }
     update((r) => ({ ...r, items: [...r.items, it] }));
     setOpenItem(remembered ? null : it.id);
     if (m.source === 'catalogue' || m.source === 'brand') touchMedicines([{ ...it, medId: m.id }]).catch(() => {});

@@ -1,0 +1,64 @@
+import { describe, expect, it } from 'vitest';
+import { CATALOGUE } from '../src/data/catalogue';
+import { itemFromMedicine, usableReg } from '../src/lib/defaults';
+import { PER_DAY } from '../src/data/dosing';
+import { instructionEn } from '../src/lib/dosage';
+
+const find = (brand: string) => { const m = CATALOGUE.find((x) => x.brand === brand); if (!m) throw new Error('missing ' + brand); return m; };
+const gen = (g: string, st: string, form?: string) => { const m = CATALOGUE.find((x) => x.generic === g && x.strength === st && (!form || x.form === form) && !x.brand); if (!m) throw new Error('missing ' + g + st); return m; };
+
+describe('starting doses', () => {
+  it('PPIs, alone or with domperidone, are once daily before food', () => {
+    for (const b of ['Pantocid 40', 'Pan 40', 'Pantop 40', 'Pan-D', 'Pantocid-DSR', 'Razo-D', 'Nexpro-RD', 'Omez-D', 'Nexpro 40', 'Razo 20', 'Omez 20']) {
+      const x = itemFromMedicine(find(b));
+      expect([b, x.freq, x.timing]).toEqual([b, 'OD', 'before']);
+    }
+  });
+  it('known ortho drugs', () => {
+    const f = (m: any) => { const x = itemFromMedicine(m); return `${x.freq}/${x.timing}/${x.duration}${x.durationUnit[0]}`; };
+    expect(f(gen('Etoricoxib', '90 mg'))).toBe('OD/after/5d');
+    expect(f(gen('Alendronate', '70 mg'))).toBe('WEEKLY/empty/12w');
+    expect(f(gen('Paracetamol', '650 mg'))).toBe('TDS/after/3d');
+    expect(f(gen('Pregabalin', '75 mg'))).toBe('OD/after/14d');
+    expect(f(gen('Amitriptyline', '10 mg'))).toBe('HS/bedtime/14d');
+    expect(f(gen('Cholecalciferol (Vitamin D3)', '60000 IU'))).toBe('WEEKLY/after/8w');
+    expect(f(gen('Methotrexate', '7.5 mg'))).toBe('WEEKLY/after/4w');
+    expect(f(gen('Levofloxacin', '500 mg'))).toBe('OD/after/5d');
+    expect(f(gen('Rivaroxaban', '10 mg'))).toBe('OD/after/14d');
+    expect(f(gen('Diclofenac', '1% w/w'))).toBe('TDS//7d');
+  });
+  it('injections take their dose from the strength and never carry a meal timing', () => {
+    const a = itemFromMedicine(gen('Diclofenac', '75 mg/3 mL'));
+    expect([a.doseQty, a.doseUnit, a.timing]).toEqual([3, 'mL', '']);
+    const b = itemFromMedicine(gen('Ketorolac', '30 mg/mL'));
+    expect([b.doseQty, b.doseUnit]).toEqual([1, 'mL']);
+    const c = itemFromMedicine(gen('Ceftriaxone', '1 g'));
+    expect([c.doseQty, c.doseUnit]).toEqual([1, 'unit']);
+  });
+  it('every medicine in the catalogue gets a sane starting dose', () => {
+    for (const m of CATALOGUE) {
+      const x = itemFromMedicine(m); const name = `${m.brand || m.generic} ${m.strength}`;
+      expect(x.timesPerDay, name).toBe(PER_DAY[x.freq]);
+      expect(x.duration >= 0, name).toBe(true);
+      if (x.freq !== 'SOS') expect(x.duration > 0, name).toBe(true);
+      if (m.route !== 'Oral' && !/insulin/i.test(m.generic + m.brand)) expect(['', 'asreq'], name + ' route timing').toContain(x.timing);
+      if (['Gel', 'Cream', 'Ointment', 'Lotion', 'Spray', 'Injection'].includes(m.form)) { if (!/insulin/i.test(m.generic + (m.brand || ''))) expect(['', 'asreq'], name + ' form timing').toContain(x.timing); }
+      if (m.form === 'Injection' && /\/\s*\d+(\.\d+)?\s*ml/i.test(m.strength)) expect(x.doseUnit, name).toBe('mL');
+      if (/pantoprazole|rabeprazole|esomeprazole|omeprazole/i.test(m.generic) && m.form !== 'Injection') expect([x.freq, x.timing], name).toEqual(['OD', 'before']);
+      expect(instructionEn(x), name).not.toMatch(/after meals.*Apply|Apply.*after meals/);
+    }
+  });
+});
+
+describe('remembered doses', () => {
+  const m = find('Pantocid-DSR');
+  it('an unchanged or older starting dose is not a correction', () => {
+    const now = itemFromMedicine(m);
+    expect(usableReg(now, m)).toBeNull();
+    expect(usableReg({ ...now, freq: 'BD', timesPerDay: 2, timing: 'after', duration: 5, durationUnit: 'days' }, m)).toBeNull();
+  });
+  it("the doctor's own correction is kept", () => {
+    const mine = { ...itemFromMedicine(m), freq: 'OD', timing: 'empty', duration: 14 };
+    expect(usableReg(mine, m)).toEqual(mine);
+  });
+});
