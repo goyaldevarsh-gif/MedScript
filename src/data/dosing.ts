@@ -75,7 +75,8 @@ export function defaultDosing(m: Med): Dosing {
   if (topical) {
     const ap = { doseQty: 1, doseUnit: form === 'Spray' ? 'puff' : 'application' };
     if (form === 'Spray') ap.doseQty = 2;
-    if (has('lignocaine', 'lidocaine')) return D('SOS', 'asreq', 0, 'days', ap);
+    if (/band-?aid|plaster|dressing/i.test(String(m.brand || ''))) return D('SOS', '', 0, 'days', { ...ap, sosMax: 3 });
+    if (has('lignocaine', 'lidocaine')) return D('SOS', 'asreq', 0, 'days', { ...ap, sosMax: 4 });
     if (has('silver sulfadiazine')) return D('BD', '', 14, 'days', ap);
     if (has('mupirocin')) return D('TDS', '', 7, 'days', ap);
     if (has('fusidic', 'framycetin', 'povidone', 'chlorhexidine', 'neomycin')) return D(has('neomycin') ? 'BD' : has('framycetin') ? 'BD' : 'BD', '', 7, 'days', form === 'Solution' || form === 'Lotion' ? { doseQty: 1, doseUnit: 'application' } : ap);
@@ -93,7 +94,7 @@ export function defaultDosing(m: Med): Dosing {
   if (has('aluminium hydroxide') || has('magnesium hydroxide') || has('milk of magnesia')) return D('TDS', 'after', 5, 'days', has('liquid paraffin') ? { doseQty: 15, doseUnit: 'mL' } : m.form === 'Tablet' ? {} : { doseQty: 10, doseUnit: 'mL' });
   if (only('lactulose')) return D('HS', 'bedtime', 5, 'days', { doseQty: 15, doseUnit: 'mL' });
   if (only('bisacodyl')) return D('HS', 'bedtime', 3, 'days');
-  if (has('oral rehydration')) return D('SOS', '', 0, 'days');
+  if (has('oral rehydration')) return D('SOS', '', 0, 'days', { sosMax: 6 });
   if (only('loperamide', 'hyoscine', 'dicyclomine') || has('dicyclomine')) return D('SOS', '', 0, 'days', { sosMax: 3 });
 
   /* ---------- oral: bone, vitamins ---------- */
@@ -121,6 +122,7 @@ export function defaultDosing(m: Med): Dosing {
   if (has('methylcobalamin', 'cyanocobalamin', 'vitamin b', 'thiamine', 'pyridox', 'biotin', 'folic', 'ferrous', 'zinc', 'vitamin e', 'vitamin c', 'multivit', 'ascorbic', 'tocopher') && !has('pregabalin', 'gabapentin', 'duloxetine', 'diclofenac')) return D('OD', 'after', 30, 'days');
 
   /* ---------- oral: neuropathic, antidepressant, relaxant ---------- */
+  if (has('aceclofenac') && has('pregabalin')) return D('OD', 'after', 14, 'days', { odSlot: 'night' });
   if (has('pregabalin') && has('nortriptyline')) return D('HS', 'bedtime', 14, 'days');
   if (has('gabapentin') && has('nortriptyline')) return D('HS', 'bedtime', 14, 'days');
   if (has('pregabalin')) return num >= 150 ? D('BD', 'after', 14, 'days') : D('OD', 'after', 14, 'days', { odSlot: 'night' });
