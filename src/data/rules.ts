@@ -9,7 +9,7 @@ export const ALLERGY_CLASSES: { keys: string[]; label: string; members: string[]
   { keys: ['nsaid', 'nsaids', 'anti-inflammatory', 'brufen'], label: 'NSAIDs', members: ['aceclofenac', 'diclofenac', 'etoricoxib', 'celecoxib', 'ibuprofen', 'naproxen', 'ketorolac', 'aspirin', 'nimesulide', 'piroxicam', 'meloxicam'] },
   { keys: ['penicillin', 'penicillins', 'amoxicillin', 'beta lactam', 'beta-lactam'], label: 'Penicillins', members: ['amoxicillin', 'ampicillin', 'cloxacillin', 'flucloxacillin', 'piperacillin', 'penicillin', 'clavulanic'] },
   { keys: ['cephalosporin', 'cephalosporins', 'cef'], label: 'Cephalosporins', members: ['cefuroxime', 'cefixime', 'cefazolin', 'ceftriaxone', 'cefoperazone', 'cefpodoxime', 'cefadroxil', 'cephalexin'] },
-  { keys: ['sulfa', 'sulpha', 'sulfonamide'], label: 'Sulfonamides', members: ['sulfamethoxazole', 'cotrimoxazole', 'sulfasalazine', 'sulfadiazine', 'sulfadiazine'] },
+  { keys: ['sulfa', 'sulpha', 'sulfonamide'], label: 'Sulfonamides', members: ['sulfamethoxazole', 'cotrimoxazole', 'co trimoxazole', 'trimethoprim', 'sulfasalazine', 'sulfadiazine', 'sulfadiazine'] },
   { keys: ['opioid', 'opioids', 'codeine', 'morphine'], label: 'Opioids', members: ['tramadol', 'morphine', 'codeine', 'fentanyl', 'tapentadol'] },
   { keys: ['aspirin'], label: 'Aspirin', members: ['aspirin'] },
   { keys: ['steroid', 'steroids', 'corticosteroid'], label: 'Corticosteroids', members: ['prednisolone', 'methylprednisolone', 'dexamethasone', 'triamcinolone', 'betamethasone', 'hydrocortisone'] },

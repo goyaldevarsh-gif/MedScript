@@ -3,10 +3,12 @@ import type { IxCustom, Prescription, RxItem } from './types';
 import { AGE_RULES, CLASSES, COURSE_RULES, CTX_RULES, NSAID_GI, PREG_ASK, RULES } from '../data/interactions';
 import { affirmed } from './negation';
 import { ALLERGY_CLASSES, MAX_DAILY_MG } from '../data/rules';
+import { REFS } from '../data/refs';
+import { pedDose } from './pedDose';
 import { timesPerDay } from './dosage';
 import { norm } from './util';
 
-export interface Warning { level: 'danger' | 'warn' | 'info'; text: string; itemId?: string; ruleId?: string; /** missing details the prescription needs: cannot be hidden */ req?: boolean }
+export interface Warning { level: 'danger' | 'warn' | 'info'; text: string; itemId?: string; ruleId?: string; /** where the rule comes from */ ref?: string; /** missing details the prescription needs: cannot be hidden */ req?: boolean }
 /** a stable id for one alert, so the doctor can hide it for this prescription */
 export const warnKey = (w: Warning) => `${w.ruleId || w.level}|${w.text}`;
 export const isHidden = (w: Warning, hidden?: string[]) => !w.req && !!hidden?.includes(warnKey(w));
@@ -55,7 +57,7 @@ export function checkRx(rx: Prescription, opts: IxOpts = {}): Warning[] {
   if (!p.phone) w.push({ level: 'info', text: 'Phone number not entered (needed for WhatsApp sharing).' });
   if (!p.allergies.trim()) w.push({ level: 'info', text: 'Allergy status not recorded. Tap "No known allergies" if applicable.' });
   if (!isNaN(ageYr) && ageYr < 12 && !p.weight) w.push({ level: 'warn', text: 'Child patient: weight not entered. Verify weight-based dosing.' });
-  if (!isNaN(ageYr) && ageYr < 18) w.push({ level: 'info', text: 'Patient is under 18: automatic maximum-dose checks are skipped. Verify paediatric doses yourself.' });
+  if (!isNaN(ageYr) && ageYr < 18) w.push({ level: 'info', text: parseFloat(p.weight) > 0 ? 'Patient is under 18: adult maximum-dose checks are skipped. Weight-based limits run for paracetamol, ibuprofen, diclofenac, common antibiotics, prednisolone and ondansetron. Verify any other dose yourself.' : 'Patient is under 18: adult maximum-dose checks are skipped. Enter the weight so paediatric limits can be checked, and verify other doses yourself.' });
   if (!rx.clinical.diagnosis.trim()) w.push({ level: 'warn', req: true, text: 'Diagnosis is empty.' });
 
   // --- Allergies
@@ -73,7 +75,7 @@ export function checkRx(rx: Prescription, opts: IxOpts = {}): Warning[] {
         if (names.some((n) => n.includes(tk) || tk.includes(keyOf(n)) && keyOf(n).length >= 4)) hits.add(`"${tk}"`);
       }
       hits.forEach((h) =>
-        w.push({ level: 'danger', itemId: it.id, text: `ALLERGY: ${it.generic || it.brand} may conflict with recorded allergy ${h}.` }));
+        w.push({ level: 'danger', itemId: it.id, ref: REFS.allergy, text: `ALLERGY: ${it.generic || it.brand} may conflict with recorded allergy ${h}.` }));
     }
   }
 
@@ -81,7 +83,7 @@ export function checkRx(rx: Prescription, opts: IxOpts = {}): Warning[] {
   const seen = new Map<string, RxItem>();
   for (const it of items) {
     const k = `${baseName(it.generic)}|${norm(it.strength)}|${norm(it.form)}`;
-    if (seen.has(k)) w.push({ level: 'danger', itemId: it.id, text: `Duplicate medicine: ${it.generic} ${it.strength} (${it.form}) is added more than once.` });
+    if (seen.has(k)) w.push({ level: 'danger', itemId: it.id, ref: REFS.duplicate, text: `Duplicate medicine: ${it.generic} ${it.strength} (${it.form}) is added more than once.` });
     else seen.set(k, it);
   }
   const ing = new Map<string, RxItem[]>();
@@ -93,7 +95,7 @@ export function checkRx(rx: Prescription, opts: IxOpts = {}): Warning[] {
     const distinct = list.filter((x, i) => list.findIndex((y) => y.id === x.id) === i);
     const dupSame = distinct.length > 1 && distinct.every((x) => `${baseName(x.generic)}|${norm(x.strength)}|${norm(x.form)}` === `${baseName(distinct[0].generic)}|${norm(distinct[0].strength)}|${norm(distinct[0].form)}`);
     if (distinct.length > 1 && !dupSame)
-      w.push({ level: 'warn', text: `Duplicate active ingredient: ${k.replace(/\b\w/g, (c) => c.toUpperCase())} is present in ${distinct.length} medicines (${distinct.map((d) => d.generic).join(' / ')}).` });
+      w.push({ level: 'warn', ref: REFS.duplicate, text: `Duplicate active ingredient: ${k.replace(/\b\w/g, (c) => c.toUpperCase())} is present in ${distinct.length} medicines (${distinct.map((d) => d.generic).join(' / ')}).` });
   });
 
   // --- Dose validation (adult, oral, where a reference limit exists)
@@ -116,8 +118,17 @@ export function checkRx(rx: Prescription, opts: IxOpts = {}): Warning[] {
     totals.forEach((v, rule) => {
       const max = MAX_DAILY_MG[rule];
       if (v.mg > max)
-        w.push({ level: 'danger', itemId: v.its[0].id, text: `Dose check: total ${rule} = ${Math.round(v.mg)} mg/day exceeds the usual adult maximum of ${max} mg/day. Please verify.` });
+        w.push({ level: 'danger', itemId: v.its[0].id, ref: REFS['dose-max'], text: `Dose check: total ${rule} = ${Math.round(v.mg)} mg/day exceeds the usual adult maximum of ${max} mg/day. Please verify.` });
     });
+  }
+  // --- children: weight-based limits for the common paediatric medicines (needs the weight)
+  const kg = parseFloat(p.weight);
+  if (!isNaN(ageYr) && ageYr < 18 && kg > 0) {
+    for (const it of items) {
+      if (it.route !== 'Oral') continue;
+      const h = pedDose(it, kg);
+      if (h && h.status === 'high') w.push({ level: 'danger', itemId: it.id, ref: REFS['ped-dose'], text: `Paediatric dose: ${h.text}` });
+    }
   }
   items.forEach((it) => {
     if (it.freq === 'SOS' && !it.sosMax) w.push({ level: 'warn', itemId: it.id, text: `${it.generic}: SOS without a maximum daily limit. Set "max per day".` });
@@ -126,12 +137,13 @@ export function checkRx(rx: Prescription, opts: IxOpts = {}): Warning[] {
     else if (!it.verified) w.push({ level: 'info', itemId: it.id, text: `${it.brand || it.generic}: doctor-entered (unverified) medicine. Confirm composition and strength from the pack.` });
   });
   w.push(...interactionWarnings(rx, opts));
-  return w;
+  return w.map((x) => (x.ref || !x.ruleId || !REFS[x.ruleId] ? x : { ...x, ref: REFS[x.ruleId] }));
 }
 export const disclaimer = 'Allergy, duplicate, dose and interaction alerts cover common orthopaedic medicines only and are aids, not a complete check. The prescribing doctor remains responsible for every prescription.';
 
 /* ---------- interactions ---------- */
 const SYSTEMIC_NO = /topical|external|transdermal|ophthalmic|eye|ear|nasal|inhal|vaginal|gel|cream|ointment|spray|patch|lotion|drops?/i;
+const INJECTED = /inject|infusion|\biv\b|\bim\b|intra/i;
 const nameText = (it: RxItem) => norm([it.generic, it.brand, ...it.ingredients.map((i) => i.name)].filter(Boolean).join(' '));
 const shown = (it: RxItem) => (it.generic || it.brand || '').replace(/\s*\(.*?\)/g, '').trim();
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
@@ -141,13 +153,21 @@ function inClass(it: RxItem, cls: string, custom?: string): boolean {
   const c = CLASSES[cls];
   if (custom !== undefined) { const k = norm(custom); if (CLASSES[k]) return inClass(it, k); return k.length >= 3 && t.includes(k); }
   if (!c || !c.re.test(t)) return false;
-  if (['nsaid', 'steroid', 'fq'].includes(cls) && (SYSTEMIC_NO.test(it.route || '') || SYSTEMIC_NO.test(it.form || ''))) return false;
+  if (['nsaid', 'steroid', 'fq', 'anticoag', 'antiplatelet', 'aspirin'].includes(cls) && (SYSTEMIC_NO.test(it.route || '') || SYSTEMIC_NO.test(it.form || ''))) return false;
+  // drips and injections do not chelate or bind in the gut
+  if (['cation', 'calcium'].includes(cls) && (INJECTED.test(it.route || '') || INJECTED.test(it.form || ''))) return false;
   return true;
 }
 /** an NSAID taken by mouth (gels, patches and injections do not count) */
 export const isOralNsaid = (it: RxItem): boolean => inClass(it, 'nsaid') && (it.route || 'Oral') === 'Oral';
 /** days a medicine runs by default when the next visit is `d` days away: an oral NSAID stops at 7 days, the doctor can still set more by hand */
 export const fuDaysFor = (it: RxItem, d: number): number => (isOralNsaid(it) && d > 7 ? 7 : d);
+/** "eGFR 38" / "CrCl 40" / "creatinine 2.1" become kidney disease when low; normal values are not read as kidney disease */
+export function kidneyText(t: string): string {
+  return t
+    .replace(/\b(?:e?gfr|crcl|cr ?cl|creatinine clearance)\s*(?:is|of|=|:|-)?\s*(\d{1,3})(?:\.\d+)?/g, (_m, v) => (+v < 60 ? ' kidney disease ' : ' '))
+    .replace(/\bcreatinine\s*(?:is|of|=|:|-)?\s*(\d+(?:\.\d+)?)/g, (_m, v) => (+v > 1.3 ? ' kidney disease ' : ' '));
+}
 /** things the patient already takes, read from the Comorbidities box (e.g. "on warfarin, telmisartan") */
 function ongoing(rx: Prescription): Set<string> {
   // "iron deficiency" / "calcium deficiency" are conditions, not tablets the patient takes
@@ -189,7 +209,7 @@ function interactionWarnings(rx: Prescription, opts: IxOpts): Warning[] {
     if (Bx.length) out.push({ level: r.level, ruleId: r.id, text: `Interaction: ${list(A)} + ${list(Bx)}: ${r.text}` });
     else if (!B.length && on.has(r.b)) out.push({ level: r.level, ruleId: r.id, text: `Interaction: ${list(A)} with ${CLASSES[r.b].label} the patient already takes (from Comorbidities): ${r.text}` });
   }
-  const text = norm(affirmed(rx.clinical.comorbidities || ''));
+  const text = kidneyText(norm(affirmed(rx.clinical.comorbidities || '')));
   for (const r of CTX_RULES) {
     if (muted.has(r.id) || !text || !r.cond.test(text)) continue;
     const A = members(r.cls); if (!A.length) continue;

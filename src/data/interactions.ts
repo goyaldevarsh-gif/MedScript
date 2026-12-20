@@ -18,7 +18,7 @@ export const CLASSES: Record<string, { label: string; re: RegExp }> = {
   tizanidine: { label: 'tizanidine', re: /\btizanidine/ },
   relaxant: { label: 'muscle relaxant', re: /\b(tizanidine|thiocolchicoside|chlorzoxazone|methocarbamol|baclofen|eperisone|tolperisone|cyclobenzaprine|orphenadrine)/ },
   mtx: { label: 'methotrexate', re: /\b(methotrexate|mtx)/ },
-  cotrimox: { label: 'co-trimoxazole / trimethoprim', re: /\b(cotrimoxazole|co-trimoxazole|trimethoprim|sulfamethoxazole|septran|bactrim)/ },
+  cotrimox: { label: 'co-trimoxazole / trimethoprim', re: /\b(cotrimoxazole|co ?trimoxazole|trimethoprim|sulfamethoxazole|septran|bactrim)/ },
   raas: { label: 'BP tablet (ACE inhibitor / ARB)', re: /\b(enalapril|ramipril|lisinopril|perindopril|captopril|telmisartan|losartan|olmesartan|valsartan|candesartan|irbesartan|azilsartan)/ },
   diuretic: { label: 'diuretic', re: /\b(furosemide|torsemide|torasemide|hydrochlorothiazide|chlorthalidone|indapamide|spironolactone|amiloride)/ },
   antihtn: { label: 'BP tablet', re: /\b(enalapril|ramipril|lisinopril|perindopril|telmisartan|losartan|olmesartan|valsartan|candesartan|irbesartan|amlodipine|nifedipine|cilnidipine|atenolol|metoprolol|bisoprolol|carvedilol|nebivolol|propranolol|clonidine|furosemide|torsemide|hydrochlorothiazide|chlorthalidone|indapamide|prazosin)/ },
@@ -43,6 +43,12 @@ export const CLASSES: Record<string, { label: string; re: RegExp }> = {
   clopidogrel: { label: 'clopidogrel', re: /\b(clopidogrel|plavix|clopilet)/ },
   thiocol: { label: 'thiocolchicoside', re: /\bthiocolchicoside/ },
   teratogen: { label: 'methotrexate / leflunomide', re: /\b(methotrexate|mtx|leflunomide|teriflunomide)/ },
+  paracetamol: { label: 'paracetamol', re: /\b(paracetamol|acetaminophen)/ },
+  duloxetine: { label: 'duloxetine', re: /\bduloxetine/ },
+  nimesulide: { label: 'nimesulide', re: /\bnimesulide/ },
+  etoricoxib: { label: 'etoricoxib', re: /\betoricoxib/ },
+  ketorolac: { label: 'ketorolac', re: /\bketorolac/ },
+  baclofen: { label: 'baclofen', re: /\bbaclofen/ },
   /** anything that counts as stomach cover next to an NSAID */
   gprot: { label: 'stomach protection', re: /\b(omeprazole|esomeprazole|pantoprazole|rabeprazole|lansoprazole|dexlansoprazole|ilaprazole|vonoprazan|tegoprazan|fexuprazan|keverprazan|famotidine|ranitidine|nizatidine|misoprostol)/ },
 };
@@ -98,6 +104,8 @@ export const RULES: IxRule[] = [
 export interface CtxRule { id: string; cls: string; cond: RegExp; condLabel: string; level: IxLevel; text: string; group: string; /** replaces "Patient has <condition>" at the start of the message */ lead?: string }
 /** how the Comorbidities text says it */
 export const PREG = /\b(pregnan\w*|expecting)\b/;
+export const RENAL = /\b(kidney|ckd|renal|nephro\w*|dialysis|creatinine)\b/;
+export const LIVER = /\b(liver|cirrhosis|hepatitis|hepatic|jaundice)\b/;
 export const BF = /\b(breast ?feed\w*|lactati\w*|nursing mother)\b/;
 export const CTX_RULES: CtxRule[] = [
   { id: 'ctx-nsaid-kidney', group: 'Patient conditions', cls: 'nsaid', cond: /\b(kidney|ckd|renal|nephro\w*|dialysis|creatinine)\b/, condLabel: 'kidney disease', level: 'danger', text: 'NSAIDs can worsen kidney function. Avoid; use paracetamol or non-drug measures.' },
@@ -116,6 +124,21 @@ export const CTX_RULES: CtxRule[] = [
   { id: 'ctx-tizanidine-liver', group: 'Patient conditions', cls: 'tizanidine', cond: /\b(liver|cirrhosis|hepatitis)\b/, condLabel: 'liver disease', level: 'warn', text: 'tizanidine can affect the liver. Avoid or monitor liver tests.' },
   { id: 'ctx-bisphos-gi', group: 'Patient conditions', cls: 'bisphos', cond: /\b(kidney|ckd|renal|gerd|reflux|oesophag\w*|esophag\w*|ulcer)\b/, condLabel: 'kidney or food-pipe problem', level: 'warn', text: 'oral bisphosphonates need caution here. Consider an injection or another option.' },
   { id: 'ctx-metro-liver', group: 'Patient conditions', cls: 'metronidazole', cond: /\b(liver|cirrhosis)\b/, condLabel: 'liver disease', level: 'warn', text: 'metronidazole dose may need reduction in liver disease.' },
+  /* --- kidney: medicines that are cleared by the kidneys. "eGFR 38" or "CrCl 40" typed under Comorbidities counts as kidney disease (below 60). --- */
+  { id: 'ctx-colch-renal', group: 'Kidney and liver', cls: 'colchicine', cond: RENAL, condLabel: 'kidney disease', level: 'warn', text: 'colchicine builds up when the kidneys are weak and can cause toxicity. Reduce the dose or avoid it, especially in severe impairment or dialysis.' },
+  { id: 'ctx-tramadol-renal', group: 'Kidney and liver', cls: 'tramadol', cond: RENAL, condLabel: 'kidney disease', level: 'warn', text: 'tramadol and its active product build up in kidney disease. Lengthen the interval and keep the daily total low (labelling advises at most 200 mg/day when creatinine clearance is below 30).' },
+  { id: 'ctx-baclofen-renal', group: 'Kidney and liver', cls: 'baclofen', cond: RENAL, condLabel: 'kidney disease', level: 'warn', text: 'baclofen is cleared by the kidneys. In kidney disease it can cause confusion, drowsiness and encephalopathy. Reduce the dose or avoid.' },
+  { id: 'ctx-fq-renal', group: 'Kidney and liver', cls: 'fq', cond: RENAL, condLabel: 'kidney disease', level: 'warn', text: 'fluoroquinolone doses need adjusting when creatinine clearance is reduced.' },
+  { id: 'ctx-cotrimox-renal', group: 'Kidney and liver', cls: 'cotrimox', cond: RENAL, condLabel: 'kidney disease', level: 'warn', text: 'co-trimoxazole can raise potassium and creatinine. Reduce the dose when kidney function is reduced.' },
+  { id: 'ctx-anticoag-renal', group: 'Kidney and liver', cls: 'anticoag', cond: RENAL, condLabel: 'kidney disease', level: 'warn', text: 'enoxaparin and the newer blood thinners build up when the kidneys are weak. Check creatinine clearance and adjust the dose or avoid.' },
+  { id: 'ctx-mtx-renal', group: 'Kidney and liver', cls: 'mtx', cond: RENAL, condLabel: 'kidney disease', level: 'danger', text: 'methotrexate is cleared by the kidneys, so toxicity risk is high. Avoid in significant kidney impairment.' },
+  /* --- liver --- */
+  { id: 'ctx-paracetamol-liver', group: 'Kidney and liver', cls: 'paracetamol', cond: LIVER, condLabel: 'liver disease', level: 'warn', text: 'keep paracetamol to 2 g a day at most and avoid long courses, especially with alcohol-related liver disease.' },
+  { id: 'ctx-teratogen-liver', group: 'Kidney and liver', cls: 'teratogen', cond: LIVER, condLabel: 'liver disease', level: 'danger', text: 'methotrexate / leflunomide can damage the liver. Avoid in liver disease.' },
+  { id: 'ctx-duloxetine-liver', group: 'Kidney and liver', cls: 'duloxetine', cond: LIVER, condLabel: 'liver disease', level: 'warn', text: 'duloxetine is avoided in chronic liver disease or heavy alcohol use.' },
+  { id: 'ctx-statin-liver', group: 'Kidney and liver', cls: 'statin', cond: LIVER, condLabel: 'liver disease', level: 'warn', text: 'statins are avoided in active liver disease. Check liver tests first.' },
+  { id: 'ctx-tramadol-liver', group: 'Kidney and liver', cls: 'tramadol', cond: LIVER, condLabel: 'liver disease', level: 'warn', text: 'tramadol is cleared by the liver. In cirrhosis use a lower dose with a longer interval.' },
+  { id: 'ctx-nimesulide-liver', group: 'Kidney and liver', cls: 'nimesulide', cond: LIVER, condLabel: 'liver disease', level: 'danger', text: 'nimesulide can cause serious liver injury. Avoid.' },
   /* --- pregnancy and breastfeeding (the doctor taps Pregnant / Breastfeeding under Comorbidities) --- */
   { id: 'ctx-preg-teratogen', group: 'Pregnancy and breastfeeding', cls: 'teratogen', cond: PREG, condLabel: 'pregnancy', lead: 'Pregnant', level: 'danger', text: 'can cause miscarriage and birth defects. Do not give in pregnancy.' },
   { id: 'ctx-preg-thiocol', group: 'Pregnancy and breastfeeding', cls: 'thiocol', cond: PREG, condLabel: 'pregnancy', lead: 'Pregnant', level: 'danger', text: 'not recommended in pregnancy. Choose another muscle relaxant, or none.' },
@@ -141,6 +164,10 @@ export const AGE_RULES: { id: string; cls: string; min?: number; max?: number; l
   { id: 'kid-aspirin', group: 'Children', cls: 'aspirin', max: 16, level: 'danger', text: 'aspirin is avoided under 16 years because of the risk of Reye syndrome.' },
   { id: 'kid-fq', group: 'Children', cls: 'fq', max: 18, level: 'warn', text: 'fluoroquinolones are generally avoided in children and teenagers (joint and tendon risk). Use only if there is no alternative.' },
   { id: 'kid-tetra', group: 'Children', cls: 'tetracycline', max: 8, level: 'warn', text: 'doxycycline / tetracyclines under 8 years can stain growing teeth.' },
+  { id: 'kid-nimesulide', group: 'Children', cls: 'nimesulide', max: 12, level: 'danger', text: 'nimesulide is not for children under 12 (liver risk; banned for this age group in India).' },
+  { id: 'kid-etoricoxib', group: 'Children', cls: 'etoricoxib', max: 16, level: 'warn', text: 'etoricoxib is not recommended under 16 years. Use paracetamol or ibuprofen.' },
+  { id: 'kid-ketorolac', group: 'Children', cls: 'ketorolac', max: 16, level: 'warn', text: 'ketorolac is not established for children. Specialist decision, single dose only.' },
+  { id: 'age-ketorolac', group: 'Patient conditions', cls: 'ketorolac', min: 65, level: 'warn', text: 'ketorolac in patients 65 and older: use the lower dose range (higher bleeding and kidney risk).' },
   { id: 'kid-nsaid-infant', group: 'Children', cls: 'nsaid', max: 0.5, level: 'warn', text: 'NSAIDs under 6 months of age need a specialist decision.' },
 ];
 
@@ -148,6 +175,7 @@ export const AGE_RULES: { id: string; cls: string; min?: number; max?: number; l
 export interface CourseRule { id: string; cls: string; maxDays: number; level: IxLevel; text: string; group: string; name: string }
 export const COURSE_RULES: CourseRule[] = [
   { id: 'course-thiocol', group: 'Course length', cls: 'thiocol', maxDays: 7, level: 'warn', name: 'Thiocolchicoside, over 7 days', text: 'thiocolchicoside by mouth is usually limited to 7 days. Check the course length.' },
+  { id: 'course-ketorolac', group: 'Course length', cls: 'ketorolac', maxDays: 5, level: 'warn', name: 'Ketorolac, over 5 days', text: 'ketorolac is licensed for 5 days in total, by any route. Stop earlier or switch.' },
   { id: 'course-nsaid', group: 'Course length', cls: 'nsaid', maxDays: 14, level: 'info', name: 'NSAID, over 14 days', text: 'a long NSAID course. Lowest dose, stomach cover, and check kidney function if it continues.' },
   { id: 'course-kidopioid', group: 'Course length', cls: 'kidopioid', maxDays: 14, level: 'info', name: 'Tramadol / codeine, over 14 days', text: 'a long opioid course raises the risk of dependence. Review the need.' },
   { id: 'course-steroid', group: 'Course length', cls: 'steroid', maxDays: 14, level: 'info', name: 'Oral steroid, over 14 days', text: 'oral steroid for more than 2 weeks raises sugar and BP, and the dose should be tapered.' },
