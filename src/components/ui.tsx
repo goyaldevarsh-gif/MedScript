@@ -56,6 +56,17 @@ export function Empty({ icon, title, text, action }: { icon?: ReactNode; title: 
     </div>
   );
 }
+/** standard footer for modals: buttons share the width on phones, sit at the right on larger screens */
+export const ModalFooter = ({ children }: { children: ReactNode }) => <div className="flex gap-2 [&>button]:flex-1 sm:justify-end sm:[&>button]:flex-none">{children}</div>;
+/** one loading look for every page that waits for data */
+export const PageLoading = ({ label = 'Loading…' }: { label?: string }) => <div role="status" aria-live="polite" className="flex h-64 flex-col items-center justify-center gap-3 text-sm font-semibold text-slate-500"><Spinner />{label}</div>;
+/** one error look with a retry, for pages whose data could not be loaded */
+export const PageError = ({ message = 'Something went wrong while loading this page.', onRetry }: { message?: string; onRetry?: () => void }) => (
+  <div role="alert" className="mx-auto flex h-64 max-w-sm flex-col items-center justify-center gap-3 text-center">
+    <p className="text-sm font-semibold text-slate-700">{message}</p>
+    {onRetry && <Btn variant="secondary" onClick={onRetry}>Try again</Btn>}
+  </div>
+);
 export const Spinner = () => <div className="h-6 w-6 animate-spin rounded-full border-2 border-slate-300 border-t-brand" />;
 
 const modalStack: symbol[] = [];

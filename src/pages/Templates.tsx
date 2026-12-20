@@ -6,7 +6,7 @@ import { db, resetBuiltInTemplate, toggleTemplateFavourite, useSettings } from '
 import { MedicineSearch } from '../components/MedicineLibrary';
 import ItemEditor from '../components/ItemEditor';
 import type { Medicine, Side, Template } from '../lib/types';
-import { Badge, Btn, Chip, Empty, Field, Modal, useToast } from '../components/ui';
+import { Badge, Btn, Chip, Empty, Field, Modal, useToast, ModalFooter } from '../components/ui';
 import { TemplateIcon } from '../components/TemplateIcon';
 import { emptyClinical, isOrtho, itemFromMedicine, usableReg } from '../lib/defaults';
 import { cx, norm, uid } from '../lib/util';
@@ -75,7 +75,7 @@ function TemplateEditor({ t, onClose }: { t: Template; onClose: () => void }) {
     toast('Template saved'); onClose();
   }
   return (
-    <Modal wide title={t.name ? 'Edit template' : 'New template'} onClose={onClose} footer={<div className="flex gap-2 [&>button]:flex-1 sm:justify-end sm:[&>button]:flex-none"><Btn variant="secondary" onClick={onClose}>Cancel</Btn><Btn onClick={save}>Save template</Btn></div>}>
+    <Modal wide title={t.name ? 'Edit template' : 'New template'} onClose={onClose} footer={<ModalFooter><Btn variant="secondary" onClick={onClose}>Cancel</Btn><Btn onClick={save}>Save template</Btn></ModalFooter>}>
       <div className="space-y-3">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2"><Field label="Template name *"><input className="field" value={d.name} onChange={(e) => { setD({ ...d, name: e.target.value }); setErr(''); }} /></Field>
           <Field label="Diagnosis"><input className="field" value={d.clinical.diagnosis} onChange={(e) => c({ diagnosis: e.target.value })} /></Field></div>

@@ -24,7 +24,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import type { Clinical, Lang, Medicine, Patient, Prescription, RxItem, Side, Template } from '../lib/types';
 import { blankRx, itemFromMedicine, usableReg } from '../lib/defaults';
 import { db, deleteDraft, duplicateRx, peekPatientId, saveDraft, touchMedicines, updateSettings, useSettings } from '../lib/db';
-import { Badge, Btn, Card, Chip, Field, Modal, Spinner, useToast } from '../components/ui';
+import { Badge, Btn, Card, Chip, Field, Modal, Spinner, useToast, ModalFooter, PageLoading } from '../components/ui';
 import { MedicineSearch } from '../components/MedicineLibrary';
 import MedSets from '../components/MedSets';
 import ItemEditor from '../components/ItemEditor';
@@ -319,7 +319,7 @@ function Builder() {
   async function discard() { if (rx && rx.status === 'draft') { await deleteDraft(rx.id); toast('Draft discarded'); nav('/'); } }
   async function dupe(amend: boolean) { if (!rx) return; const c = await duplicateRx(rx.id, amend); toast(amend ? 'New version created as draft' : 'Duplicated as draft'); nav(`/rx/${c.id}`); }
 
-  if (!rx || !settings) return <div className="flex h-64 items-center justify-center"><Spinner /></div>;
+  if (!rx || !settings) return <PageLoading label="Opening prescription…" />;
   const clinicOptions = settings.clinics;
   const p = rx.patient;
   const itemWarn = (id: string) => warnings.filter((w) => w.itemId === id);
@@ -741,7 +741,7 @@ function SaveTemplateModal({ rx, onClose }: { rx: Prescription; onClose: () => v
     same.followUpDays !== rx.followUpDays ? `Follow-up: ${same.followUpDays} → ${rx.followUpDays} days` : '',
   ].filter(Boolean) : [];
   return (
-    <Modal title="Save as my template" onClose={onClose} footer={<div className="flex gap-2 [&>button]:flex-1 sm:justify-end sm:[&>button]:flex-none"><Btn variant="secondary" onClick={onClose}>Cancel</Btn>{same ? <><Btn variant="secondary" onClick={() => save('new')}>Save as new copy</Btn><Btn onClick={() => save('update')}>Update it</Btn></> : <Btn onClick={() => save('new')} disabled={!name.trim()}>Save template</Btn>}</div>}>
+    <Modal title="Save as my template" onClose={onClose} footer={<ModalFooter><Btn variant="secondary" onClick={onClose}>Cancel</Btn>{same ? <><Btn variant="secondary" onClick={() => save('new')}>Save as new copy</Btn><Btn onClick={() => save('update')}>Update it</Btn></> : <Btn onClick={() => save('new')} disabled={!name.trim()}>Save template</Btn>}</ModalFooter>}>
       <div className="space-y-3">
         <Field label="Template name"><input autoFocus className="field" value={name} onChange={(e) => setName(e.target.value)} /></Field>
         {same && <div className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900"><b>You already have a template called "{same.name}".</b> Update it with this prescription, or keep both?<ul className="mt-1 list-disc pl-5 text-xs font-semibold">{diff.map((d) => <li key={d}>{d}</li>)}</ul></div>}

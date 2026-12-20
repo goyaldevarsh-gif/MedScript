@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Search, Star, Plus, Library, Trash2, Pencil, Store } from 'lucide-react';
 import type { Medicine } from '../lib/types';
-import { Badge, Btn, Chip, Empty, Field, Modal, useDebounced, useToast } from './ui';
+import { Badge, Btn, Chip, Empty, Field, Modal, useDebounced, useToast, ModalFooter } from './ui';
 import { GROUPS, groupsOf, searchBlob, type Group } from '../data/catalogue';
 import { parseComp } from '../data/brands';
 import InventoryImport from './InventoryImport';
@@ -98,7 +98,7 @@ export function CustomMedicineForm({ initial, onClose, onSaved }: { initial?: Pa
   }
   return (
     <Modal title={initial?.id ? 'Edit my medicine' : 'Add custom medicine'} onClose={onClose}
-      footer={<div className="flex gap-2 [&>button]:flex-1 sm:justify-end sm:[&>button]:flex-none"><Btn variant="secondary" onClick={onClose}>Cancel</Btn><Btn onClick={save}>Save medicine</Btn></div>}>
+      footer={<ModalFooter><Btn variant="secondary" onClick={onClose}>Cancel</Btn><Btn onClick={save}>Save medicine</Btn></ModalFooter>}>
       <div className="space-y-3">
         <div className="rounded-lg bg-amber-50 p-2.5 text-xs font-medium text-amber-900">Enter details exactly as printed on the pack. Custom entries are marked <b>unverified</b> and are remembered for next time.</div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

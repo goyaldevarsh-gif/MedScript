@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { BookmarkPlus, X } from 'lucide-react';
 import type { MedSet, RxItem } from '../lib/types';
-import { Btn, Chip, Field, Modal, useToast } from './ui';
+import { Btn, Chip, Field, Modal, useToast, ModalFooter } from './ui';
 import { updateSettings } from '../lib/db';
 import { uid } from '../lib/util';
 
@@ -34,7 +34,7 @@ export default function MedSets({ sets, items, diagnosis, onApply }: { sets: Med
       {items.length > 0 && <button type="button" onClick={() => setSaving(true)} className="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-dashed border-slate-300 px-3 text-xs font-bold text-slate-600 hover:bg-slate-50"><BookmarkPlus size={14} /> Save these as a set</button>}
       {sets.length > 0 && <button type="button" onClick={() => setManage(true)} className="text-xs font-bold text-slate-500 underline">Manage</button>}
       {saving && (
-        <Modal title="Save medicines as a set" onClose={() => setSaving(false)} footer={<div className="flex gap-2 [&>button]:flex-1 sm:justify-end sm:[&>button]:flex-none"><Btn variant="secondary" onClick={() => setSaving(false)}>Cancel</Btn><Btn onClick={save} disabled={!name.trim()}>Save set</Btn></div>}>
+        <Modal title="Save medicines as a set" onClose={() => setSaving(false)} footer={<ModalFooter><Btn variant="secondary" onClick={() => setSaving(false)}>Cancel</Btn><Btn onClick={save} disabled={!name.trim()}>Save set</Btn></ModalFooter>}>
           <div className="space-y-3">
             <Field label="Set name"><input autoFocus className="field" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && save()} placeholder="e.g. Knee OA routine" /></Field>
             <p className="text-sm text-slate-600">Saves these {items.length} medicine{items.length > 1 ? 's' : ''} with their doses{diagnosis.trim() ? <> and links the set to <b>{diagnosis.trim()}</b>, so it is suggested first for that diagnosis</> : ''}. Check the doses once before you save: they are applied as they are.</p>
