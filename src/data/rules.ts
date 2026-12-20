@@ -2,7 +2,7 @@
 export const MAX_DAILY_MG: Record<string, number> = {
   paracetamol: 4000, aceclofenac: 200, diclofenac: 150, etoricoxib: 120, celecoxib: 400,
   ibuprofen: 2400, naproxen: 1250, ketorolac: 40, tramadol: 400, pregabalin: 600, gabapentin: 3600,
-  duloxetine: 120, tizanidine: 36, baclofen: 80, pantoprazole: 80, domperidone: 40, thiocolchicoside: 16,
+  duloxetine: 120, tizanidine: 36, baclofen: 80, pantoprazole: 80, domperidone: 30, thiocolchicoside: 16,
 };
 /** Drug-class keyword → member ingredients (for allergy matching). */
 export const ALLERGY_CLASSES: { keys: string[]; label: string; members: string[] }[] = [
