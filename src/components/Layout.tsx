@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, FilePlus2, Users, Layers, Settings as Cog, Plus, WifiOff, ChevronLeft, Menu, X, Receipt, Boxes, BarChart3, SlidersHorizontal, QrCode, LifeBuoy, BookOpen, ChevronDown, CalendarDays } from 'lucide-react';
+import { LayoutDashboard, FilePlus2, Users, Layers, Settings as Cog, Plus, WifiOff, ChevronLeft, Menu, X, Receipt, Boxes, BarChart3, TrendingUp, SlidersHorizontal, QrCode, LifeBuoy, BookOpen, ChevronDown, CalendarDays } from 'lucide-react';
 import { Logo, Mark } from './Logo';
 import { cx } from '../lib/util';
 import { useOnline, useUpdate } from '../lib/pwa';
@@ -22,6 +22,7 @@ const NAV = [
   { to: '/appointments', label: 'Appointments', icon: CalendarDays },
   { to: '/patients', label: 'Patients', icon: Users },
   { to: '/bills', label: 'Billing', icon: Receipt },
+  { to: '/analytics', label: 'Analytics', icon: TrendingUp },
   { to: '/reports', label: 'Reports', icon: BarChart3 },
   { to: '/booking', label: 'Booking link & QR', icon: QrCode },
   { to: '/masters', label: 'Masters', icon: SlidersHorizontal },
@@ -35,7 +36,7 @@ const NAV = [
 /** Menu sections: what he uses all day, money, then set-up. */
 const GROUPS: { title: string; tos: string[] }[] = [
   { title: 'Clinic', tos: ['/', '/new', '/appointments', '/patients'] },
-  { title: 'Money & stock', tos: ['/bills', '/reports', '/stock'] },
+  { title: 'Money & stock', tos: ['/bills', '/analytics', '/reports', '/stock'] },
   { title: 'Set up', tos: ['/booking', '/masters', '/templates', '/settings', '/guide', '/help'] },
 ];
 const groupedNav = (apptOn = true) => GROUPS.map((g) => ({ title: g.title, items: g.tos.filter((t) => apptOn || t !== '/appointments').map((t) => NAV.find((n) => n.to === t)).filter(Boolean) as typeof NAV }));

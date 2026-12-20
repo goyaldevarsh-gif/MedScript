@@ -5,7 +5,7 @@ let chromium;
 try { ({ chromium } = require('playwright')); } catch { try { ({ chromium } = require(require('child_process').execSync('npm root -g').toString().trim() + '/playwright')); } catch { console.error('playwright not found: see e2e/README.md'); process.exit(2); } }
 const BASE = process.env.BASE || 'http://127.0.0.1:5188/';
 const SIZES = [['phone', 390, 844], ['ipad', 820, 1180], ['desktop', 1280, 800]];
-const ROUTES = ['', '#/new', '#/patients', '#/bills', '#/masters', '#/appointments', '#/reports', '#/stock', '#/settings', '#/help', '#/guide'];
+const ROUTES = ['', '#/new', '#/patients', '#/bills', '#/masters', '#/appointments', '#/reports', '#/analytics', '#/stock', '#/settings', '#/help', '#/guide'];
 let failed = 0;
 const check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!ok) failed++; };
 
