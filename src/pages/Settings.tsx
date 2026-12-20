@@ -6,7 +6,7 @@ import { db, exportAll, importAll, toggleFavourite, updateSettings, useMedicineI
 import OvLinkCard from '../components/OvLinkCard';
 import DeskCard from '../components/DeskCard';
 import SafetyRules from '../components/SafetyRules';
-import { Badge, Btn, Card, Chip, Field, Modal, Spinner, useToast } from '../components/ui';
+import { Badge, Btn, Card, Chip, Field, Modal, Spinner, useToast, ModalFooter, PageLoading } from '../components/ui';
 import SignaturePad from '../components/SignaturePad';
 import { DrugLibrary, MedRow } from '../components/MedicineLibrary';
 import SampleRx from '../components/SampleRx';
@@ -51,7 +51,7 @@ export default function SettingsPage() {
   // old links use a section key (?tab=layout); new ones use a page key (?tab=prescription)
   const group = GROUPS.find((g) => g.k === raw) ?? GROUPS.find((g) => g.secs.some((x) => x.of.includes(raw))) ?? GROUPS[0];
   const want = group.secs.find((x) => x.of.includes(raw))?.id ?? group.secs[0].id;
-  if (!s) return <div className="flex h-64 items-center justify-center"><Spinner /></div>;
+  if (!s) return <PageLoading />;
   const body: Record<string, React.ReactNode> = {
     doctor: <DoctorCard s={s} />,
     clinic: <ClinicsCard s={s} />,
@@ -98,7 +98,7 @@ function Fold({ title, icon, defaultOpen, children }: { title: string; icon: Rea
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex w-full items-center gap-2.5 px-4 py-3 text-left text-sm font-extrabold text-navy">
         {icon}<span className="mr-auto">{title}</span><ChevronDown size={17} className={cx('text-slate-400 transition', open && 'rotate-180')} />
       </button>
-      {open && <div className="space-y-5 border-t border-slate-200 p-1 sm:p-2 [&_.card]:!border-0 [&_.card]:!bg-transparent [&_.card]:!shadow-none">{children}</div>}
+      {open && <div className="space-y-5 border-t border-slate-200 p-1 sm:p-2 [&_.card]:!border-0 [&_.card]:!bg-transparent [&_.card]:!shadow-none max-sm:[&_.card]:!px-2 max-sm:[&_.card]:!py-2 [&_.card>h2:first-child]:hidden">{children}</div>}
     </section>
   );
 }
@@ -563,7 +563,7 @@ function BackupCard({ s }: { s: AppSettings }) {
         </Modal>
       )}
       {wipe && (
-        <Modal title="Erase all data?" onClose={() => setWipe(false)} footer={<div className="flex gap-2 [&>button]:flex-1 sm:justify-end sm:[&>button]:flex-none"><Btn variant="secondary" onClick={() => setWipe(false)}>Cancel</Btn><Btn variant="danger" disabled={typed !== 'DELETE'} onClick={async () => { await wipeAll(); toast('All data erased'); setTimeout(() => location.reload(), 600); }}>Erase everything</Btn></div>}>
+        <Modal title="Erase all data?" onClose={() => setWipe(false)} footer={<ModalFooter><Btn variant="secondary" onClick={() => setWipe(false)}>Cancel</Btn><Btn variant="danger" disabled={typed !== 'DELETE'} onClick={async () => { await wipeAll(); toast('All data erased'); setTimeout(() => location.reload(), 600); }}>Erase everything</Btn></ModalFooter>}>
           <p className="mb-2 text-sm text-slate-700">This permanently deletes patients, prescriptions, templates, signature, stamp and settings from this device. Download a backup first.</p>
           <input className="field" placeholder="Type DELETE to confirm" value={typed} onChange={(e) => setTyped(e.target.value)} />
         </Modal>

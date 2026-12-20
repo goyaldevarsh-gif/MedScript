@@ -65,7 +65,10 @@ export interface LayoutCfg {
 }
 export type SpecialtyKey = 'ortho' | 'general' | 'other';
 export interface IxCustom { id: string; a: string; b: string; level: 'danger' | 'warn' | 'info'; note: string }
+/** a doctor's saved group of medicines with doses, applied in one tap (optionally linked to a diagnosis) */
+export interface MedSet { id: string; name: string; dx?: string; items: RxItem[] }
 export interface AppSettings {
+  /** the doctor's saved medicine sets */ medSets?: MedSet[];
   /** the doctor's own text shortcuts (type ;key + space); the built-in set is used until the doctor changes it */ shortcuts?: { id: string; key: string; text: string; scope: 'all' | 'advice' | 'exam' | 'notes' }[];
   /** how often each advice line has been used on a finished prescription: the doctor's most used lines come first */ adviceUse?: Record<string, number>; /** advice lines the doctor removed from the chips with the cross; they stay hidden */ adviceHide?: string[];
   doctor: Doctor; clinics: Clinic[]; defaultClinicId: string;

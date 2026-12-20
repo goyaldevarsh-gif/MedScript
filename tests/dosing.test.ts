@@ -62,3 +62,17 @@ describe('remembered doses', () => {
     expect(usableReg(mine, m)).toEqual(mine);
   });
 });
+
+describe('audit regressions', () => {
+  it('aceclofenac SR combos are once daily so the 200 mg/day cap is not tripped', () => {
+    const m = CATALOGUE.find((x) => /aceclofenac/i.test(x.generic) && /pregabalin/i.test(x.generic));
+    expect(m).toBeTruthy();
+    expect(itemFromMedicine(m!).freq).toBe('OD');
+  });
+  it('as-needed topicals and ORS carry a daily limit', () => {
+    for (const m of CATALOGUE.filter((x) => /lignocaine|oral rehydration/i.test(x.generic) && x.form !== 'Injection')) {
+      const x = itemFromMedicine(m);
+      if (x.freq === 'SOS') expect(x.sosMax, m.generic).toBeGreaterThan(0);
+    }
+  });
+});

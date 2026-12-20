@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { deleteRx } from '../lib/db';
 import type { Prescription } from '../lib/types';
-import { Btn, Modal, useToast } from './ui';
+import { Btn, Modal, useToast, ModalFooter } from './ui';
 
 /** Two steps on purpose: first the question, then a tick that says "I really want to delete". Undo for 9 seconds after. */
 export default function DeleteRx({ rx, onClose, onDeleted }: { rx: Prescription; onClose: () => void; onDeleted?: () => void }) {
@@ -17,10 +17,10 @@ export default function DeleteRx({ rx, onClose, onDeleted }: { rx: Prescription;
   };
   return (
     <Modal title="Delete prescription?" onClose={onClose} footer={
-      <div className="flex gap-2 [&>button]:flex-1 sm:justify-end sm:[&>button]:flex-none">
+      <ModalFooter>
         <Btn variant="secondary" onClick={onClose}>Keep it</Btn>
         {step === 1 ? <Btn variant="danger" onClick={() => setStep(2)}>Continue</Btn> : <Btn variant="danger" disabled={!sure} onClick={go}><Trash2 size={15} /> Delete for good</Btn>}
-      </div>}>
+      </ModalFooter>}>
       <div className="space-y-3 text-sm text-slate-700">
         <p className="rounded-xl bg-slate-100 px-3 py-2 font-bold">{label}</p>
         {step === 1 && <p>{final ? 'This prescription is already finalized and may have been given to the patient. Deleting removes it from this device.' : 'This draft will be removed.'}</p>}
