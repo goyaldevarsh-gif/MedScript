@@ -99,7 +99,7 @@ export const CLASSIFICATIONS: Classification[] = [
 /** Body mass index: kg and cm */
 export function bmi(kg: number, cm: number): { v: number; label: string } | null {
   if (!(kg > 0 && cm > 50)) return null; const v = kg / Math.pow(cm / 100, 2);
-  return { v: Math.round(v * 10) / 10, label: v < 18.5 ? 'Underweight' : v < 23 ? 'Normal (Asian cut-off)' : v < 25 ? 'Overweight risk' : v < 30 ? 'Overweight' : 'Obese' };
+  return { v: Math.round(v * 10) / 10, label: v < 18.5 ? 'Underweight' : v < 23 ? 'Normal (Asian cut-offs)' : v < 25 ? 'Overweight (Asian cut-offs)' : v < 30 ? 'Obese class I (Asian cut-offs)' : 'Obese class II (Asian cut-offs)' };
 }
 /** Cockcroft-Gault creatinine clearance (mL/min): helps with NSAID and antibiotic dosing */
 export function crcl(age: number, kg: number, creat: number, female: boolean): number | null {

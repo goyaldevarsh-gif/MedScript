@@ -18,8 +18,8 @@ describe('local anaesthetic maximum', () => {
 });
 describe('blood loss and perioperative', () => {
   it('allowable blood loss', () => {
-    expect(abl(70, false, 13, 9)).toEqual({ ebv: 4900, abl: 1508 });
-    expect(abl(60, true, 12, 8)).toEqual({ ebv: 3900, abl: 1300 });
+    expect(abl(70, false, 13, 9)).toEqual({ ebv: 4900, abl: 1782 });
+    expect(abl(60, true, 12, 8)).toEqual({ ebv: 3900, abl: 1560 });
     expect(abl(70, false, 8, 9)).toBeNull();
   });
   it('TXA and cefazolin by weight', () => {

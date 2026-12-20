@@ -48,7 +48,7 @@ export function defaultDosing(m: Med): Dosing {
     if (has('cholecalciferol')) return one();
     if (has('ceftriaxone')) return D('BD', '', 5, 'days', dq);
     if (has('cefoperazone')) return D('BD', '', 5, 'days', dq);
-    if (has('cefazolin')) return D('BD', '', 3, 'days', dq);
+    if (has('cefazolin')) return D('TDS', '', 3, 'days', dq);
     if (has('amikacin', 'gentamicin', 'teicoplanin')) return D('OD', '', 5, 'days', dq);
     if (has('vancomycin')) return D('BD', '', 5, 'days', dq);
     if (has('meropenem', 'clindamycin', 'metronidazole')) return D('TDS', '', 5, 'days', dq);

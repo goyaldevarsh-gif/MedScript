@@ -14,11 +14,11 @@ export function laMax(drug: LaDrug, withAdr: boolean, kg: number): { mg: number;
   return { mg, perKg, cap, capped: raw > cap, ml: d.conc.map((c) => ({ l: c.l, ml: r1(mg / c.mgml) })) };
 }
 
-/** allowable blood loss before the Hb falls to the lowest acceptable level */
+/** allowable blood loss before the Hb falls to the lowest acceptable level (Gross formula, average of the two Hb values) */
 export function abl(kg: number, female: boolean, hbNow: number, hbMin: number): { ebv: number; abl: number } | null {
   if (!(kg > 0 && hbNow > 0 && hbMin > 0 && hbNow > hbMin)) return null;
   const ebv = Math.round(kg * (female ? 65 : 70));
-  return { ebv, abl: Math.round((ebv * (hbNow - hbMin)) / hbNow) };
+  return { ebv, abl: Math.round((ebv * (hbNow - hbMin)) / ((hbNow + hbMin) / 2)) };
 }
 
 /** weight-based doses around surgery */
