@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Search, Star, Plus, Library, Trash2, Pencil, Store } from 'lucide-react';
 import type { Medicine } from '../lib/types';
 import { Badge, Btn, Chip, Empty, Field, Modal, useDebounced, useToast } from './ui';
@@ -33,7 +33,7 @@ function rank(m: Medicine, q: string, meta: Map<string, { favourite: boolean; la
 
 export function useMedicineSearch(query: string, group: string = 'All', limit = 40) {
   const idx = useMedicineIndex();
-  const q = useDebounced(norm(query), 100);
+  const q = useDebounced(norm(query), 50);
   return useMemo(() => {
     if (!idx) return { list: [] as Medicine[], total: 0, idx };
     const toks = q.split(' ').filter(Boolean);
@@ -218,6 +218,21 @@ export function MedicineSearch({ onPick }: { onPick: (m: Medicine) => void }) {
   const [lib, setLib] = useState(false);
   const [custom, setCustom] = useState<Partial<Medicine> | null>(null);
   const { list, idx } = useMedicineSearch(q, 'All', 10);
+  const [act, setAct] = useState(0);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { setAct(0); }, [q]);
+  useEffect(() => { listRef.current?.querySelector('[data-act="1"]')?.scrollIntoView({ block: 'nearest' }); }, [act]);
+  // "/" jumps to the medicine search from anywhere on the prescription (when not typing in another field)
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) return;
+      e.preventDefault(); inputRef.current?.focus(); inputRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }); setOpen(true);
+    };
+    window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h);
+  }, []);
   const quick = useMemo(() => {
     if (!idx) return { fav: [] as Medicine[], recent: [] as Medicine[] };
     const byId = new Map(idx.all.map((m) => [m.id, m]));
@@ -227,20 +242,25 @@ export function MedicineSearch({ onPick }: { onPick: (m: Medicine) => void }) {
       recent: metas.filter((m) => m.lastUsedAt && !m.favourite).sort((a, b) => b.lastUsedAt - a.lastUsedAt).map((m) => byId.get(m.id)).filter(Boolean).slice(0, 10) as Medicine[],
     };
   }, [idx]);
-  const pick = (m: Medicine) => { onPick(m); setQ(''); setOpen(false); };
+  const pick = (m: Medicine, keepFocus = false) => { onPick(m); setQ(''); setOpen(false); if (keepFocus) setTimeout(() => inputRef.current?.focus(), 0); };
   return (
     <div>
       <div className="relative">
         <Search size={18} className="absolute left-3 top-3 text-slate-400" />
-        <input className="field pl-10 pr-24" placeholder="Search brand, generic or 'pain killer'…" value={q}
+        <input ref={inputRef} className="field pl-10 pr-24" placeholder="Search brand, generic or 'pain killer'…  ( / )" value={q} role="combobox" aria-expanded={open && !!q.trim()} aria-autocomplete="list"
           onChange={(e) => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)}
-          onKeyDown={(e) => { if (e.key === 'Enter' && list[0]) { e.preventDefault(); pick(list[0]); } if (e.key === 'Escape') setOpen(false); }} />
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowDown' && list.length) { e.preventDefault(); setOpen(true); setAct((a) => Math.min(list.length - 1, a + 1)); }
+            else if (e.key === 'ArrowUp' && list.length) { e.preventDefault(); setAct((a) => Math.max(0, a - 1)); }
+            else if (e.key === 'Enter' && (list[act] || list[0])) { e.preventDefault(); pick(list[act] || list[0], true); }
+            else if (e.key === 'Escape') setOpen(false);
+          }} />
         <button type="button" onClick={() => setLib(true)} className="absolute right-1.5 top-1.5 flex items-center gap-1 rounded-md bg-slate-100 px-2.5 py-1.5 text-xs font-bold text-navy hover:bg-slate-200"><Library size={14} /> Library</button>
         {open && q.trim() && (
           <>
             <div className="fixed inset-0 z-20" onClick={() => setOpen(false)} />
-            <div className="scroll-thin absolute left-0 right-0 top-full z-30 mt-1 max-h-[60vh] space-y-1.5 overflow-y-auto rounded-xl border border-slate-200 bg-white p-2 shadow-2xl">
-              {list.map((m) => <MedRow key={m.id} m={m} compact onAdd={() => pick(m)} />)}
+            <div ref={listRef} role="listbox" className="scroll-thin absolute left-0 right-0 top-full z-30 mt-1 max-h-[60vh] space-y-1.5 overflow-y-auto rounded-xl border border-slate-200 bg-white p-2 shadow-2xl">
+              {list.map((m, i) => <div key={m.id} role="option" aria-selected={i === act} data-act={i === act ? '1' : '0'} onMouseEnter={() => setAct(i)} className={cx('rounded-xl', i === act && 'ring-2 ring-brand')}><MedRow m={m} compact onAdd={() => pick(m)} /></div>)}
               <button type="button" className="flex w-full items-center gap-2 rounded-lg border border-dashed border-brand/50 bg-brand-50 px-3 py-2.5 text-left text-sm font-bold text-brand" onClick={() => { setCustom({ generic: q.trim() }); setOpen(false); }}>
                 <Plus size={16} /> Add “{q.trim()}” as custom medicine
               </button>

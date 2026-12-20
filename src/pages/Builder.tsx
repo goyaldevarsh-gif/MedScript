@@ -26,6 +26,7 @@ import { blankRx, itemFromMedicine, usableReg } from '../lib/defaults';
 import { db, deleteDraft, duplicateRx, peekPatientId, saveDraft, touchMedicines, updateSettings, useSettings } from '../lib/db';
 import { Badge, Btn, Card, Chip, Field, Modal, Spinner, useToast } from '../components/ui';
 import { MedicineSearch } from '../components/MedicineLibrary';
+import MedSets from '../components/MedSets';
 import ItemEditor from '../components/ItemEditor';
 import TemplatePicker from '../components/TemplatePicker';
 import ExamPicker from '../components/ExamPicker';
@@ -195,6 +196,16 @@ function Builder() {
     if (rx.items.some((i) => needsFuDays(i, d))) update((r) => ({ ...r, items: r.items.map((i) => (needsFuDays(i, d) ? { ...i, duration: fuDaysFor(i, d), durationUnit: 'days' as const } : i)) }));
   }, [rx?.followUpDays, rx?.items]); // eslint-disable-line
 
+  // keyboard: Ctrl/Cmd + Enter opens Review & finalize, Alt + P opens the preview
+  useEffect(() => {
+    if (!rx || readOnly) return;
+    const h = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); (document.activeElement as HTMLElement | null)?.blur?.(); setReview(true); }
+      else if (e.altKey && e.key.toLowerCase() === 'p') { e.preventDefault(); setPreview(true); }
+    };
+    window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h);
+  }, [rx?.id, readOnly]); // eslint-disable-line
+
   /* ---------- helpers ---------- */
   function applyTpl(r: Prescription, t: Template) {
     r.clinical = { ...r.clinical, complaint: t.clinical.complaint, diagnosis: t.clinical.diagnosis, side: t.clinical.side, examination: t.clinical.examination, advice: shortAdvice(t.clinical.advice) };
@@ -288,6 +299,11 @@ function Builder() {
     update((r) => ({ ...r, items: [...r.items, it] }));
     setOpenItem(remembered ? null : it.id);
     if (m.source === 'catalogue' || m.source === 'brand') touchMedicines([{ ...it, medId: m.id }]).catch(() => {});
+  }
+  function applySet(items: RxItem[], name: string) {
+    const have = new Set(rx!.items.map(medKey)); const add = items.filter((i) => !have.has(medKey(i)));
+    update((r) => ({ ...r, items: [...r.items, ...add] }));
+    toast(add.length ? `${name}: ${add.length} medicine${add.length > 1 ? 's' : ''} added. Check the doses.` : `${name}: already on this prescription`);
   }
   function removeItem(it: RxItem) {
     update((r) => ({ ...r, items: r.items.filter((x) => x.id !== it.id) }));
@@ -436,6 +452,7 @@ function Builder() {
           <div id="rx-meds" className="scroll-mt-40 rounded-2xl"><Card className="p-4 lg:p-5">
             <SectionHead icon={<Pill size={15} />} title="Medicines" right={rx.items.length > 0 ? <span className="rounded-full bg-navy px-2 py-0.5 text-xs font-bold normal-case tracking-normal text-white">{rx.items.length}</span> : undefined} />
             {!readOnly && <MedicineSearch onPick={addMedicine} />}
+            {!readOnly && <MedSets sets={settings.medSets || []} items={rx.items} diagnosis={rx.clinical.diagnosis} onApply={applySet} />}
             {!readOnly && usual.length > 0 && (
               <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                 <span className="text-xs font-extrabold uppercase tracking-wide text-slate-500">Usually for this</span>
@@ -553,6 +570,7 @@ function Builder() {
           <div id="rx-meds" className="scroll-mt-16 rounded-2xl"><Card className="p-4 lg:p-5">
             <div className="mb-3 flex items-center justify-between"><div className="text-sm font-extrabold uppercase tracking-wide text-slate-500">Medicines {rx.items.length > 0 && <span className="ml-1 rounded-full bg-navy px-2 py-0.5 text-xs text-white">{rx.items.length}</span>}</div></div>
             {!readOnly && <MedicineSearch onPick={addMedicine} />}
+            {!readOnly && <MedSets sets={settings.medSets || []} items={rx.items} diagnosis={rx.clinical.diagnosis} onApply={applySet} />}
             {!readOnly && usual.length > 0 && (
               <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                 <span className="text-xs font-extrabold uppercase tracking-wide text-slate-500">Usually for this</span>
