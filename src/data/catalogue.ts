@@ -22,9 +22,10 @@ function single(r: Row): Medicine[] {
 }
 function combo(parts: [string, string][], form: string, route: string, category: string): Medicine {
   const generic = parts.map((p) => p[0]).join(' + ');
-  const strength = parts.map((p) => p[1]).join(' + ');
+  const idStrength = parts.map((p) => p[1]).join(' + '); // kept as is so saved ids and the core list do not change
+  const strength = parts.map((p) => p[1]).filter((x) => x.trim()).join(' + '); // no stray " + " when a part has no strength
   return {
-    id: `cat-${slug(generic)}-${slug(strength)}-${slug(form)}`,
+    id: `cat-${slug(generic)}-${slug(idStrength)}-${slug(form)}`,
     brand: '', generic, ingredients: parts.map(([name, st]) => ({ name, strength: st })), strength, form, route,
     manufacturer: '', verified: true, source: 'catalogue', category,
   };

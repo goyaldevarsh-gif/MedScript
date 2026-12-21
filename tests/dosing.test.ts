@@ -76,3 +76,22 @@ describe('audit regressions', () => {
     }
   });
 });
+
+describe('content audit fixes', () => {
+  const find = (g: string, st: string) => CATALOGUE.find((m) => m.generic === g && m.strength === st)!;
+  it('drops sold per mL are measured in mL, not drops', () => {
+    const it = itemFromMedicine(find('Cholecalciferol (Vitamin D3)', '400 IU/mL') as any);
+    expect(it.doseUnit).toBe('mL'); expect(it.doseQty).toBe(1);
+  });
+  it('liquid paraffin laxative is a bedtime dose', () => {
+    const m = CATALOGUE.find((x) => x.brand === 'Cremaffin')!; const it = itemFromMedicine(m as any);
+    expect(it.freq).toBe('HS');
+  });
+  it('aminoglycoside defaults give a usable adult dose', () => {
+    expect(itemFromMedicine(find('Amikacin', '500 mg/2 mL') as any).freq).toBe('BD');
+    expect(itemFromMedicine(find('Gentamicin', '80 mg/2 mL') as any).freq).toBe('TDS');
+  });
+  it('combination strengths have no stray plus signs', () => {
+    for (const m of CATALOGUE) expect(/\+\s*(\+|$)|^\s*\+/.test(m.strength)).toBe(false);
+  });
+});
