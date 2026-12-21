@@ -93,7 +93,7 @@ export interface CqRequest { id: string; name: string; age: string; phone: strin
 export interface CqSettings { openRequests: boolean; whatsapp: string }
 export async function cqClinicSettings(clinicId: string): Promise<CqSettings> {
   const { fs, F } = await load(); const d = (await F.getDoc(F.doc(fs, 'clinics', clinicId))).data() as { openRequests?: boolean; whatsapp?: string } | undefined;
-  return { openRequests: !!d?.openRequests, whatsapp: d?.whatsapp || '' };
+  return { openRequests: d?.openRequests !== false, whatsapp: d?.whatsapp || '' };
 }
 export async function cqClinicSetting(clinicId: string, patch: Partial<CqSettings>) { const { fs, F } = await load(); await F.updateDoc(F.doc(fs, 'clinics', clinicId), patch); }
 export async function cqRequestsWatch(clinicId: string, cb: (r: CqRequest[]) => void, onErr: (e: unknown) => void): Promise<() => void> {
