@@ -49,7 +49,9 @@ export function defaultDosing(m: Med): Dosing {
     if (has('ceftriaxone')) return D('BD', '', 5, 'days', dq);
     if (has('cefoperazone')) return D('BD', '', 5, 'days', dq);
     if (has('cefazolin')) return D('TDS', '', 3, 'days', dq);
-    if (has('amikacin', 'gentamicin', 'teicoplanin')) return D('OD', '', 5, 'days', dq);
+    if (has('amikacin')) return D('BD', '', 5, 'days', dq); // 500 mg 12-hourly
+    if (has('gentamicin')) return D('TDS', '', 5, 'days', dq); // 80 mg 8-hourly
+    if (has('teicoplanin')) return D('OD', '', 5, 'days', dq);
     if (has('vancomycin')) return D('BD', '', 5, 'days', dq);
     if (has('meropenem', 'clindamycin', 'metronidazole')) return D('TDS', '', 5, 'days', dq);
     if (has('paracetamol')) return D('TDS', '', 2, 'days', dq);
@@ -91,7 +93,7 @@ export function defaultDosing(m: Med): Dosing {
   if (only('sucralfate')) return D('TDS', 'empty', 5, 'days', { doseQty: 10, doseUnit: 'mL' });
   if (only('domperidone', 'metoclopramide')) return D('TDS', 'before', 3, 'days');
   if (only('ondansetron')) return D('BD', '', 3, 'days');
-  if (has('aluminium hydroxide') || has('magnesium hydroxide') || has('milk of magnesia')) return D('TDS', 'after', 5, 'days', has('liquid paraffin') ? { doseQty: 15, doseUnit: 'mL' } : m.form === 'Tablet' ? {} : { doseQty: 10, doseUnit: 'mL' });
+  if (has('aluminium hydroxide') || has('magnesium hydroxide') || has('milk of magnesia')) return has('liquid paraffin') ? D('HS', 'bedtime', 5, 'days', { doseQty: 15, doseUnit: 'mL' }) : D('TDS', 'after', 5, 'days',  m.form === 'Tablet' ? {} : { doseQty: 10, doseUnit: 'mL' });
   if (only('lactulose')) return D('HS', 'bedtime', 5, 'days', { doseQty: 15, doseUnit: 'mL' });
   if (only('bisacodyl')) return D('HS', 'bedtime', 3, 'days');
   if (has('oral rehydration')) return D('SOS', '', 0, 'days', { sosMax: 6 });

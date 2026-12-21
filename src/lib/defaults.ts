@@ -65,8 +65,10 @@ export const routeForForm = (form: string): string => {
   return 'Oral';
 };
 export function itemFromMedicine(m: { id?: string; brand: string; generic: string; ingredients: any[]; strength: string; form: string; route: string; manufacturer: string; verified: boolean; source?: any }): RxItem {
-  const unit = unitForForm(m.form);
-  const liquid = unit === 'mL';
+  // drops sold as "x per mL" are measured in mL (1 mL), not counted in drops
+  const mlDrops = m.form === 'Drops' && /\/\s*(\d+(?:\.\d+)?\s*)?ml/i.test(m.strength || '');
+  const unit = mlDrops ? 'mL' : unitForForm(m.form);
+  const liquid = unit === 'mL' && !mlDrops;
   const dz = defaultDosing({ generic: m.generic, ingredients: m.ingredients, strength: m.strength, form: m.form, route: m.route || routeForForm(m.form), category: (m as any).category, brand: m.brand });
   const base = { freq: dz.freq, timesPerDay: PER_DAY[dz.freq], timing: dz.timing, duration: dz.duration, durationUnit: dz.durationUnit };
   return {
