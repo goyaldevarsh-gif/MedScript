@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Plus, X } from 'lucide-react';
 import type { Prescription, ProcNote, Side } from '../lib/types';
-import { Btn, Chip, Field, Modal } from './ui';
+import { Btn, BAR, Chip, Field, Modal } from './ui';
 import { KINDS, procText } from '../lib/procedures';
 import { uid } from '../lib/util';
 
@@ -17,7 +17,7 @@ export default function ProcedureNotes({ rx, update, readOnly }: { rx: Prescript
           <span>{procText(p)}{p.consent && <span className="ml-1 text-teal-700">· consent taken</span>}{!p.print && <span className="ml-1 text-slate-400">· not printed</span>}</span>
           {!readOnly && <button aria-label="Remove procedure" className="text-slate-400 hover:text-danger" onClick={() => update((r) => ({ ...r, procedures: (r.procedures || []).filter((x) => x.id !== p.id) }))}><X size={14} /></button>}
         </div>))}
-      {!readOnly && <button className="flex w-full items-center gap-2 rounded-xl border border-teal-200 border-l-4 border-l-teal-500 bg-teal-50 px-3 py-2 text-left text-sm font-bold text-teal-900 hover:bg-teal-100" onClick={() => setOpen(true)}><Plus size={16} /> Procedure done today <span className="font-semibold text-teal-800/70">plaster · injection · dressing</span></button>}
+      {!readOnly && <button className={BAR} onClick={() => setOpen(true)}><Plus size={16} /> Procedure done today <span className="truncate font-semibold text-slate-500">plaster · injection · dressing</span></button>}
       {open && <ProcModal rx={rx} onClose={() => setOpen(false)} onSave={(p) => { update((r) => ({ ...r, procedures: [...(r.procedures || []), p] })); setOpen(false); }} />}
     </div>
   );

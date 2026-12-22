@@ -23,6 +23,8 @@ export function Btn({ variant = 'primary', size = 'md', className, ...p }: Butto
     />
   );
 }
+/** One look for every closed, optional bar in the prescription builder (Assessment, Reports, Procedure). */
+export const BAR = 'flex w-full items-center gap-2 rounded-xl border border-slate-200 border-l-4 border-l-brand/60 bg-white px-3 py-2 text-left text-sm font-bold text-navy hover:bg-slate-50';
 export const Card = ({ className, children }: { className?: string; children: ReactNode }) => <div className={cx('card', className)}>{children}</div>;
 export function Field({ label, hint, children, className }: { label?: string; hint?: string; children: ReactNode; className?: string }) {
   return (
