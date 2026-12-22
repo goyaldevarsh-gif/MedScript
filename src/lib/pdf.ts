@@ -58,7 +58,7 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
   const FB = LH ? Math.max(8, LH.bottom) : 12;
   const FOOT = LH ? FB + 8 : 16;
   let y = 0;
-  const lh = (pt: number) => pt * 0.3528 * 1.28;
+  const lh = (pt: number) => pt * 0.3528 * (rx.items.length >= 5 ? 1.17 : 1.28);
   const font = (style: 'normal' | 'bold' | 'italic' | 'bolditalic', size: number, color: [number, number, number] = NAVY) => {
     doc.setFont('helvetica', style); doc.setFontSize(size); doc.setTextColor(color[0], color[1], color[2]);
   };
@@ -69,7 +69,7 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
   const hiBlock = (text: string, wMm: number, pt: number, color: [number, number, number], bold = false) => {
     const key = [text, wMm, pt, color.join(), bold].join('|');
     const hit = hiCache.get(key); if (hit) return hit;
-    const px = pt * 0.3528 * PXMM, lineH = px * 1.6, maxW = wMm * PXMM;
+    const px = pt * 0.3528 * PXMM, lineH = px * (rx.items.length >= 5 ? 1.38 : 1.6), maxW = wMm * PXMM;
     const f = `${bold ? 700 : 400} ${px}px "Noto Sans Devanagari", "Inter Variable", sans-serif`;
     const c = document.createElement('canvas'); const ctx = c.getContext('2d')!;
     ctx.font = f;
@@ -106,7 +106,9 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
   const sealSize = sealUrl ? await imageSize(sealUrl) : null;
   const logoSize = clinic.logo ? await imageSize(clinic.logo) : null;
   const c = rx.clinical;
-  const body = await figuresPng(c.bodyParts || [], rx.wound?.on ? rx.wound.pins || [] : []).catch(() => null);
+  /* a long list of medicines: keep the type readable by saving space elsewhere (smaller body figure, tighter lines) instead of shrinking everything */
+  const nMeds = rx.items.length, dense = nMeds >= 5, xdense = nMeds >= 9;
+  const body = await figuresPng(c.bodyParts || [], rx.wound?.on ? rx.wound.pins || [] : [], xdense ? 22 : dense ? 28 : 38).catch(() => null);
   /* up to three QR codes: condition guide | clinic location | WhatsApp (each switched on in Settings) */
   const qs3 = snap.doctor.qrShow || {};
   const guideText = rx.qrUrl !== undefined && rx.qrUrl !== null ? rx.qrUrl.trim() : (qs3.guide === false ? '' : (eduUrl(rx, snap.doctor.eduBase) || snap.doctor.eduBase || clinic.qrUrl || snap.doctor.qrUrl || '').trim());
@@ -144,7 +146,7 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
     let ly = top;
     if (hasClinic) {
       if (opts.showLogo && clinic.logo && logoSize) {
-        const box = clinic.logoSize === 'S' ? { w: 26, h: 18 } : clinic.logoSize === 'L' ? { w: 46, h: 30 } : { w: 36, h: 24 }; const k = Math.min(box.w / logoSize.w, box.h / logoSize.h);
+        const lb = clinic.logoSize === 'S' ? { w: 26, h: 18 } : clinic.logoSize === 'L' ? { w: 46, h: 30 } : { w: 36, h: 24 }; const lk = xdense ? 0.7 : dense ? 0.8 : 1; const box = { w: lb.w * lk, h: lb.h * lk }; const k = Math.min(box.w / logoSize.w, box.h / logoSize.h);
         const w = logoSize.w * k, h = logoSize.h * k;
         try { doc.addImage(clinic.logo, 'PNG', M, top + (box.h - h) / 2, w, h, undefined, 'FAST'); } catch { /* an unreadable image must not stop the prescription from being made */ }
         leftX = M + box.w + 4; hLogo = box.h;
@@ -164,8 +166,8 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
       wrap(l.t, dw).forEach((ln) => { if (l.cs) { const w = doc.getTextWidth(ln) + l.cs * 0.3528 * ln.length; doc.text(ln, align === 'right' ? rxPos - w : rxPos, ry + l.sz * 0.3528 * 0.9, { charSpace: l.cs * 0.3528 }); } else doc.text(ln, rxPos, ry + l.sz * 0.3528 * 0.9, { align }); ry += lh(l.sz) * 0.95; });
       ry += l.gap || 0;
     });
-    y = Math.max(ly, ry, top + hLogo) + 1.8;
-    rule(y); y += 4.6;
+    y = Math.max(ly, ry, top + hLogo) + (dense ? 1.2 : 1.8);
+    rule(y); y += dense ? 3 : 4.6;
   };
   const drawContHeader = () => {
     y = LH ? LH.top + 1 : 10;
@@ -180,9 +182,9 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
   void sigH;
   const showSig = !opts.draft && opts.showSignature && snap.signature.dataUrl && sigSize;
   const showSeal = !opts.draft && opts.showStamp && sealUrl && sealSize;
-  const sealW = showSeal ? snap.seal.widthMm : 0;
+  const sealW = showSeal ? snap.seal.widthMm * (xdense ? 0.78 : dense ? 0.88 : 1) : 0;
   const sealH = showSeal && sealSize ? sealW * (sealSize.h / sealSize.w) : 0;
-  const BLOCK_H = Math.max(34, sealH + 10, qrList.length ? 30 : 0);
+  const BLOCK_H = Math.max(dense ? 30 : 34, sealH + 10, qrList.length ? (dense ? 27 : 30) : 0);
   const limitNormal = () => PH - FOOT;
   // how much room the content used on each finished page, so a too-long prescription can be rescaled in one go
   let pageStart = 0, usedPrev = 0;
@@ -306,8 +308,14 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
       font('bold', (brandFirst ? 11 : 10.2) * sc * ms, NAVY);
       { const cy = y + nb - 1.1; doc.setFillColor(...TEAL); doc.circle(M + 2.3, cy, 2.3, 'F'); font('bold', 7.6, [255, 255, 255]); doc.text(String(idx + 1), M + 2.3, cy + 1, { align: 'center' }); }
       const nameLines = wrap(t.main, w);
-      nameLines.forEach((l, i) => { font('bold', (brandFirst ? 11 : 10.2) * sc * ms, NAVY); ensure(lh(10.2 * sc * ms)); doc.text(l, indent, y + nb); if (i === nameLines.length - 1 && t.sub) { const tw = doc.getTextWidth(l + '  '); font('normal', 8.8 * sc * ms, GREY); doc.text(clean(t.sub), indent + tw, y + nb); } y += lh(10.2 * sc * ms); });
-      if (compLine) para(compLine, indent, w, 'normal', brandFirst ? 7.2 * sc * ms : 7.8 * sc * ms, [128, 138, 152]);
+      // a long list: when the salt fits beside the brand name it goes on the same line (saves one line per medicine)
+      let saltBeside = false;
+      if (dense && compLine && brandFirst && !t.sub && nameLines.length === 1) {
+        font('bold', 11 * sc * ms, NAVY); const nw = doc.getTextWidth(nameLines[0] + '   ');
+        font('normal', 7.2 * sc * ms, GREY); saltBeside = nw + doc.getTextWidth(clean(compLine)) <= w;
+      }
+      nameLines.forEach((l, i) => { font('bold', (brandFirst ? 11 : 10.2) * sc * ms, NAVY); ensure(lh(10.2 * sc * ms)); doc.text(l, indent, y + nb); if (i === nameLines.length - 1 && t.sub) { const tw = doc.getTextWidth(l + '  '); font('normal', 8.8 * sc * ms, GREY); doc.text(clean(t.sub), indent + tw, y + nb); } if (saltBeside && i === nameLines.length - 1) { const tw = doc.getTextWidth(l + '   '); font('normal', 7.2 * sc * ms, [128, 138, 152]); doc.text(clean(compLine), indent + tw, y + nb); } y += lh(10.2 * sc * ms); });
+      if (compLine && !saltBeside) para(compLine, indent, w, 'normal', brandFirst ? 7.2 * sc * ms : 7.8 * sc * ms, [128, 138, 152]);
       { // dose and pattern stand out; the rest is quieter; quantity is for the chemist, small and grey at the right
         const big = 9.6 * sc * ms, sm = 8.6 * sc * ms, qs2 = 7.4 * sc * ms;
         font('bold', big, NAVY); const lw = doc.getTextWidth(clean(leadTxt));
@@ -326,7 +334,7 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
         para(steps, indent, w, 'normal', 8.4 * sc * ms, NAVY);
       }
       if (insText) { if (lang === 'hi') hiPara(insText, indent, w - 2, 8.8 * sc * ms, [70, 82, 100], false); else para(insText, indent, w - 2, 'italic', 8.5 * sc * ms, [70, 82, 100]); }
-      y += (1.7 + (ms - 1) * 6) * Math.min(1, 0.5 + fit / 2);
+      y += (dense ? 0.9 : 1.7 + (ms - 1) * 6) * Math.min(1, 0.5 + fit / 2);
       if (idx < rx.items.length - 1) { try { doc.setDrawColor(215, 222, 232); doc.setLineWidth(0.2); (doc as any).setLineDashPattern([0.6, 0.9], 0); doc.line(indent, y - 0.9, PW - M, y - 0.9); (doc as any).setLineDashPattern([], 0); } catch { /* cosmetic */ } }
     });
     y += 0.5;
@@ -402,7 +410,7 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
   }
   if (showSeal && sealSize) try { doc.addImage(sealUrl, 'PNG', sealX + snap.seal.offsetX, sealBottom - sealH + snap.seal.offsetY, sealW, sealH, undefined, 'FAST'); } catch { /* unreadable seal image: skip it */ }
   if (qrList.length) {
-    const n = qrList.length, qs = n > 1 ? 11.5 : 13, qy = sigBottom - qs - 7;
+    const n = qrList.length, qs = (n > 1 ? 11.5 : 13) * (dense ? 0.88 : 1), qy = sigBottom - qs - 7;
     const avail0 = Math.max(24, Math.min(showSeal ? sealX : sigLeft, sigLeft) - M - 3);
     const cw = n > 1 ? Math.min(23, avail0 / n) : avail0;
     const caps = {
@@ -461,20 +469,29 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
 /** several complaints, one per line, print as 1. 2. 3.; a single complaint stays as written */
 const numbered = (t: string) => { const L = (t || '').split(/\n+/).map((x) => x.trim()).filter(Boolean); return L.length > 1 ? L.map((x, i) => `${i + 1}. ${x.replace(/^\d+[.)]\s*/, '')}`).join('\n') : (t || ''); };
 export async function buildPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts): Promise<{ blob: Blob; pages: number; fit: number }> {
-  let r = await renderPdf(rx, snap, opts, 1);
-  // everything on ONE page matters most: the first render tells how much too long it is, so we scale to fit in one or two more renders
-  let f = 1;
+  const first = await renderPdf(rx, snap, opts, 1);
+  if (first.pages === 1) return first;
+  // everything on ONE page matters most: find the largest type size that still fits (a few quick renders, closing in from the estimate)
   const floor = rx.items.length <= 10 ? 0.55 : 0.62; // up to 10 medicines always stay on one page
-  for (let i = 0; i < 3 && r.pages > 1 && f > floor; i++) {
-    f = Math.max(floor, Math.round(Math.min(1, f * r.ratio) * 0.985 * 100) / 100 - (i ? 0.02 * i : 0));
-    r = await renderPdf(rx, snap, opts, f);
+  const r2 = (n: number) => Math.round(n * 100) / 100;
+  let best: Awaited<ReturnType<typeof renderPdf>> | null = null;
+  let failAt = 1;
+  let f = Math.max(floor, Math.min(0.99, r2(first.ratio * 0.985)));
+  for (let i = 0; i < 6; i++) {
+    const r = await renderPdf(rx, snap, opts, f);
+    if (r.pages === 1) {
+      if (!best || f > best.fit) best = r;
+      if (failAt - f <= 0.02) break;
+      f = r2((f + failAt) / 2);
+    } else {
+      failAt = f;
+      if (f <= floor) break;
+      f = best ? r2((best.fit + f) / 2) : Math.max(floor, r2(f * 0.93));
+    }
+    if (best && Math.abs(f - best.fit) < 0.01) break;
   }
-  if (r.pages > 1) return renderPdf(rx, snap, opts, 0.9); // truly too long: stay readable and run to a second page
-  if (f < 1 && r.ratio > 1.06) { // it fits with room to spare: grow the type back as far as it will go
-    const g = Math.min(1, Math.round(f * r.ratio * 0.99 * 100) / 100);
-    if (g > f + 0.02) { const t = await renderPdf(rx, snap, opts, g); if (t.pages === 1) return t; }
-  }
-  return r;
+  if (best) return best;
+  return renderPdf(rx, snap, opts, 0.9); // truly too long: stay readable and run to a second page
 }
 
 export async function sealFor(snap: DoctorSnapshot) {
