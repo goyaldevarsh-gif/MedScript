@@ -95,7 +95,7 @@ function instances(sel: string[], pins: Pin[]): Inst[] {
   return out.slice(0, 3);
 }
 /** Marked figures (body and / or detailed hand / foot) as one PNG for the PDF; size in mm */
-export async function figuresPng(sel: string[], pins: Pin[] = []): Promise<{ url: string; w: number; h: number } | null> {
+export async function figuresPng(sel: string[], pins: Pin[] = [], hMm = 38): Promise<{ url: string; w: number; h: number } | null> {
   const list = instances(sel, pins); if (!list.length) return null;
   const H = 250, gap = 10;
   let x = 0; const parts: string[] = [];
@@ -106,6 +106,6 @@ export async function figuresPng(sel: string[], pins: Pin[] = []): Promise<{ url
   await new Promise<void>((res, rej) => { img.onload = () => res(); img.onerror = () => rej(new Error('body')); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
   const S = 4, cv = document.createElement('canvas'); cv.width = wU * S; cv.height = H * S;
   cv.getContext('2d')!.drawImage(img, 0, 0, cv.width, cv.height);
-  const hMm = 38, wMm = (hMm * wU) / H;
+  const wMm = (hMm * wU) / H;
   return { url: cv.toDataURL('image/png'), w: Math.min(wMm, 64), h: Math.min(wMm, 64) < wMm ? hMm * (64 / wMm) : hMm };
 }
