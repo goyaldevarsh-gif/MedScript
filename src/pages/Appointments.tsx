@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { CalendarDays, CalendarPlus, ChevronLeft, ChevronRight, MessageCircle, Plus, RefreshCw, Settings, X } from 'lucide-react';
 import { db, updateSettings, useSettings } from '../lib/db';
@@ -22,7 +22,7 @@ const d10 = (p: string) => (p || '').replace(/\D/g, '').slice(-10);
 
 /** One screen for the whole visit: Booked → Arrived → Prescription → Bill → Paid. Bookings from patients (ClinicQ link/QR) and the clinic's own bookings are the same list. */
 export default function Appointments() {
-  const nav = useNavigate(); const toast = useToast();
+  const nav = useNavigate(); const toast = useToast(); const loc = useLocation();
   const s = useSettings();
   const [who, setWho] = useState<{ clinicId: string; clinicName: string } | null | undefined>(undefined);
   const [clinic, setClinic] = useState<CqClinic | null>(null);
@@ -30,6 +30,8 @@ export default function Appointments() {
   const [appts, setAppts] = useState<CqAppt[]>([]); const [err, setErr] = useState(''); const [busy, setBusy] = useState('');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [form, setForm] = useState<{ old?: CqAppt; prefill?: { name: string; age: string; phone: string; reason: string; doctorId?: string; date?: string; time?: string }; reqId?: string } | null>(null); const [sent, setSent] = useState<{ a: CqAppt; kind: MsgKind } | null>(null);
+  // the dashboard's Book Appointment button lands here and opens the booking form once the clinic is loaded
+  useEffect(() => { if (clinic && (loc.state as any)?.book) { setForm({}); nav('.', { replace: true, state: null }); } }, [clinic, loc.state]); // eslint-disable-line react-hooks/exhaustive-deps
   const wk = weekStart(date); const wkEnd = addDays(wk, 6); const today = ymd(new Date());
 
   useEffect(() => { cqWho().then((w) => setWho(w)).catch((e) => { setWho(null); setErr(cqMsg(e)); }); }, []);
