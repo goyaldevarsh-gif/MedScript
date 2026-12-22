@@ -19,7 +19,7 @@ import FollowUpCard from '../components/FollowUpCard';
 import { medKey, shortDate, visitTs } from '../lib/followup';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Check, Eye, FilePlus2, Layers, Save, ShieldCheck, Copy, FileEdit, Lock, X, UserPlus, Loader2, ExternalLink, Receipt, Trash2, CalendarDays, ClipboardList, Stethoscope, Pill, ListChecks, ChevronDown } from 'lucide-react';
+import { Check, Eye, FilePlus2, Layers, Save, ShieldCheck, Copy, FileEdit, Lock, X, UserPlus, Loader2, ExternalLink, Receipt, Trash2, CalendarDays, ClipboardList, Stethoscope, Pill, ListChecks, ChevronDown, UserRound, FileSearch } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import type { Clinical, Lang, Medicine, Patient, Prescription, RxItem, Side, Template } from '../lib/types';
 import { blankRx, itemFromMedicine, usableReg } from '../lib/defaults';
@@ -333,8 +333,8 @@ function Builder() {
 
   const jumpNav = (
     <nav aria-label="Jump to section">
-      <div className="mx-auto grid max-w-7xl grid-cols-4 gap-2 sm:flex sm:gap-2.5 sm:items-center">
-        {([['rx-complaint', 'Complaint', ClipboardList], ['rx-exam', 'Exam', Stethoscope], ['rx-meds', 'Medicines', Pill], ['rx-advice', 'Advice', ListChecks]] as [string, string, typeof Pill][]).map(([id, label, Icon]) => (
+      <div className={`mx-auto grid max-w-7xl gap-2 sm:flex sm:gap-2.5 sm:items-center ${flowLayout ? 'grid-cols-4' : 'grid-cols-5'}`}>
+        {((flowLayout ? [['rx-complaint', 'Complaint', ClipboardList], ['rx-exam', 'Exam', Stethoscope], ['rx-meds', 'Medicines', Pill], ['rx-advice', 'Advice', ListChecks]] : [['rx-patient', 'Patient', UserRound], ['rx-complaint', 'Clinical', ClipboardList], ['rx-meds', 'Medicines', Pill], ['rx-advice', 'Advice', ListChecks], ['rx-tests', 'Tests', FileSearch]]) as [string, string, typeof Pill][]).map(([id, label, Icon]) => (
           <button key={id} type="button" onClick={() => jumpTo(id)}
             className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2 text-[13px] font-bold text-navy shadow-sm transition hover:border-brand hover:text-brand active:scale-95 sm:min-h-[32px] sm:px-3.5">
             <Icon size={15} className="hidden text-slate-400 sm:block" aria-hidden />{label}
@@ -530,17 +530,22 @@ function Builder() {
         {liveOpen && <LivePreview rx={rx} onClose={() => setLiveOpen(false)} />}
       </div>
       ) : (
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:gap-6 2xl:items-start">
-        <div className="space-y-4 lg:col-start-1 lg:col-span-5 lg:row-start-1 2xl:col-span-3">
+      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-12 lg:items-start lg:gap-6">
+        <div className="contents lg:col-span-5 lg:flex lg:flex-col lg:gap-4">
+          <div id="rx-patient" className="order-1 scroll-mt-16 rounded-2xl lg:order-none">
           <PatientCard onTemplates={() => setTplPicker(true)} p={p} nextPid={nextPid} readOnly={!!readOnly} setPatient={setPatient} onClear={() => update((r) => ({ ...r, patient: { ...blankRxPatient(), id: uid() }, patientId: '', dismissedWarn: undefined }))} />
+          </div>
+          <div className="order-2 lg:order-none">
           {ortho && <SiteCard clin={rx.clinical} set={setClin} readOnly={!!readOnly} />}
-        </div>
-
-        <div className="space-y-4 lg:col-start-1 lg:col-span-5 lg:row-start-2 2xl:col-start-4 2xl:col-span-4 2xl:row-start-1">
-          <div id="rx-complaint" className="scroll-mt-16 rounded-2xl"><Card className="p-4 lg:p-5">
+          </div>
+          <div id="rx-complaint" className="order-3 scroll-mt-16 rounded-2xl lg:order-none"><Card className="p-4 lg:p-5">
             <fieldset disabled={readOnly} className="space-y-3">
               <div className="text-sm font-extrabold uppercase tracking-wide text-slate-500">Clinical details</div>
-              <Field label="Chief complaint"><textarea className="field min-h-[44px]" rows={2} value={rx.clinical.complaint} onChange={(e) => setClin({ complaint: e.target.value })} placeholder="One per line, e.g. Pain in right knee for 3 months" /></Field>
+              <div>
+                <div className="mb-1 flex items-center justify-between"><span className="lbl !mb-0">Chief complaint</span>
+                  <label className="flex items-center gap-1.5 text-[11px] font-bold text-slate-500"><input type="checkbox" checked={rx.print.complaint} onChange={(e) => update((r) => ({ ...r, print: { ...r.print, complaint: e.target.checked } }))} /> Print</label></div>
+                <textarea aria-label="Chief complaint" className="field min-h-[44px]" rows={2} value={rx.clinical.complaint} onChange={(e) => setClin({ complaint: e.target.value })} placeholder="One per line, e.g. Pain in right knee for 3 months" />
+              </div>
               <Field label="Diagnosis"><input list="dx-list" className="field" value={rx.clinical.diagnosis} onChange={(e) => setClin({ diagnosis: e.target.value })} placeholder="Start typing…" />{!readOnly && ortho && <div className="mt-1.5"><ClassifyTool patient={rx.patient} onDiagnosis={(t) => setClin({ diagnosis: rx.clinical.diagnosis.trim() ? `${rx.clinical.diagnosis.trim()} - ${t}` : t })} onNote={(t) => setClin({ notes: rx.clinical.notes.trim() ? `${rx.clinical.notes.trim()}\n${t}` : t })} /></div>}</Field>
               <Field label="Comorbidities (optional)"><input className="field" value={rx.clinical.comorbidities || ''} onChange={(e) => setClin({ comorbidities: e.target.value })} placeholder="e.g. Diabetes, Hypertension, Anaemia" />
                 <CondChips value={rx.clinical.comorbidities || ''} onChange={(v) => setClin({ comorbidities: v })} patient={rx.patient} /></Field>
@@ -554,19 +559,12 @@ function Builder() {
                 {!readOnly && isOrtho(settings) && <ExamPicker clin={rx.clinical} value={rx.clinical.examination} onChange={(v) => setClin({ examination: v })} />}
                 {!readOnly && isOrtho(settings) && <AssessCard rx={rx} update={update} />}
               </div>
-              {!readOnly && <ReportsCard rx={rx} update={update} />}
-              <PrintField label="Investigations" value={rx.clinical.investigations} onChange={(v) => setClin({ investigations: v })} on={rx.print.investigations} setOn={(b) => update((r) => ({ ...r, print: { ...r.print, investigations: b } }))} />
-              {!readOnly && pkgs.length > 0 && <div className="flex flex-wrap gap-1.5">{pkgs.map((k) => <Chip key={k.id} onClick={() => setClin({ investigations: addTests(rx.clinical.investigations, k.tests) })}>+ {k.name}</Chip>)}</div>}
-              {!readOnly && <TestPicker clin={rx.clinical} value={rx.clinical.investigations} onChange={(v) => setClin({ investigations: v })} usual={usualTests} patient={rx.patient} />}
-              <PrintField scope="notes" label="Clinical notes (private by default)" value={rx.clinical.notes} onChange={(v) => setClin({ notes: v })} on={rx.print.notes} setOn={(b) => update((r) => ({ ...r, print: { ...r.print, notes: b } }))} />
-              <label className="flex items-center gap-2 text-xs font-semibold text-slate-600"><input type="checkbox" checked={rx.print.complaint} onChange={(e) => update((r) => ({ ...r, print: { ...r.print, complaint: e.target.checked } }))} /> Print chief complaint on prescription</label>
             </fieldset>
           </Card></div>
-          {ortho && <WoundCard rx={rx} update={update} readOnly={!!readOnly} />}
-          <ProcedureNotes rx={rx} update={update} readOnly={!!readOnly} />
         </div>
 
-        <div className="space-y-4 lg:col-start-6 lg:col-span-7 lg:row-start-1 lg:row-span-2 2xl:col-start-8 2xl:col-span-5 2xl:row-span-1">
+        <div className="contents lg:col-span-7 lg:flex lg:flex-col lg:gap-4">
+          <div className="order-5 lg:order-none">
           <div id="rx-meds" className="scroll-mt-16 rounded-2xl"><Card className="p-4 lg:p-5">
             <div className="mb-3 flex items-center justify-between"><div className="text-sm font-extrabold uppercase tracking-wide text-slate-500">Medicines {rx.items.length > 0 && <span className="ml-1 rounded-full bg-navy px-2 py-0.5 text-xs text-white">{rx.items.length}</span>}</div></div>
             {!readOnly && <MedicineSearch onPick={addMedicine} />}
@@ -594,6 +592,8 @@ function Builder() {
             <p className="mt-3 text-[11px] leading-relaxed text-slate-500">{disclaimer}</p>
           </Card></div>
 
+          </div>
+          <div className="order-6 lg:order-none">
           <div id="rx-advice" className="scroll-mt-16 rounded-2xl"><Card className="p-4 lg:p-5">
             <fieldset disabled={readOnly} className="space-y-3">
               <Field label="Advice">
@@ -609,6 +609,8 @@ function Builder() {
                 <span className="lbl">Next visit <span className="text-xs font-semibold normal-case text-slate-400">(medicines run until this day)</span></span>
                 <div className="flex flex-wrap items-center gap-2">
                   {FU.map((d) => <Chip key={d} tone="teal" active={rx.followUpDays === d} onClick={() => update((r) => ({ ...r, followUpDays: d, followUpManual: true }))}>{fuLabel(d)}</Chip>)}
+                </div>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
                   <input type="number" min="0" className="field !w-20" value={rx.followUpDays || ''} placeholder="days" onChange={(e) => update((r) => ({ ...r, followUpDays: Number(e.target.value) || 0, followUpManual: true }))} aria-label="Custom follow-up days" />
                   <label className="flex items-center gap-1.5 rounded-xl border border-teal-300 bg-teal-50 px-3 py-2 text-sm font-bold text-teal-800">
                     <CalendarDays size={16} /> Pick date
@@ -622,6 +624,23 @@ function Builder() {
               </div></details>
             </fieldset>
           </Card></div>
+          </div>
+          <div id="rx-tests" className="order-4 scroll-mt-16 rounded-2xl lg:order-none"><Card className="p-4 lg:p-5">
+            <fieldset disabled={readOnly} className="space-y-3">
+              <div className="text-sm font-extrabold uppercase tracking-wide text-slate-500">Reports and tests</div>
+              {!readOnly && <ReportsCard rx={rx} update={update} />}
+              <PrintField label="Investigations" value={rx.clinical.investigations} onChange={(v) => setClin({ investigations: v })} on={rx.print.investigations} setOn={(b) => update((r) => ({ ...r, print: { ...r.print, investigations: b } }))} />
+              {!readOnly && pkgs.length > 0 && <div className="flex flex-wrap gap-1.5">{pkgs.map((k) => <Chip key={k.id} onClick={() => setClin({ investigations: addTests(rx.clinical.investigations, k.tests) })}>+ {k.name}</Chip>)}</div>}
+              {!readOnly && <TestPicker clin={rx.clinical} value={rx.clinical.investigations} onChange={(v) => setClin({ investigations: v })} usual={usualTests} patient={rx.patient} />}
+            </fieldset>
+          </Card></div>
+          <div className="order-7 space-y-4 lg:order-none">
+            <Card className="p-4 lg:p-5"><fieldset disabled={readOnly}>
+              <PrintField scope="notes" label="Clinical notes (private by default)" value={rx.clinical.notes} onChange={(v) => setClin({ notes: v })} on={rx.print.notes} setOn={(b) => update((r) => ({ ...r, print: { ...r.print, notes: b } }))} />
+            </fieldset></Card>
+          {ortho && <WoundCard rx={rx} update={update} readOnly={!!readOnly} />}
+          <ProcedureNotes rx={rx} update={update} readOnly={!!readOnly} />
+          </div>
         </div>
       </div>
       )}
@@ -702,7 +721,8 @@ function PatientCard({ onTemplates, p, nextPid, readOnly, setPatient, onClear }:
         </div>
         <Field label="Patient name *"><input className="field" value={p.name} onChange={(e) => setPatient({ name: e.target.value })} placeholder="Full name" autoComplete="off" /></Field>
         <div className="grid grid-cols-5 gap-2">
-          <Field label="Age" className="col-span-5"><AgeInput age={p.age} unit={p.ageUnit} onChange={(v) => setPatient({ ...v, dob: undefined })} compact /><DobInput dob={p.dob} onChange={(dob) => setPatient({ dob, ...(ageOnDate(dob) ?? {}) })} /></Field>
+          <Field label="Age" className="col-span-5"><AgeInput age={p.age} unit={p.ageUnit} onChange={(v) => setPatient({ ...v, dob: undefined })} compact /></Field>
+          <div className="col-span-5"><DobInput block dob={p.dob} onChange={(dob) => setPatient({ dob, ...(ageOnDate(dob) ?? {}) })} /></div>
           <div className="col-span-5"><span className="lbl">Sex</span><div className="flex gap-1.5">{(['Male', 'Female', 'Other'] as const).map((s) => <Chip key={s} className="flex-1 !px-2" active={p.sex === s} onClick={() => setPatient({ sex: s })}>{s}</Chip>)}</div></div>
         </div>
         <div className="grid grid-cols-2 gap-2">

@@ -5,7 +5,7 @@ import { db } from '../lib/db';
 import type { Prescription, RepItem } from '../lib/types';
 import { BLOOD, FINDINGS, REP_KINDS, bloodOf, bloodSummary, compareBlood, flagOf, flagWord, hasRep, rangeText, repLabel, type RepKind } from '../lib/reports';
 import { visitTs } from '../lib/followup';
-import { Chip } from './ui';
+import { BAR, Chip } from './ui';
 import { cx, uid } from '../lib/util';
 
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -29,8 +29,8 @@ export default function ReportsCard({ rx, update }: { rx: Prescription; update: 
   const used = items.filter(hasRep).length;
 
   if (!open) return (
-    <button type="button" onClick={() => setOpen(true)} className="flex w-full items-center gap-2 rounded-xl border border-amber-200 border-l-4 border-l-amber-500 bg-amber-50 px-3 py-2 text-left text-sm font-bold text-amber-900 hover:bg-amber-100">
-      <FileSearch size={16} /> Reports brought <span className="font-semibold text-amber-800/70">X-ray · MRI · blood</span><ChevronDown size={15} className="ml-auto" />
+    <button type="button" onClick={() => setOpen(true)} className={BAR}>
+      <FileSearch size={16} /> Reports brought <span className="font-semibold text-slate-500">X-ray · MRI · blood</span><ChevronDown size={15} className="ml-auto" />
     </button>
   );
   return (
