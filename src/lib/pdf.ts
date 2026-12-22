@@ -307,11 +307,11 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
       // the course length is already on the line above: do not say it twice (a hand-written instruction is left as typed)
       if (insText && !it.instructionOverride.trim() && !it.useTaper && it.duration) insText = insText.replace(/\s+for \d+ (?:day|days|week|weeks|month|months)(?=\W*$)/i, '').replace(/\s*\d+ (?:दिन|हफ़्ते|हफ्ते|सप्ताह|महीने|महीना|हफ्ता|दिनों) तक/, '');
       const nameFull = t.main + (t.sub ? '  ' + t.sub : '');
-      let need = heightOf(`${idx + 1}. ` + nameFull, w, (brandFirst ? 11 : 10.2) * sc * ms, 'bold') + (compLine ? heightOf(compLine, w, 7.8 * sc * ms) : 0) + heightOf(partsLine, w, 8.6 * sc * ms, 'bold') + 2;
+      let need = heightOf(`${idx + 1}. ` + nameFull, w, (brandFirst ? 9.8 : 10.2) * sc * ms, 'bold') + (compLine ? heightOf(compLine, w, 7.8 * sc * ms) : 0) + heightOf(partsLine, w, 8.6 * sc * ms, 'bold') + 2;
       if (insText) need += lang === 'hi' ? hiBlock(insText, w - 2, 8.8 * sc * ms, NAVY).h : heightOf(insText, w - 2, 8.5 * sc * ms, 'italic');
       ensure(Math.min(need + 1, 40));
-      const nb = (brandFirst ? 11 : 10.2) * sc * ms * 0.3528 * 0.9; // baseline offset scales with the font (stops overlap on crowded pages)
-      font('bold', (brandFirst ? 11 : 10.2) * sc * ms, NAVY);
+      const nb = (brandFirst ? 9.8 : 10.2) * sc * ms * 0.3528 * 0.9; // baseline offset scales with the font (stops overlap on crowded pages)
+      font('bold', (brandFirst ? 9.8 : 10.2) * sc * ms, NAVY);
       { const cy = y + nb - 1.1; doc.setFillColor(...TEAL); doc.circle(M + 2.3, cy, 2.3, 'F'); font('bold', 7.6, [255, 255, 255]); doc.text(String(idx + 1), M + 2.3, cy + 1, { align: 'center' }); }
       const nameLines = wrap(t.main, w);
       // a long list: when the salt fits beside the brand name it goes on the same line (saves one line per medicine)
@@ -320,7 +320,7 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
         font('bold', 11 * sc * ms, NAVY); const nw = doc.getTextWidth(nameLines[0] + '   ');
         font('normal', 7.6 * sc * ms, GREY); saltBeside = nw + doc.getTextWidth(clean(compLine)) <= w;
       }
-      nameLines.forEach((l, i) => { font('bold', (brandFirst ? 11 : 10.2) * sc * ms, NAVY); ensure(lh(10.2 * sc * ms)); doc.text(l, indent, y + nb); if (i === nameLines.length - 1 && t.sub) { const tw = doc.getTextWidth(l + '  '); font('normal', 8.8 * sc * ms, GREY); doc.text(clean(t.sub), indent + tw, y + nb); } if (saltBeside && i === nameLines.length - 1) { const tw = doc.getTextWidth(l + '   '); font('normal', 7.6 * sc * ms, [105, 116, 132]); doc.text(clean(compLine), indent + tw, y + nb); } y += lh(10.2 * sc * ms); });
+      nameLines.forEach((l, i) => { font('bold', (brandFirst ? 9.8 : 10.2) * sc * ms, NAVY); ensure(lh(10.2 * sc * ms)); doc.text(l, indent, y + nb); if (i === nameLines.length - 1 && t.sub) { const tw = doc.getTextWidth(l + '  '); font('normal', 8.8 * sc * ms, GREY); doc.text(clean(t.sub), indent + tw, y + nb); } if (saltBeside && i === nameLines.length - 1) { const tw = doc.getTextWidth(l + '   '); font('normal', 7.6 * sc * ms, [105, 116, 132]); doc.text(clean(compLine), indent + tw, y + nb); } y += lh(10.2 * sc * ms); });
       if (compLine && !saltBeside) para(compLine, indent, w, 'normal', brandFirst ? 7.6 * sc * ms : 7.8 * sc * ms, [105, 116, 132]);
       { // dose and pattern stand out; the rest is quieter; quantity is for the chemist, small and grey at the right
         const big = 9.6 * sc * ms, sm = 8.6 * sc * ms, qs2 = 7.4 * sc * ms;
