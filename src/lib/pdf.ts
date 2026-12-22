@@ -186,7 +186,10 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
   const showSeal = !opts.draft && opts.showStamp && sealUrl && sealSize;
   const sealW = showSeal ? snap.seal.widthMm * (xdense ? 0.78 : dense ? 0.88 : 1) : 0;
   const sealH = showSeal && sealSize ? sealW * (sealSize.h / sealSize.w) : 0;
-  const BLOCK_H = Math.max(dense ? 30 : 34, sealH + 10, qrList.length ? (dense ? 27 : 30) : 0);
+  // dense lists reserve only the height the stamp, signature and QR codes really use (the usual margins are kept for short ones)
+  const sigHmm = showSig && sigSize ? Math.min(20, Math.min(snap.signature.widthMm, 60) * (sigSize.h / sigSize.w)) : 0;
+  const qsEst = (qrList.length > 1 ? 11.5 : 13) * (dense ? 0.88 : 1);
+  const BLOCK_H = dense ? Math.max(24, sealH + 4, sigHmm + 13, qrList.length ? qsEst + 9 : 0) + (LH ? 4 : 0) : Math.max(34, sealH + 10, qrList.length ? 30 : 0);
   const limitNormal = () => PH - FOOT;
   // how much room the content used on each finished page, so a too-long prescription can be rescaled in one go
   let pageStart = 0, usedPrev = 0;
@@ -477,22 +480,22 @@ export async function buildPdf(rx: Prescription, snap: DoctorSnapshot, opts: Pdf
   if (first.pages === 1) return first;
   // everything on ONE page matters most: find the largest type size that still fits (a few quick renders, closing in from the estimate)
   const floor = rx.items.length <= 10 ? 0.55 : 0.62; // up to 10 medicines always stay on one page
-  const r2 = (n: number) => Math.round(n * 100) / 100;
+  const r2 = (n: number) => Math.round(n * 1000) / 1000;
   let best: Awaited<ReturnType<typeof renderPdf>> | null = null;
   let failAt = 1;
-  let f = Math.max(floor, Math.min(0.99, r2(first.ratio * 0.985)));
-  for (let i = 0; i < 6; i++) {
+  let f = Math.max(floor, Math.min(0.99, r2(first.ratio * 0.995)));
+  for (let i = 0; i < 9; i++) {
     const r = await renderPdf(rx, snap, opts, f);
     if (r.pages === 1) {
       if (!best || f > best.fit) best = r;
-      if (failAt - f <= 0.02) break;
+      if (failAt - f <= 0.006) break;
       f = r2((f + failAt) / 2);
     } else {
       failAt = f;
       if (f <= floor) break;
       f = best ? r2((best.fit + f) / 2) : Math.max(floor, r2(f * 0.93));
     }
-    if (best && Math.abs(f - best.fit) < 0.01) break;
+    if (best && Math.abs(f - best.fit) < 0.004) break;
   }
   if (best) return best;
   return renderPdf(rx, snap, opts, 0.9); // truly too long: stay readable and run to a second page
