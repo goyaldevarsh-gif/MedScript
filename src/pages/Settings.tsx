@@ -482,7 +482,7 @@ function LayoutCard({ s }: { s: AppSettings }) {
         <div><span className="lbl">Text size</span><div className="flex gap-2"><Chip active={L.fontScale === 'normal'} onClick={() => patch({ fontScale: 'normal' })}>Normal</Chip><Chip active={L.fontScale === 'large'} onClick={() => patch({ fontScale: 'large' })}>Large</Chip></div></div>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <Sw k="genericCaps" label="Generic names in CAPITAL LETTERS" hint="NMC: legibly and preferably in capitals" />
-          <Sw k="showComposition" label="Print composition under each medicine" />
+          <Sw k="showComposition" label="Print composition under each medicine (always printed when the brand name comes first)" />
           <Sw k="showPhone" label="Print patient phone number" />
           <Sw k="sealLeft" label="Stamp on the left of signature" hint="Turn off to place the stamp at the far right" />
         </div>

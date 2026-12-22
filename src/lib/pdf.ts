@@ -31,6 +31,11 @@ const drName = (n: string) => (!n.trim() ? '' : /^dr\.?\s/i.test(n) ? n.trim() :
 export interface PdfOpts { draft: boolean; showSignature: boolean; showStamp: boolean; showLogo: boolean; /** override the clinic's letterhead setting for this one PDF */ letterhead?: boolean }
 export const pdfName = (rx: Prescription) => `Rx_${(rx.patient.name || 'patient').replace(/[^a-z0-9]+/gi, '_').replace(/^_+|_+$/g, '') || 'patient'}_${new Date(rx.visitAt || rx.authorizedAt || rx.updatedAt).toISOString().slice(0, 10)}${rx.rxNo ? '_' + rx.rxNo : '_DRAFT'}.pdf`;
 
+/** active ingredients with strength, e.g. "Pantoprazole 40 mg + Domperidone 30 mg": shown small under the brand name */
+export function saltOf(it: RxItem): string {
+  const parts = (it.ingredients || []).filter((g) => g.name?.trim()).map((g) => `${g.name.trim()}${g.strength ? ' ' + g.strength : ''}`);
+  return (parts.length ? parts.join(' + ') : `${it.generic || ''}${it.strength ? ' ' + it.strength : ''}`).replace(/Cholecalciferol \(Vitamin D3\)/g, 'Vitamin D3').trim();
+}
 export function itemTitle(it: RxItem, mode: 'generic' | 'brand', caps: boolean): { main: string; sub: string } {
   const pre = FORM_PREFIX[it.form] || '';
   const gen = caps ? it.generic.toUpperCase() : it.generic;
@@ -39,7 +44,7 @@ export function itemTitle(it: RxItem, mode: 'generic' | 'brand', caps: boolean):
   return { main: `${pre ? pre + ' ' : ''}${gen}${st}`, sub: it.brand ? `(Brand: ${it.brand})` : '' };
 }
 
-async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, fit: number): Promise<{ blob: Blob; pages: number; ratio: number }> {
+async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, fit: number): Promise<{ blob: Blob; pages: number; ratio: number; fit: number }> {
   const { jsPDF } = await import('jspdf');
   const doc = new jsPDF({ unit: 'mm', format: 'a4', compress: true });
   doc.setProperties({ title: `Prescription - ${rx.patient.name || 'Patient'}`, author: drName(snap.doctor.fullName) || 'MedScript', creator: 'MedScript' });
@@ -272,7 +277,7 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
       const indent = M + 7, w = CW - 7;
       const comp = it.ingredients.map((g) => `${g.name}${g.strength ? ' ' + g.strength : ''}`).join(' + ');
       const brandFirst = L.nameDisplay === 'brand' && !!it.brand;
-      const compLine = L.showComposition && it.brand ? (brandFirst ? comp.replace(/Cholecalciferol \(Vitamin D3\)/g, 'Vitamin D3').replace(/ calcium (\d)/g, ' Ca $1') : (it.ingredients.length > 1 ? `Composition: ${comp}${it.manufacturer ? '  |  Mfr: ' + it.manufacturer : ''}` : '')) : '';
+      const compLine = (L.showComposition || brandFirst) && it.brand ? (brandFirst ? comp.replace(/Cholecalciferol \(Vitamin D3\)/g, 'Vitamin D3').replace(/ calcium (\d)/g, ' Ca $1') : (it.ingredients.length > 1 ? `Composition: ${comp}${it.manufacturer ? '  |  Mfr: ' + it.manufacturer : ''}` : '')) : '';
       const qty = computeQty(it);
       const parts: string[] = [];
       if (it.useTaper && it.taper.length) parts.push('Tapering schedule');
@@ -448,19 +453,20 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
     if (addr) { let fs = 7.8; font('bold', fs, NAVY); while (fs > 5.8 && doc.getTextWidth(clean(addr)) > CW) { fs -= 0.2; font('bold', fs, NAVY); } doc.text(clean(addr), PW / 2, PH - 4.2, { align: 'center', maxWidth: CW }); }
     if (L.footerNote.trim()) { font('italic', 7, GREY); doc.text(clean(L.footerNote), PW / 2, PH - 8, { align: 'center', maxWidth: 80 }); }
   }
-  return { blob: doc.output('blob'), pages: total, ratio };
+  return { blob: doc.output('blob'), pages: total, ratio, fit };
 }
 
 /** Readable first: normal size; if it spills, try a little smaller (never below 0.8, and at most three extra renders: they are slow with Hindi text).
  *  Rather than shrink the print into tiny type, a long prescription is allowed to run onto a second page. */
 /** several complaints, one per line, print as 1. 2. 3.; a single complaint stays as written */
 const numbered = (t: string) => { const L = (t || '').split(/\n+/).map((x) => x.trim()).filter(Boolean); return L.length > 1 ? L.map((x, i) => `${i + 1}. ${x.replace(/^\d+[.)]\s*/, '')}`).join('\n') : (t || ''); };
-export async function buildPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts): Promise<{ blob: Blob; pages: number }> {
+export async function buildPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts): Promise<{ blob: Blob; pages: number; fit: number }> {
   let r = await renderPdf(rx, snap, opts, 1);
   // everything on ONE page matters most: the first render tells how much too long it is, so we scale to fit in one or two more renders
   let f = 1;
-  for (let i = 0; i < 3 && r.pages > 1 && f > 0.62; i++) {
-    f = Math.max(0.62, Math.round(Math.min(1, f * r.ratio) * 0.985 * 100) / 100 - (i ? 0.02 * i : 0));
+  const floor = rx.items.length <= 10 ? 0.55 : 0.62; // up to 10 medicines always stay on one page
+  for (let i = 0; i < 3 && r.pages > 1 && f > floor; i++) {
+    f = Math.max(floor, Math.round(Math.min(1, f * r.ratio) * 0.985 * 100) / 100 - (i ? 0.02 * i : 0));
     r = await renderPdf(rx, snap, opts, f);
   }
   if (r.pages > 1) return renderPdf(rx, snap, opts, 0.9); // truly too long: stay readable and run to a second page
