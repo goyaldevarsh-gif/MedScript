@@ -58,7 +58,9 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
   const FB = LH ? Math.max(8, LH.bottom) : 12;
   const FOOT = LH ? FB + 8 : 16;
   let y = 0;
-  const lh = (pt: number) => pt * 0.3528 * (rx.items.length >= 5 ? 1.17 : 1.28);
+  // dense lists save space everywhere except the medicine lines themselves, which keep their normal, easy-to-read spacing
+  let lhK = rx.items.length >= 5 ? 1.14 : 1.28, hiK = rx.items.length >= 5 ? 1.34 : 1.6;
+  const lh = (pt: number) => pt * 0.3528 * lhK;
   const font = (style: 'normal' | 'bold' | 'italic' | 'bolditalic', size: number, color: [number, number, number] = NAVY) => {
     doc.setFont('helvetica', style); doc.setFontSize(size); doc.setTextColor(color[0], color[1], color[2]);
   };
@@ -67,9 +69,9 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
   const PXMM = 11;
   const hiCache = new Map<string, { url: string; w: number; h: number }>();
   const hiBlock = (text: string, wMm: number, pt: number, color: [number, number, number], bold = false) => {
-    const key = [text, wMm, pt, color.join(), bold].join('|');
+    const key = [text, wMm, pt, color.join(), bold, hiK].join('|');
     const hit = hiCache.get(key); if (hit) return hit;
-    const px = pt * 0.3528 * PXMM, lineH = px * (rx.items.length >= 5 ? 1.38 : 1.6), maxW = wMm * PXMM;
+    const px = pt * 0.3528 * PXMM, lineH = px * hiK, maxW = wMm * PXMM;
     const f = `${bold ? 700 : 400} ${px}px "Noto Sans Devanagari", "Inter Variable", sans-serif`;
     const c = document.createElement('canvas'); const ctx = c.getContext('2d')!;
     ctx.font = f;
@@ -130,7 +132,7 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
   const drawHeader = () => {
     if (LH) { y = LH.top + 1; return; }
     doc.setFillColor(...NAVY); doc.rect(0, 0, PW, 1.6, 'F'); doc.setFillColor(...TEAL); doc.rect(0, 1.6, PW, 0.8, 'F');
-    const top = 11;
+    const top = dense ? 8 : 11;
     const rule = (yy: number) => { doc.setDrawColor(...TEAL); doc.setLineWidth(0.5); doc.line(M, yy, PW - M, yy); };
     // doctor lines
     const docLines: { t: string; st: 'bold' | 'normal'; sz: number; col: [number, number, number]; cs?: number; gap?: number }[] = [];
@@ -274,6 +276,7 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
     const nMed = rx.items.length;
     const ms = 1; // same type size for every prescription: fewer medicines no longer means bigger text (was 1.1x up to 3 medicines, 1.04x up to 5)
     void nMed;
+    const lhSave = [lhK, hiK]; lhK = 1.28; hiK = 1.6;
     rx.items.forEach((it, idx) => {
       const t = itemTitle(it, L.nameDisplay, L.genericCaps);
       const indent = M + 7, w = CW - 7;
@@ -312,10 +315,10 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
       let saltBeside = false;
       if (dense && compLine && brandFirst && !t.sub && nameLines.length === 1) {
         font('bold', 11 * sc * ms, NAVY); const nw = doc.getTextWidth(nameLines[0] + '   ');
-        font('normal', 7.2 * sc * ms, GREY); saltBeside = nw + doc.getTextWidth(clean(compLine)) <= w;
+        font('normal', 7.6 * sc * ms, GREY); saltBeside = nw + doc.getTextWidth(clean(compLine)) <= w;
       }
-      nameLines.forEach((l, i) => { font('bold', (brandFirst ? 11 : 10.2) * sc * ms, NAVY); ensure(lh(10.2 * sc * ms)); doc.text(l, indent, y + nb); if (i === nameLines.length - 1 && t.sub) { const tw = doc.getTextWidth(l + '  '); font('normal', 8.8 * sc * ms, GREY); doc.text(clean(t.sub), indent + tw, y + nb); } if (saltBeside && i === nameLines.length - 1) { const tw = doc.getTextWidth(l + '   '); font('normal', 7.2 * sc * ms, [128, 138, 152]); doc.text(clean(compLine), indent + tw, y + nb); } y += lh(10.2 * sc * ms); });
-      if (compLine && !saltBeside) para(compLine, indent, w, 'normal', brandFirst ? 7.2 * sc * ms : 7.8 * sc * ms, [128, 138, 152]);
+      nameLines.forEach((l, i) => { font('bold', (brandFirst ? 11 : 10.2) * sc * ms, NAVY); ensure(lh(10.2 * sc * ms)); doc.text(l, indent, y + nb); if (i === nameLines.length - 1 && t.sub) { const tw = doc.getTextWidth(l + '  '); font('normal', 8.8 * sc * ms, GREY); doc.text(clean(t.sub), indent + tw, y + nb); } if (saltBeside && i === nameLines.length - 1) { const tw = doc.getTextWidth(l + '   '); font('normal', 7.6 * sc * ms, [105, 116, 132]); doc.text(clean(compLine), indent + tw, y + nb); } y += lh(10.2 * sc * ms); });
+      if (compLine && !saltBeside) para(compLine, indent, w, 'normal', brandFirst ? 7.6 * sc * ms : 7.8 * sc * ms, [105, 116, 132]);
       { // dose and pattern stand out; the rest is quieter; quantity is for the chemist, small and grey at the right
         const big = 9.6 * sc * ms, sm = 8.6 * sc * ms, qs2 = 7.4 * sc * ms;
         font('bold', big, NAVY); const lw = doc.getTextWidth(clean(leadTxt));
@@ -334,9 +337,10 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
         para(steps, indent, w, 'normal', 8.4 * sc * ms, NAVY);
       }
       if (insText) { if (lang === 'hi') hiPara(insText, indent, w - 2, 8.8 * sc * ms, [70, 82, 100], false); else para(insText, indent, w - 2, 'italic', 8.5 * sc * ms, [70, 82, 100]); }
-      y += (dense ? 0.9 : 1.7 + (ms - 1) * 6) * Math.min(1, 0.5 + fit / 2);
+      y += (dense ? 1.5 : 1.7 + (ms - 1) * 6) * Math.min(1, 0.5 + fit / 2);
       if (idx < rx.items.length - 1) { try { doc.setDrawColor(215, 222, 232); doc.setLineWidth(0.2); (doc as any).setLineDashPattern([0.6, 0.9], 0); doc.line(indent, y - 0.9, PW - M, y - 0.9); (doc as any).setLineDashPattern([], 0); } catch { /* cosmetic */ } }
     });
+    lhK = lhSave[0]; hiK = lhSave[1];
     y += 0.5;
   }
 
