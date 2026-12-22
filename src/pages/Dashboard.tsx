@@ -4,7 +4,7 @@ import Copyright from '../components/Copyright';
 import { ageNow, fmtAge } from '../lib/age';
 import { Link, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Plus, Users, Pill, Layers, Clock, X, FileEdit } from 'lucide-react';
+import { CalendarPlus, Plus, Users, Pill, Layers, Clock, X, FileEdit } from 'lucide-react';
 import { db, useMedicineIndex, useSettings } from '../lib/db';
 import { Card, Chip, Empty, useToast } from '../components/ui';
 import RxRow from '../components/RxRow';
@@ -47,6 +47,9 @@ export default function Dashboard() {
       <h1 className="text-xl font-extrabold sm:text-2xl">{hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening'}{name ? `, ${/^dr/i.test(name) ? name : 'Dr. ' + name.split(' ')[0]}` : ''}</h1>
       <button onClick={() => nav('/new', { state: { t: Date.now() } })} className="flex w-full items-center justify-center gap-3 rounded-2xl bg-gradient-to-r from-brand to-brand-600 px-6 py-6 text-xl font-extrabold text-white shadow-lg shadow-brand/25 transition active:scale-[.99] sm:py-7">
         <Plus size={28} /> Create New Prescription
+      </button>
+      <button onClick={() => nav('/appointments', { state: { book: Date.now() } })} className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-brand bg-white px-6 py-4 text-lg font-extrabold text-brand transition active:scale-[0.99] hover:bg-brand/5">
+        <CalendarPlus size={24} /> Book Appointment
       </button>
       {s && !s.ovEmail && (
         <Link to="/appointments" className="block rounded-2xl border border-brand/30 bg-brand/5 p-4">

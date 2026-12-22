@@ -68,7 +68,7 @@ const SETUP: { id: string; t: string; d: string; to: string }[] = [
   { id: 'backup', t: 'Take your first backup', d: 'Data lives on this device. A backup file keeps it safe.', to: '/settings' },
 ];
 const DAY: { t: string; d: string }[] = [
-  { t: 'Appointments', d: 'Patient bookings from the QR or link appear here by themselves. Walk-in or phone booking: tap New appointment.' },
+  { t: 'Appointments', d: 'Patient bookings from the QR or link appear here by themselves. Walk-in or phone booking: tap Book Appointment on the Dashboard (under Create New Prescription) or New appointment here.' },
   { t: 'Arrived', d: 'When the patient reaches the clinic, tap Arrived on their card.' },
   { t: 'Start prescription', d: 'The next button on the same card. Diagnosis, medicines, advice, then Finalize.' },
   { t: 'Create bill', d: 'After the prescription is final the same card shows Create bill. Fees and stock fill in by themselves.' },
