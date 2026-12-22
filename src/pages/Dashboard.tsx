@@ -48,8 +48,8 @@ export default function Dashboard() {
       <button onClick={() => nav('/new', { state: { t: Date.now() } })} className="flex w-full items-center justify-center gap-3 rounded-2xl bg-gradient-to-r from-brand to-brand-600 px-6 py-6 text-xl font-extrabold text-white shadow-lg shadow-brand/25 transition active:scale-[.99] sm:py-7">
         <Plus size={28} /> Create New Prescription
       </button>
-      <button onClick={() => nav('/appointments', { state: { book: Date.now() } })} className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-brand bg-white px-6 py-4 text-lg font-extrabold text-brand transition active:scale-[0.99] hover:bg-brand/5">
-        <CalendarPlus size={24} /> Book Appointment
+      <button onClick={() => nav('/appointments', { state: { book: Date.now() } })} className="flex w-full items-center justify-center gap-2 rounded-xl border border-brand/40 bg-white px-4 py-2.5 text-[15px] font-bold text-brand transition active:scale-[0.99] hover:bg-brand/5">
+        <CalendarPlus size={18} /> Book Appointment
       </button>
       {s && !s.ovEmail && (
         <Link to="/appointments" className="block rounded-2xl border border-brand/30 bg-brand/5 p-4">
