@@ -10,7 +10,7 @@ import { finalizeRx } from '../lib/db';
 import { flushOv } from '../lib/ovsync';
 import { cqAutoSend } from '../lib/clinicq';
 import { cx } from '../lib/util';
-import { itemTitle } from '../lib/pdf';
+import { itemTitle, saltOf } from '../lib/pdf';
 
 export default function ReviewModal({ rx, settings, onClose, onDone, onChangeToggles }: {
   rx: Prescription; settings: AppSettings; onClose: () => void; onDone: (r: Prescription) => void; onChangeToggles: (t: Prescription['toggles']) => void;
@@ -97,6 +97,7 @@ export default function ReviewModal({ rx, settings, onClose, onDone, onChangeTog
               return (
                 <div key={it.id} className="rounded-xl border border-slate-200 p-3 text-sm">
                   <div className="font-extrabold">{i + 1}. {t.main} <span className="font-medium text-slate-500">{t.sub}</span></div>
+                  {settings.layout.nameDisplay === 'brand' && !!it.brand && !!saltOf(it) && <div className="text-xs font-semibold text-slate-500">{saltOf(it)}</div>}
                   <div className="font-semibold text-[#1e406e]">{[`Dose ${doseLabel(it)}`, it.route, it.useTaper ? 'Tapering' : freqLabel(it), timingMeta(it.timing)?.label, !it.useTaper && durationLabel(it), computeQty(it).text && 'Qty ' + computeQty(it).text].filter(Boolean).join(' · ')}</div>
                   <div className="italic text-slate-600">{ins.en || ins.hi}</div>
                 </div>

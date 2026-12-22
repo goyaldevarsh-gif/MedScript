@@ -6,7 +6,7 @@ import { Badge, Chip, Field } from './ui';
 import { DURATIONS, FREQS, TIMINGS, computeQty, doseLabel, durationLabel, freqLabel, instructionEn, instructionHi, isLiquid, itemInstructions, itemIssues } from '../lib/dosage';
 import { ROUTES, unitForForm } from '../lib/defaults';
 import { cx, uid } from '../lib/util';
-import { itemTitle } from '../lib/pdf';
+import { itemTitle, saltOf } from '../lib/pdf';
 import type { Warning } from '../lib/safety';
 import { pedDose } from '../lib/pedDose';
 
@@ -45,6 +45,7 @@ export default function ItemEditor({ it, index, total, open, onToggle, onChange,
         <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-navy text-sm font-extrabold text-white">{index + 1}</div>
         <button type="button" onClick={onToggle} className="min-w-0 flex-1 text-left">
           <div className="text-[15px] font-extrabold leading-snug">{title.main} <span className="font-semibold text-slate-500">{title.sub}</span></div>
+          {nameMode === 'brand' && !!it.brand && !!saltOf(it) && <div className="text-xs font-semibold leading-snug text-slate-500">{saltOf(it)}</div>}
           <div className="mt-0.5 text-[13px] font-semibold text-[#1e406e]">
             {[doseLabel(it), it.useTaper ? 'Tapering' : freqLabel(it), timingText(it.timing), !it.useTaper && durationLabel(it), qty.text && `Qty ${qty.text}`].filter(Boolean).join(' · ') || 'Set dose'}
           </div>
