@@ -95,3 +95,19 @@ describe('content audit fixes', () => {
     for (const m of CATALOGUE) expect(/\+\s*(\+|$)|^\s*\+/.test(m.strength)).toBe(false);
   });
 });
+
+describe('remembered dose with a clashing time', () => {
+  const pdsr = { brand: 'Pantocid DSR', generic: 'Pantoprazole + Domperidone', ingredients: [{ name: 'Pantoprazole', strength: '40 mg' }, { name: 'Domperidone', strength: '30 mg' }], strength: 'Pantoprazole 40 mg + Domperidone 30 mg SR', form: 'Capsule', route: 'Oral', manufacturer: '', verified: true, source: 'brand', category: 'PPI combination' } as any;
+  it('ignores a PPI remembered as after food, uses the standard dose', () => {
+    expect(usableReg({ freq: 'BD', timesPerDay: 2, timing: 'after', duration: 7, durationUnit: 'days', doseQty: 1, doseUnit: 'cap' }, pdsr)).toBeNull();
+  });
+  it('keeps a real correction that stays before food', () => {
+    expect(usableReg({ freq: 'BD', timesPerDay: 2, timing: 'before', duration: 14, durationUnit: 'days', doseQty: 1, doseUnit: 'cap' }, pdsr)).not.toBeNull();
+  });
+  it('ignores an NSAID remembered before food and a bisphosphonate after food', () => {
+    const nsaid = { ...pdsr, brand: 'Voveran', generic: 'Diclofenac', ingredients: [{ name: 'Diclofenac', strength: '50 mg' }], category: 'Pain killers' };
+    const bis = { ...pdsr, brand: 'Alendronate', generic: 'Alendronate', ingredients: [{ name: 'Alendronate', strength: '70 mg' }], category: 'Bone health' };
+    expect(usableReg({ freq: 'BD', timing: 'before', duration: 7 }, nsaid)).toBeNull();
+    expect(usableReg({ freq: 'WEEKLY', timing: 'after', duration: 12 }, bis)).toBeNull();
+  });
+});

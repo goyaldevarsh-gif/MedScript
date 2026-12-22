@@ -102,7 +102,24 @@ function legacyDefault(m: { strength: string; form: string; category?: string })
 export function usableReg(reg: any, m: Parameters<typeof itemFromMedicine>[0]): any | null {
   if (!reg) return null;
   if (sameReg(reg, itemFromMedicine(m)) || sameReg(reg, legacyDefault(m as any))) return null;
+  if (timingClash(m, reg)) return null;
   return reg;
+}
+
+/**
+ * Some drugs only work or are only tolerated at a fixed time. A remembered dose that puts one of them at the wrong time
+ * (PPIs after food, a weekly bisphosphonate after food, an NSAID before food) is an old default that got saved along
+ * with a real correction, so it is not used and the current starting dose is shown instead.
+ */
+function timingClash(m: { generic?: string; ingredients?: any[] }, reg: any): boolean {
+  const t = String(reg?.timing || '');
+  if (!t) return false;
+  const names = [m.generic || '', ...((m.ingredients || []).map((i: any) => String(i?.name || i || '')))].join(' ').toLowerCase();
+  const any = (...k: string[]) => k.some((x) => names.includes(x));
+  if (any('pantoprazole', 'rabeprazole', 'esomeprazole', 'omeprazole', 'lansoprazole', 'dexlansoprazole')) return t === 'after' || t === 'with' || t === 'bedtime';
+  if (any('alendronate', 'risedronate', 'ibandronate')) return t !== 'empty' && t !== 'before';
+  if (any('diclofenac', 'aceclofenac', 'etoricoxib', 'ibuprofen', 'naproxen', 'meloxicam', 'piroxicam', 'nabumetone', 'ketorolac')) return t === 'before' || t === 'empty';
+  return false;
 }
 
 export const SPECIALTIES: { key: 'ortho' | 'general' | 'other'; label: string; sub: string; title: string }[] = [
