@@ -6,7 +6,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { CalendarPlus, Plus, Users, Pill, Layers, Clock, X, FileEdit } from 'lucide-react';
 import { db, useMedicineIndex, useSettings } from '../lib/db';
-import { Card, Chip, Empty, useToast } from '../components/ui';
+import { Btn, Card, Chip, Empty, useToast } from '../components/ui';
 import RxRow from '../components/RxRow';
 import { isToday } from '../lib/util';
 import { TemplateIcon } from '../components/TemplateIcon';
@@ -74,7 +74,7 @@ export default function Dashboard() {
             <div className="min-w-0"><div className="truncate text-[15px] font-extrabold">{p.name}</div><div className="text-xs text-slate-500">{fmtAge(ageNow(p).age, ageNow(p).ageUnit).toUpperCase()} · {p.sex || '—'} · {p.pid}</div></div>
             <button className="shrink-0 rounded-lg bg-brand-50 px-3 py-1.5 text-xs font-bold text-brand" onClick={(e) => { e.preventDefault(); nav(`/new?patient=${p.id}`); }}>New Rx</button>
           </Link>))}
-          {!patients.length && <Empty title="No patients yet" text="Patients are saved automatically with their first prescription." />}</div>
+          {!patients.length && <Empty title="No patients yet" text="Patients are saved automatically with their first prescription." action={<Btn size="sm" onClick={() => nav('/patients')}><Plus size={15} /> Add a patient</Btn>} />}</div>
       </Card>
 
       <button type="button" onClick={() => setMore(!more)} className="w-full rounded-xl border border-dashed border-slate-300 py-2.5 text-sm font-bold text-slate-500">{more ? 'Show less' : `More${drafts.length ? ` (${drafts.length} unfinished)` : ''}: today's prescriptions, medicines, templates, history`}</button>
@@ -111,7 +111,7 @@ export default function Dashboard() {
       <Card className="p-4">
         <SectionTitle title="Recent prescriptions" />
         <div className="grid grid-cols-1 gap-2 md:grid-cols-2">{finalRx.slice(0, 8).map((r) => <RxRow key={r.id} rx={r} />)}</div>
-        {!finalRx.length && <Empty title="No prescriptions yet" text="Tap “Create New Prescription” to make your first one in under a minute." />}
+        {!finalRx.length && <Empty title="No prescriptions yet" text="Tap “Create New Prescription” to make your first one in under a minute." action={<Btn size="sm" onClick={() => nav('/new')}><Plus size={15} /> New prescription</Btn>} />}
       </Card>
       <div className="flex justify-center"><SampleRx /></div>
       </>}
