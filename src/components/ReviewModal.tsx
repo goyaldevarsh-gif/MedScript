@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, ShieldCheck, FileSignature, Stamp, Image as ImageIcon, XCircle } from 'lucide-react';
 import type { AppSettings, Prescription } from '../lib/types';
@@ -6,7 +6,7 @@ import { Btn, Modal, useToast } from './ui';
 import { checkRx, disclaimer, isHidden } from '../lib/safety';
 import { computeQty, doseLabel, durationLabel, freqLabel, itemInstructions, itemIssues, timingMeta } from '../lib/dosage';
 import { makeSnapshot } from '../lib/snapshot';
-import { finalizeRx } from '../lib/db';
+import { db, finalizeRx } from '../lib/db';
 import { flushOv } from '../lib/ovsync';
 import { cqAutoSend } from '../lib/clinicq';
 import { cx } from '../lib/util';
@@ -37,7 +37,10 @@ export default function ReviewModal({ rx, settings, onClose, onDone, onChangeTog
   const brandFirst = settings.layout.nameDisplay === 'brand';
   const needAck = notes.length > 0;
 
+  const going = useRef(false);
   async function authorise() {
+    if (going.current) return; // a double tap must not run it twice
+    going.current = true;
     setBusy(true);
     try {
       const sealOn = rx.toggles.stamp && hasSeal;
@@ -46,7 +49,12 @@ export default function ReviewModal({ rx, settings, onClose, onDone, onChangeTog
       flushOv(settings.ovEmail, done);
       void cqAutoSend(done);
       onDone(done);
-    } catch (e: any) { toast(e.message || 'Could not finalize', { tone: 'err' }); setBusy(false); }
+    } catch (e: any) {
+      // already authorised a moment ago (double tap, or the screen did not move on): open that prescription instead of stopping on an error
+      const ex = await db.prescriptions.get(rx.id).catch(() => undefined);
+      if (ex?.status === 'final') { onDone(ex); return; }
+      going.current = false; toast(e.message || 'Could not finalize', { tone: 'err' }); setBusy(false);
+    }
   }
   const Toggle = ({ k, icon, label, have, miss }: { k: keyof Prescription['toggles']; icon: React.ReactNode; label: string; have: boolean; miss: string }) => (
     <label className={cx('flex items-center gap-3 rounded-xl border p-3', have ? 'border-slate-200 bg-white' : 'border-slate-200 bg-slate-50')}>
