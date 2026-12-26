@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useSettings, exportAll } from '../lib/db';
 import { PAY, TRIAL_DAYS, type LicState } from '../lib/licence';
-import { download } from '../lib/util';
+import { download, toISODate } from '../lib/util';
 import AccountForm from './AccountForm';
 import Welcome from './Welcome';
 import { Btn } from './ui';
@@ -20,7 +20,7 @@ export default function LicenceGate({ st, recheck }: { st: LicState; recheck: ()
         <a className="block rounded-xl bg-navy px-4 py-3 text-center font-extrabold text-white" href={PAY.yearly} target="_blank" rel="noopener">Pay ₹2,999 for a year</a>
         <div className="rounded-xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900">Pay with the same email you sign in with{st.email ? ` (${st.email})` : ''}. Your plan starts within a minute of paying.</div>
         <Btn onClick={recheck}>I have paid, check again</Btn>
-        <Btn variant="secondary" onClick={async () => { download(new Blob([JSON.stringify(await exportAll())], { type: 'application/json' }), `MedScript_backup_${new Date().toISOString().slice(0, 10)}.json`); }}>Download my backup</Btn>
+        <Btn variant="secondary" onClick={async () => { download(new Blob([JSON.stringify(await exportAll())], { type: 'application/json' }), `MedScript_backup_${toISODate(new Date())}.json`); }}>Download my backup</Btn>
         <p className="text-xs text-slate-500">Paid but still locked? Write to support@medscript.co.in with the email you paid with.</p>
       </div>
     </div>

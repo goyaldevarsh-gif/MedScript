@@ -16,7 +16,7 @@ import { SPECIALTIES } from '../lib/defaults';
 import { cleanStamp, rotateDataUrl, cleanSignature, fileToDataUrl, trimLogo, renderSeal, sealPossible, sealAspect } from '../lib/imaging';
 import { blankRx, itemFromMedicine, newClinic } from '../lib/defaults';
 import { CATALOGUE } from '../data/catalogue';
-import { cx, download, fmtDateTime } from '../lib/util';
+import { cx, download, fmtDateTime, toISODate } from '../lib/util';
 import { useInstall, useUpdate } from '../lib/pwa';
 import QRCode from 'qrcode';
 import { DEFAULT_SHORTCUTS, cleanKey, type Shortcut, type ShortcutScope } from '../data/shortcuts';
@@ -551,12 +551,12 @@ function BackupCard({ s }: { s: AppSettings }) {
   const counts = useLiveQuery(async () => ({ p: await db.patients.count(), r: await db.prescriptions.count(), a: await db.audit.count() }), []);
   async function doExport() {
     const data = await exportAll();
-    download(new Blob([JSON.stringify(data)], { type: 'application/json' }), `MedScript_backup_${new Date().toISOString().slice(0, 10)}.json`);
+    download(new Blob([JSON.stringify(data)], { type: 'application/json' }), `MedScript_backup_${toISODate(new Date())}.json`);
     toast('Backup downloaded. Keep it somewhere safe.');
   }
   async function run(mode: 'merge' | 'replace') {
     try {
-      if (mode === 'replace') { const cur = await exportAll(); download(new Blob([JSON.stringify(cur)], { type: 'application/json' }), `MedScript_before_restore_${new Date().toISOString().slice(0, 10)}.json`); }
+      if (mode === 'replace') { const cur = await exportAll(); download(new Blob([JSON.stringify(cur)], { type: 'application/json' }), `MedScript_before_restore_${toISODate(new Date())}.json`); }
       await importAll(pending, mode); toast(mode === 'replace' ? 'Data restored. Your earlier data was saved as a "before_restore" file.' : 'Data restored', { ms: 6000 }); setPending(null);
     } catch (e: any) { toast(e.message, { tone: 'err' }); }
   }

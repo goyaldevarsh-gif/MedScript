@@ -1,5 +1,6 @@
 import type { Patient } from './types';
 import { fmtAgePdf } from './age';
+import { toISODate } from './util';
 
 /** The letters a doctor is asked for every day. The text is fixed and plain; the doctor only fills the few blanks of the chosen type. */
 export type LetterKind = 'medical' | 'fitness' | 'referral' | 'other';
@@ -10,7 +11,7 @@ export const LETTER_KINDS: { id: LetterKind; label: string }[] = [
   { id: 'referral', label: 'Referral letter' },
   { id: 'other', label: 'Other (write your own)' },
 ];
-export const blankForm = (diagnosis = ''): LetterForm => ({ diagnosis, days: '3', from: new Date().toISOString().slice(0, 10), fitFor: 'resume work', note: '', to: '', reason: '', title: '', body: '' });
+export const blankForm = (diagnosis = ''): LetterForm => ({ diagnosis, days: '3', from: toISODate(new Date()), fitFor: 'resume work', note: '', to: '', reason: '', title: '', body: '' });
 export const FIT_FOR = ['resume work', 'attend school / college', 'resume sports', 'travel', 'drive'];
 
 const dmy = (iso: string) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso); return m ? `${m[3]}/${m[2]}/${m[1]}` : iso; };
