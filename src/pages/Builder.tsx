@@ -335,7 +335,7 @@ function Builder() {
   const jumpNav = (
     <nav aria-label="Jump to section">
       <div className={`mx-auto grid max-w-7xl gap-2 sm:flex sm:gap-2.5 sm:items-center ${flowLayout ? 'grid-cols-4' : 'grid-cols-5'}`}>
-        {((flowLayout ? [['rx-complaint', 'Complaint', ClipboardList], ['rx-exam', 'Exam', Stethoscope], ['rx-meds', 'Medicines', Pill], ['rx-advice', 'Advice', ListChecks]] : [['rx-patient', 'Patient', UserRound], ['rx-complaint', 'Clinical', ClipboardList], ['rx-meds', 'Medicines', Pill], ['rx-advice', 'Advice', ListChecks], ['rx-tests', 'Tests', FileSearch]]) as [string, string, typeof Pill][]).map(([id, label, Icon]) => (
+        {((flowLayout ? [['rx-complaint', 'Complaint', ClipboardList], ['rx-exam', 'Exam', Stethoscope], ['rx-meds', 'Medicines', Pill], ['rx-advice', 'Advice', ListChecks]] : [['rx-patient', 'Patient', UserRound], ['rx-complaint', 'Clinical', ClipboardList], ['rx-tests', 'Reports', FileSearch], ['rx-meds', 'Medicines', Pill], ['rx-advice', 'Advice', ListChecks]]) as [string, string, typeof Pill][]).map(([id, label, Icon]) => (
           <button key={id} type="button" onClick={() => jumpTo(id)}
             className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2 text-[13px] font-bold text-navy shadow-sm transition hover:border-brand hover:text-brand active:scale-95 sm:min-h-[32px] sm:px-3.5">
             <Icon size={15} className="hidden text-slate-400 sm:block" aria-hidden />{label}
@@ -566,6 +566,16 @@ function Builder() {
         </div>
 
         <div className="contents lg:col-span-7 lg:flex lg:flex-col lg:gap-4">
+          <div id="rx-tests" className="order-4 scroll-mt-16 rounded-2xl lg:order-none"><Card className="p-4 lg:p-5">
+            <fieldset disabled={readOnly} className="space-y-3">
+              <div className="text-sm font-extrabold uppercase tracking-wide text-slate-500">Reports and tests</div>
+              {!readOnly && <ReportsCard rx={rx} update={update} />}
+              <PrintField label="Investigations advised" value={rx.clinical.investigations} onChange={(v) => setClin({ investigations: v })} on={rx.print.investigations} setOn={(b) => update((r) => ({ ...r, print: { ...r.print, investigations: b } }))} />
+              <Field label="Instructions for these tests (optional)"><input className="field" value={rx.clinical.invNote || ''} onChange={(e) => setClin({ invNote: e.target.value })} placeholder="e.g. fasting 8 hours, bring old films" /></Field>
+              {!readOnly && pkgs.length > 0 && <div className="flex flex-wrap gap-1.5">{pkgs.map((k) => <Chip key={k.id} onClick={() => setClin({ investigations: addTests(rx.clinical.investigations, k.tests) })}>+ {k.name}</Chip>)}</div>}
+              {!readOnly && <TestPicker clin={rx.clinical} value={rx.clinical.investigations} onChange={(v) => setClin({ investigations: v })} usual={usualTests} patient={rx.patient} />}
+            </fieldset>
+          </Card></div>
           <div className="order-5 lg:order-none">
           <div id="rx-meds" className="scroll-mt-16 rounded-2xl"><Card className="p-4 lg:p-5">
             <div className="mb-3 flex items-center justify-between"><div className="text-sm font-extrabold uppercase tracking-wide text-slate-500">Medicines {rx.items.length > 0 && <span className="ml-1 rounded-full bg-navy px-2 py-0.5 text-xs text-white">{rx.items.length}</span>}</div></div>
@@ -627,16 +637,6 @@ function Builder() {
             </fieldset>
           </Card></div>
           </div>
-          <div id="rx-tests" className="order-4 scroll-mt-16 rounded-2xl lg:order-none"><Card className="p-4 lg:p-5">
-            <fieldset disabled={readOnly} className="space-y-3">
-              <div className="text-sm font-extrabold uppercase tracking-wide text-slate-500">Reports and tests</div>
-              {!readOnly && <ReportsCard rx={rx} update={update} />}
-              <PrintField label="Investigations advised" value={rx.clinical.investigations} onChange={(v) => setClin({ investigations: v })} on={rx.print.investigations} setOn={(b) => update((r) => ({ ...r, print: { ...r.print, investigations: b } }))} />
-              <Field label="Instructions for these tests (optional)"><input className="field" value={rx.clinical.invNote || ''} onChange={(e) => setClin({ invNote: e.target.value })} placeholder="e.g. fasting 8 hours, bring old films" /></Field>
-              {!readOnly && pkgs.length > 0 && <div className="flex flex-wrap gap-1.5">{pkgs.map((k) => <Chip key={k.id} onClick={() => setClin({ investigations: addTests(rx.clinical.investigations, k.tests) })}>+ {k.name}</Chip>)}</div>}
-              {!readOnly && <TestPicker clin={rx.clinical} value={rx.clinical.investigations} onChange={(v) => setClin({ investigations: v })} usual={usualTests} patient={rx.patient} />}
-            </fieldset>
-          </Card></div>
           <div className="order-7 space-y-4 lg:order-none">
             <Card className="p-4 lg:p-5"><fieldset disabled={readOnly}>
               <PrintField scope="notes" label="Clinical notes (private by default)" value={rx.clinical.notes} onChange={(v) => setClin({ notes: v })} on={rx.print.notes} setOn={(b) => update((r) => ({ ...r, print: { ...r.print, notes: b } }))} />
