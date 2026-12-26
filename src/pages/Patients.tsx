@@ -1,7 +1,7 @@
 import { ageNow, fmtAge } from '../lib/age';
 import { useState } from 'react';
 import { findPatients } from '../lib/find';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { FileUp, Download, MessageCircle, MoreVertical, Plus, Receipt, Repeat, Search, Trash2, Users } from 'lucide-react';
 import { db } from '../lib/db';
@@ -30,7 +30,7 @@ export default function Patients() {
   const todayStr = todayISO();
   async function repeat(pid: string) { const l = last?.get(pid); if (!l) return; const c = await duplicateRx(l.id); toast('Last prescription copied as a new draft. Change what is needed.'); nav(`/rx/${c.id}`); }
   const [q, setQ] = useState('');
-  const [add, setAdd] = useState(false); const [imp, setImp] = useState(false); const [exp, setExp] = useState(false);
+  const loc = useLocation(); const [add, setAdd] = useState(!!(loc.state as { add?: boolean } | null)?.add); const [imp, setImp] = useState(false); const [exp, setExp] = useState(false);
   const [del, setDel] = useState<Patient | null>(null);
   const f = q.trim() ? findPatients(list || [], q) : (list || []);
   return (
