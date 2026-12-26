@@ -265,8 +265,19 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
   row('Comorbidities', c.comorbidities || '');
   if (rx.print.examination) { const sh = splitHistory(c.examination); row('History', sh.hist); row('Examination', sh.exam.split(/[;\n]/).map((x) => x.trim()).filter((x) => x && !/:\s*$/.test(x)).join('; ')); }
   if (rx.assess?.print) { const at = rx.visitAt || rx.authorizedAt || rx.createdAt; const t = rxAssessText(rx, at); if (t) row('Assessment', t); }
-  if (rx.reports?.print) { const t = repsText(rx); if (t) row('Inv. reviewed', t); }
-  if (rx.print.investigations) row('Inv. advised', printTests(c.investigations) + (c.invNote?.trim() && c.investigations.trim() ? `  (${c.invNote.trim()})` : ''));
+  { // reviewed and advised investigations sit together in a lightly tinted box, so they are easy to find
+    const items: [string, string][] = [];
+    if (rx.reports?.print) { const t = repsText(rx); if (t) items.push(['Inv. reviewed', t]); }
+    if (rx.print.investigations) { const t = printTests(c.investigations) + (c.invNote?.trim() && c.investigations.trim() ? `  (${c.invNote.trim()})` : ''); if (t.trim()) items.push(['Inv. advised', t]); }
+    if (items.length) {
+      const w = textW - LBL;
+      const hh = items.reduce((a, [, t]) => a + Math.max(heightOf(t, w, 9.2 * sc) + 0.9, 4.2), 0) + 2.4;
+      ensure(hh + 2.7); y += 1.2;
+      const y0 = y; doc.setFillColor(235, 246, 249); doc.setDrawColor(...TEAL); doc.setLineWidth(0.3);
+      doc.roundedRect(M - 1.5, y0, textW + 2.5, hh, 1.4, 1.4, 'FD');
+      y += 1.2; items.forEach(([l, t]) => row(l, t)); y = Math.max(y, y0 + hh) + 0.8;
+    }
+  }
   { const pl = procLine(rx); if (pl) row('Procedure', pl); }
   { const wl = woundLine(rx); if (wl) row('Wound', wl + (rx.wound?.pins?.length ? '  (marked on figure)' : '')); }
   if (rx.print.notes) row('Notes', c.notes);
