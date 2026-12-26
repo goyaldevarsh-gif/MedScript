@@ -11,7 +11,7 @@ import { woundLine } from './wound';
 import { procLine } from './procedures';
 import QRCode from 'qrcode';
 import { eduUrl } from '../data/eduMap';
-import { dosePattern, computeQty, doseLabel, durationLabel, freqLabel, freqMeta, itemInstructions, timingMeta } from './dosage';
+import { isInjection, dosePattern, computeQty, doseLabel, durationLabel, freqLabel, freqMeta, itemInstructions, timingMeta } from './dosage';
 import { addDays, fmtDate, fmtDateTime } from './util';
 import { printTests } from '../data/tests';
 
@@ -288,6 +288,10 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
     const ms = 1; // same type size for every prescription: fewer medicines no longer means bigger text (was 1.1x up to 3 medicines, 1.04x up to 5)
     void nMed;
     const lhSave = [lhK, hiK]; lhK = 1.28; hiK = 1.6;
+    // column layout: Medicine | Dosage | Timing and duration | Qty (inner width w0 starts at M + 7)
+    const w0 = CW - 7, cA = M + 7, cB = cA + w0 * 0.385, cC = cA + w0 * 0.545, wA = w0 * 0.365, wB = w0 * 0.15, wC = w0 * 0.3, cD = cA + w0;
+    { ensure(6); font('bold', 7.2 * sc, TEAL); const hy = y + 2.4; doc.text('Medicine', cA, hy); doc.text('Dosage', cB, hy); doc.text('Timing  ·  Duration', cC, hy); doc.text('Qty', cD, hy, { align: 'right' });
+      doc.setDrawColor(190, 205, 218); doc.setLineWidth(0.25); doc.line(M, y + 3.4, PW - M, y + 3.4); y += 4.8; }
     rx.items.forEach((it, idx) => {
       const t = itemTitle(it, L.nameDisplay, L.genericCaps);
       const indent = M + 7, w = CW - 7;
@@ -315,34 +319,40 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
       // the course length is already on the line above: do not say it twice (a hand-written instruction is left as typed)
       if (insText && !it.instructionOverride.trim() && !it.useTaper && it.duration) insText = insText.replace(/\s+for \d+ (?:day|days|week|weeks|month|months)(?=\W*$)/i, '').replace(/\s*\d+ (?:दिन|हफ़्ते|हफ्ते|सप्ताह|महीने|महीना|हफ्ता|दिनों) तक/, '');
       const nameFull = t.main + (t.sub ? '  ' + t.sub : '');
-      let need = heightOf(`${idx + 1}. ` + nameFull, w, (brandFirst ? 9.8 : 10.2) * sc * ms, 'bold') + (compLine ? heightOf(compLine, w, 7.8 * sc * ms) : 0) + heightOf(partsLine, w, 8.6 * sc * ms, 'bold') + 2;
+      const nSize = (brandFirst ? 9.8 : 10.2) * sc * ms, big = 9.6 * sc * ms, sm = 8.6 * sc * ms, cSz = 7.6 * sc * ms;
+      const dL1 = it.useTaper && it.taper.length ? 'Tapering' : (doseLabel(it) || '-');
+      const inj = isInjection(it) && it.route !== 'Oral';
+      const dL2 = it.useTaper && it.taper.length ? '' : [inj ? it.route : '', dosePattern(it) || ''].filter(Boolean).join('  ');
+      const cL1 = it.freq === 'SOS' && !it.useTaper ? `Only if needed${it.prnFor?.trim() ? ' for ' + it.prnFor.trim() : ''}` : ((tm && tm.label) || '');
+      const cL2 = [!it.useTaper && it.freq !== 'SOS' ? freqLabel(it) : '', !it.useTaper && durationLabel(it), it.freq === 'SOS' && it.sosMax ? `max ${it.sosMax}/day` : '', it.freq === 'SOS' && it.prnGapHrs ? `${it.prnGapHrs}h apart` : '', it.route && it.route !== 'Oral' && !inj ? it.route : ''].filter(Boolean).join('  ·  ');
+      font('bold', nSize, NAVY); const nLines = wrap(`${idx + 1}.  ` + t.main, wA - 0.5);
+      let need = nLines.length * lh(nSize) + (t.sub ? lh(8.8 * sc * ms) : 0) + (compLine ? heightOf(compLine, wA, cSz) : 0) + 1;
+      need = Math.max(need, (dL2 ? 2 : 1) * lh(big), (cL1 ? heightOf(cL1, wC, sm) : 0) + (cL2 ? heightOf(cL2, wC, sm) : 0));
       if (insText) need += lang === 'hi' ? hiBlock(insText, w - 2, 8.8 * sc * ms, NAVY).h : heightOf(insText, w - 2, 8.5 * sc * ms, 'italic');
       ensure(Math.min(need + 1, 40));
-      const nb = (brandFirst ? 9.8 : 10.2) * sc * ms * 0.3528 * 0.9; // baseline offset scales with the font (stops overlap on crowded pages)
-      font('bold', (brandFirst ? 9.8 : 10.2) * sc * ms, NAVY);
-      { const cy = y + nb - 1.1; doc.setFillColor(...TEAL); doc.circle(M + 2.3, cy, 2.3, 'F'); font('bold', 7.6, [255, 255, 255]); doc.text(String(idx + 1), M + 2.3, cy + 1, { align: 'center' }); }
-      const nameLines = wrap(t.main, w);
-      // a long list: when the salt fits beside the brand name it goes on the same line (saves one line per medicine)
-      let saltBeside = false;
-      if (dense && compLine && brandFirst && !t.sub && nameLines.length === 1) {
-        font('bold', 11 * sc * ms, NAVY); const nw = doc.getTextWidth(nameLines[0] + '   ');
-        font('normal', 7.6 * sc * ms, GREY); saltBeside = nw + doc.getTextWidth(clean(compLine)) <= w;
+      const y0 = y; let yEnd = y;
+      { // medicine column: number badge, brand, salt under it
+        const nb = nSize * 0.3528 * 0.9; const cy = y + nb - 1.1;
+        doc.setFillColor(...TEAL); doc.circle(M + 2.3, cy, 2.3, 'F'); font('bold', 7.6, [255, 255, 255]); doc.text(String(idx + 1), M + 2.3, cy + 1, { align: 'center' });
+        font('bold', nSize, NAVY); wrap(t.main, wA - 0.5).forEach((l, i, arr) => { doc.text(l, cA, y + nb); if (i === arr.length - 1 && t.sub) { const tw = doc.getTextWidth(l + '  '); font('normal', 8.8 * sc * ms, GREY); doc.text(clean(t.sub), cA + tw, y + nb); font('bold', nSize, NAVY); } y += lh(nSize); });
+        if (compLine) para(compLine, cA, wA, 'normal', cSz, [105, 116, 132]);
+        yEnd = Math.max(yEnd, y);
       }
-      nameLines.forEach((l, i) => { font('bold', (brandFirst ? 9.8 : 10.2) * sc * ms, NAVY); ensure(lh(10.2 * sc * ms)); doc.text(l, indent, y + nb); if (i === nameLines.length - 1 && t.sub) { const tw = doc.getTextWidth(l + '  '); font('normal', 8.8 * sc * ms, GREY); doc.text(clean(t.sub), indent + tw, y + nb); } if (saltBeside && i === nameLines.length - 1) { const tw = doc.getTextWidth(l + '   '); font('normal', 7.6 * sc * ms, [105, 116, 132]); doc.text(clean(compLine), indent + tw, y + nb); } y += lh(10.2 * sc * ms); });
-      if (compLine && !saltBeside) para(compLine, indent, w, 'normal', brandFirst ? 7.6 * sc * ms : 7.8 * sc * ms, [105, 116, 132]);
-      { // dose and pattern stand out; the rest is quieter; quantity is for the chemist, small and grey at the right
-        const big = 9.6 * sc * ms, sm = 8.6 * sc * ms, qs2 = 7.4 * sc * ms;
-        font('bold', big, NAVY); const lw = doc.getTextWidth(clean(leadTxt));
-        font('normal', sm, [30, 64, 110]); const rw = restTxt ? doc.getTextWidth(clean(restTxt)) : 0;
-        font('normal', qs2, GREY); const qw = qtyTxt ? doc.getTextWidth(qtyTxt) : 0;
-        const base = y + big * 0.3528 * 0.9;
-        font('bold', big, NAVY); doc.text(clean(leadTxt), indent, base);
-        const oneLine = lw + (rw ? 6 + rw : 0) + (qw ? 8 + qw : 0) <= w;
-        if (oneLine) { if (rw) { font('normal', sm, [30, 64, 110]); doc.text(clean(restTxt), indent + lw + 6, base); } }
-        if (qtyTxt) { font('normal', qs2, GREY); doc.text(qtyTxt, indent + w, base, { align: 'right' }); }
-        y += lh(big);
-        if (!oneLine && restTxt) para(restTxt, indent, w, 'normal', sm, [30, 64, 110]);
+      { // dosage column: what to take, then the pattern
+        y = y0; const base = y + big * 0.3528 * 0.9;
+        font('bold', big, NAVY); doc.text(clean(dL1), cB, base); y += lh(big);
+        if (dL2) { font('bold', big, NAVY); doc.text(clean(dL2), cB, y + big * 0.3528 * 0.9); y += lh(big); }
+        yEnd = Math.max(yEnd, y);
       }
+      { // timing column: when, then how often and for how long
+        y = y0;
+        if (cL1) para(cL1, cC, wC, 'bold', sm, [30, 64, 110]);
+        if (cL2) para(cL2, cC, wC, 'normal', sm, [30, 64, 110]);
+        yEnd = Math.max(yEnd, y);
+      }
+      if (qty.text) { font('bold', 8.2 * sc * ms, NAVY); doc.text(clean(qty.text), cD, y0 + big * 0.3528 * 0.9, { align: 'right' }); }
+      y = yEnd;
+      void nameFull; void partsLine; void leadTxt; void restTxt; void qtyTxt;
       if (it.useTaper && it.taper.length) {
         const steps = it.taper.map((s, i) => `Step ${i + 1}: ${s.dose} ${it.doseUnit}${s.dose > 1 ? 's' : ''} x ${s.timesPerDay}/day for ${s.days} day${s.days > 1 ? 's' : ''}`).join('   ');
         para(steps, indent, w, 'normal', 8.4 * sc * ms, NAVY);

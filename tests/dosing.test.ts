@@ -3,6 +3,7 @@ import { CATALOGUE } from '../src/data/catalogue';
 import { itemFromMedicine, usableReg } from '../src/lib/defaults';
 import { PER_DAY } from '../src/data/dosing';
 import { instructionEn } from '../src/lib/dosage';
+import { item } from './helpers';
 
 const find = (brand: string) => { const m = CATALOGUE.find((x) => x.brand === brand); if (!m) throw new Error('missing ' + brand); return m; };
 const gen = (g: string, st: string, form?: string) => { const m = CATALOGUE.find((x) => x.generic === g && x.strength === st && (!form || x.form === form) && !x.brand); if (!m) throw new Error('missing ' + g + st); return m; };
@@ -133,5 +134,24 @@ describe('weekday for weekly and custom medicines', () => {
   it('ignores days when the medicine is daily', async () => {
     const d = await import('../src/lib/dosage');
     expect(d.freqLabel({ ...base, freq: 'OD', weekDays: [1] })).toBe('OD');
+  });
+});
+
+describe('as-needed and injection wording', () => {
+  const base = () => item('Paracetamol') as any;
+  it('SOS line says what it is for and the gap between doses', async () => {
+    const { instructionEn, instructionHi, itemIssues } = await import('../src/lib/dosage');
+    const it = { ...base(), freq: 'SOS', sosMax: 3, prnFor: 'pain', prnGapHrs: 6, duration: 0 };
+    expect(instructionEn(it)).toMatch(/only if needed for pain, at least 6 hours between doses, up to 3 times a day/);
+    expect(instructionHi(it).sentence).toMatch(/दर्द होने पर/);
+    expect(itemIssues({ ...it, prnFor: '' })).toContain('SOS: write what it is for (for example pain)');
+    expect(itemIssues({ ...it, sosMax: null })).toContain('SOS: set the maximum doses per day');
+  });
+  it('an injection needs a route and shows it', async () => {
+    const { instructionEn, itemIssues } = await import('../src/lib/dosage');
+    const inj = { ...base(), form: 'Injection', route: 'IM', doseUnit: 'mL', doseQty: 2, freq: 'OD', duration: 3 };
+    expect(instructionEn(inj)).toMatch(/\(IM\) into the muscle/);
+    expect(itemIssues({ ...inj, route: 'Oral' }).join()).toMatch(/Route of injection/);
+    expect(itemIssues(inj).join()).not.toMatch(/Route of injection/);
   });
 });

@@ -3,7 +3,7 @@ import WarnBanner from './WarnBanner';
 import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, Trash2, Plus, RotateCcw, Sparkles } from 'lucide-react';
 import type { Freq, Lang, RxItem, Timing } from '../lib/types';
 import { Badge, Chip, Field } from './ui';
-import { DURATIONS, FREQS, TIMINGS, WEEKDAYS, computeQty, doseLabel, durationLabel, freqLabel, instructionEn, instructionHi, isLiquid, itemInstructions, itemIssues } from '../lib/dosage';
+import { PRN_REASONS, isInjection, DURATIONS, FREQS, TIMINGS, WEEKDAYS, computeQty, doseLabel, durationLabel, freqLabel, instructionEn, instructionHi, isLiquid, itemInstructions, itemIssues } from '../lib/dosage';
 import { ROUTES, unitForForm } from '../lib/defaults';
 import { cx, uid } from '../lib/util';
 import { itemTitle, saltOf } from '../lib/pdf';
@@ -128,11 +128,25 @@ export default function ItemEditor({ it, index, total, open, onToggle, onChange,
                 <select className="field !w-auto !py-1" value={it.odSlot} onChange={(e) => set({ odSlot: e.target.value as any })}>{(['morning', 'afternoon', 'night'] as const).map((x) => <option key={x} value={x}>{x[0].toUpperCase() + x.slice(1)}</option>)}</select>
               </label>
             )}
+            {isInjection(it) && (
+              <label className="flex items-center gap-2 text-sm font-semibold">Route of injection
+                <select className="field !w-auto !py-1" value={it.route} onChange={(e) => set({ route: e.target.value })}>{['IM', 'IV', 'SC', 'Intra-articular', 'Local infiltration'].map((r) => <option key={r}>{r}</option>)}{!['IM', 'IV', 'SC', 'Intra-articular', 'Local infiltration'].includes(it.route) && <option value={it.route}>Choose route</option>}</select>
+              </label>
+            )}
             {!it.useTaper && it.freq === 'SOS' && (
-              <div className="flex flex-wrap items-center gap-2 text-sm font-semibold">
-                Max doses per day
-                <select className="field !w-auto !py-1" value={it.sosMax ?? ''} onChange={(e) => set({ sosMax: e.target.value ? Number(e.target.value) : null })}><option value="">Not set</option>{[1, 2, 3, 4, 5, 6, 8].map((n) => <option key={n} value={n}>{n}</option>)}</select>
-                {it.sosMax && it.doseQty != null && <span className="text-slate-600">= max {Math.round(it.sosMax * it.doseQty * 10) / 10} {it.doseUnit} / 24 h</span>}
+              <div className="w-full space-y-2 rounded-xl border border-amber-200 bg-amber-50/60 p-2.5 text-sm font-semibold">
+                <div>
+                  <span className="lbl">Only if needed, for</span>
+                  <div className="mb-1.5 flex flex-wrap gap-1.5">{PRN_REASONS.map((r) => <Chip key={r.en} active={(it.prnFor || '').trim().toLowerCase() === r.en} onClick={() => set({ prnFor: (it.prnFor || '').trim().toLowerCase() === r.en ? '' : r.en })}>{r.en}</Chip>)}</div>
+                  <input className="field" value={it.prnFor || ''} onChange={(e) => set({ prnFor: e.target.value })} placeholder="What is it for? e.g. pain, fever" />
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  Max doses per day
+                  <select className="field !w-auto !py-1" value={it.sosMax ?? ''} onChange={(e) => set({ sosMax: e.target.value ? Number(e.target.value) : null })}><option value="">Not set</option>{[1, 2, 3, 4, 5, 6, 8].map((n) => <option key={n} value={n}>{n}</option>)}</select>
+                  Gap between doses
+                  <select className="field !w-auto !py-1" value={it.prnGapHrs ?? ''} onChange={(e) => set({ prnGapHrs: e.target.value ? Number(e.target.value) : null })}><option value="">Not set</option>{[4, 6, 8, 12].map((n) => <option key={n} value={n}>At least {n} hours</option>)}</select>
+                  {it.sosMax && it.doseQty != null && <span className="text-slate-600">= max {Math.round(it.sosMax * it.doseQty * 10) / 10} {it.doseUnit} / 24 h</span>}
+                </div>
               </div>
             )}
             </div>

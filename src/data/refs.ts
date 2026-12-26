@@ -31,6 +31,7 @@ export const REFS: Record<string, string> = {
   'opioid-benzo': 'FDA 2016 boxed warning: opioids with benzodiazepines; CDC opioid guideline 2022',
   'opioid-gaba': 'FDA 2019 warning: respiratory depression with gabapentinoids and opioids',
   'benzo-gaba': 'FDA 2019 warning on gabapentinoid respiratory depression; ' + BEERS,
+  'relaxant-relaxant': 'Therapeutic duplication: additive CNS depression and hypotension. ' + LABEL,
   'opioid-relaxant': 'Additive CNS depression. ' + LABEL,
   'tramadol-sero': 'Tramadol labelling (serotonin syndrome, seizures with antidepressants)',
   'tramadol-linezolid': 'Linezolid and tramadol labelling (serotonin syndrome)',

@@ -124,12 +124,20 @@ function verbEn(it: RxItem): { lead: string; routePhrase: string } {
   return { lead: 'Take', routePhrase: 'by mouth' };
 }
 
+/** common reasons for an as-needed (SOS / PRN) medicine, with Hindi for the patient line */
+export const PRN_REASONS: { en: string; hi: string }[] = [
+  { en: 'pain', hi: 'दर्द' }, { en: 'fever', hi: 'बुखार' }, { en: 'swelling', hi: 'सूजन' }, { en: 'muscle spasm', hi: 'मांसपेशियों की ऐंठन' },
+  { en: 'acidity', hi: 'एसिडिटी' }, { en: 'vomiting', hi: 'उल्टी' }, { en: 'itching', hi: 'खुजली' }, { en: 'sleeplessness', hi: 'नींद न आने' },
+];
+const prnHi = (r: string) => PRN_REASONS.find((x) => x.en === r.trim().toLowerCase())?.hi || r.trim();
+export const isInjection = (it: RxItem): boolean => it.form === 'Injection' || ['IM', 'IV', 'SC', 'Intra-articular', 'Local infiltration'].includes(it.route);
+const PARENTERAL = ['IM', 'IV', 'SC', 'Intra-articular', 'Local infiltration'];
 function freqPhraseEn(it: RxItem): string {
   const wd = weekDaysText(it, 'en'), nd = weekDaysOf(it).length;
   if (it.freq === 'CUSTOM') return [it.freqCustom || (wd ? '' : it.timesPerDay ? `${it.timesPerDay} times daily` : ''), wd && `every ${wd}`].filter(Boolean).join(' ');
   if (it.freq === 'WEEKLY' && wd) return nd === 1 ? `once a week, every ${wd}` : `every ${wd}`;
   if (it.freq === 'OD') return `once daily ${slotWord(it)}`;
-  if (it.freq === 'SOS') return it.sosMax ? `only if needed, up to ${it.sosMax} time${it.sosMax > 1 ? 's' : ''} a day` : 'only if needed';
+  if (it.freq === 'SOS') return ['only if needed' + (it.prnFor?.trim() ? ` for ${it.prnFor.trim()}` : ''), it.prnGapHrs ? `at least ${it.prnGapHrs} hours between doses` : '', it.sosMax ? `up to ${it.sosMax} time${it.sosMax > 1 ? 's' : ''} a day` : ''].filter(Boolean).join(', ');
   return freqMeta(it.freq).en;
 }
 
@@ -141,7 +149,7 @@ function sentenceFor(it: RxItem, steps: { dose: number; per: number; days: numbe
   if (lead === 'Injection') {
     const amt = it.doseQty != null ? `${it.doseQty} ${unit === 'mL' ? 'mL' : unit}` : it.doseText;
     const how = it.route === 'Intra-articular' ? 'into the joint' : it.route === 'IV' ? 'into the vein' : it.route === 'SC' ? 'under the skin' : it.route === 'IM' ? 'into the muscle' : '';
-    return `${cap(amt || 'Injection')} ${how ? how + ' ' : ''}${freqPhraseEn(it)} ${durEn(it)}, to be given by a healthcare professional.`.replace(/\s+/g, ' ').replace(' ,', ',');
+    return `${cap(amt || 'Injection')} ${it.route && PARENTERAL.includes(it.route) ? `(${it.route}) ` : ''}${how ? how + ' ' : ''}${freqPhraseEn(it)} ${durEn(it)}, to be given by a healthcare professional.`.replace(/\s+/g, ' ').replace(' ,', ',');
   }
   const amtOf = (q: number | null) => (q == null ? it.doseText || 'as directed' : amountEn(q, unit));
   if (steps) {
@@ -213,7 +221,7 @@ export function instructionHi(it: RxItem): { sentence: string; schedule: string 
     const wdh = weekDaysText(it, 'hi'), ndh = weekDaysOf(it).length;
     const fh = it.freq === 'CUSTOM' ? [it.freqCustom || (wdh ? '' : `दिन में ${it.timesPerDay} बार`), wdh && `हर ${wdh}`].filter(Boolean).join(' ')
       : it.freq === 'WEEKLY' && wdh ? (ndh === 1 ? `हर ${wdh}, हफ़्ते में एक बार` : `हर ${wdh}`) : freqMeta(it.freq).hi;
-    const sosMax = it.freq === 'SOS' && it.sosMax ? ` (दिन में ज़्यादा से ज़्यादा ${it.sosMax} बार)` : '';
+    const sosMax = it.freq === 'SOS' ? `${it.prnFor?.trim() ? ` (${prnHi(it.prnFor)} होने पर)` : ''}${it.prnGapHrs ? `, दो खुराक के बीच कम से कम ${it.prnGapHrs} घंटे का अंतर रखें` : ''}${it.sosMax ? ` (दिन में ज़्यादा से ज़्यादा ${it.sosMax} बार)` : ''}` : '';
     sentence = [amountHi(it, it.doseQty), fh + sosMax, timeHi, it.freq === 'SOS' ? '' : dur, verb].filter(Boolean).join(' ') + '।';
   }
   const slots = slotsFor(it);
@@ -242,6 +250,8 @@ export function itemIssues(it: RxItem): string[] {
   const e: string[] = [];
   if (!it.generic.trim()) e.push('Medicine name missing');
   if (it.doseQty == null && !it.doseText.trim()) e.push('Dose missing');
+  if (it.form === 'Injection' && !PARENTERAL.includes(it.route)) e.push('Route of injection not set (IM, IV, SC or intra-articular)');
+  if (it.freq === 'SOS' && !it.useTaper) { if (!it.prnFor?.trim()) e.push('SOS: write what it is for (for example pain)'); if (!it.sosMax) e.push('SOS: set the maximum doses per day'); }
   if (!it.useTaper) {
     if (it.freq === 'CUSTOM' && !it.freqCustom.trim() && !weekDaysOf(it).length) e.push('Custom frequency text missing');
     if (it.freq !== 'SOS' && it.freq !== 'WEEKLY' && !it.duration) e.push('Duration missing');
