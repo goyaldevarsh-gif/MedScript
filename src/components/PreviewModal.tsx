@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Download, Printer, Share2, MessageCircle, CheckCircle2 } from 'lucide-react';
+import { Download, Printer, Share2, MessageCircle, CheckCircle2, UserPlus } from 'lucide-react';
 import type { Prescription } from '../lib/types';
 import { Btn, Modal, useToast } from './ui';
 import PdfPreview from './PdfPreview';
@@ -9,7 +9,7 @@ import { getSettings } from '../lib/db';
 import { download } from '../lib/util';
 import { canShareFiles, followUpOn, hasWaNumber, printBlob, shareWhatsApp, sharePdf } from '../lib/share';
 
-export default function PreviewModal({ rx, onClose, onFinalize, sample }: { rx: Prescription; onClose: () => void; onFinalize?: () => void; sample?: boolean }) {
+export default function PreviewModal({ rx, onClose, onFinalize, onNext, sample }: { rx: Prescription; onClose: () => void; onFinalize?: () => void; onNext?: () => void; sample?: boolean }) {
   const toast = useToast();
   const [blob, setBlob] = useState<Blob | null>(null);
   const [pages, setPages] = useState(1);
@@ -44,6 +44,7 @@ export default function PreviewModal({ rx, onClose, onFinalize, sample }: { rx: 
                 <Btn variant="success" disabled={!blob} onClick={async () => { if (!blob) return; if (!hasWaNumber(rx.patient.phone) && !canShareFiles(blob, name)) { toast('Add the patient\'s mobile number to send on WhatsApp', { ms: 5000 }); return; } const r = await shareWhatsApp(rx, blob, name, dn); if (r === 'downloaded') toast(hasWaNumber(rx.patient.phone) ? `WhatsApp opened for ${rx.patient.phone}. Attach the saved PDF (clip icon, then Document).` : 'PDF downloaded: attach it in the WhatsApp chat', { ms: 6000 }); }}><MessageCircle size={16} /> WhatsApp{fuDate ? ` + follow-up ${fuDate}` : ''}</Btn>
                 <Btn variant="secondary" disabled={!blob} onClick={() => blob && printBlob(blob)}><Printer size={16} /> Print</Btn>
                 <Btn variant="secondary" disabled={!blob} onClick={async () => { if (!blob) return; const r = await sharePdf(blob, name, `Prescription for ${rx.patient.name}`); if (r === 'downloaded') toast('Sharing not supported here: PDF downloaded'); }}><Share2 size={16} /> Share</Btn>
+                {onNext && <Btn onClick={onNext}><UserPlus size={16} /> Next patient</Btn>}
               </>
             ) : onFinalize && <Btn onClick={onFinalize}><CheckCircle2 size={16} /> Review & finalize</Btn>}
           </div>
