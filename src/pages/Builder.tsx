@@ -196,11 +196,12 @@ function Builder() {
     if (rx.items.some((i) => needsFuDays(i, d))) update((r) => ({ ...r, items: r.items.map((i) => (needsFuDays(i, d) ? { ...i, duration: fuDaysFor(i, d), durationUnit: 'days' as const } : i)) }));
   }, [rx?.followUpDays, rx?.items]); // eslint-disable-line
 
-  // keyboard: Ctrl/Cmd + Enter opens Review & finalize, Alt + P opens the preview
+  // keyboard: Ctrl/Cmd + Enter opens Review & finalize, Ctrl/Cmd + S saves the draft now, Alt + P opens the preview
   useEffect(() => {
     if (!rx || readOnly) return;
     const h = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); (document.activeElement as HTMLElement | null)?.blur?.(); setReview(true); }
+      else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); const cur = rxRef.current; if (cur && hasContent(cur)) saveDraft(cur).then(() => { setStatus('saved'); toast('Draft saved'); }).catch((er: any) => toast(er.message, { tone: 'err' })); else toast('Nothing to save yet'); }
       else if (e.altKey && e.key.toLowerCase() === 'p') { e.preventDefault(); setPreview(true); }
     };
     window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h);
@@ -666,7 +667,7 @@ function Builder() {
       </div>
 
       {tplPicker && <TemplatePicker onClose={() => setTplPicker(false)} onPick={pickTemplate} />}
-      {preview && <PreviewModal rx={rx} onClose={() => setPreview(false)} onFinalize={!readOnly ? () => { setPreview(false); setReview(true); } : undefined} />}
+      {preview && <PreviewModal rx={rx} onNext={readOnly ? () => { setPreview(false); nav('/new', { state: { t: Date.now() } }); } : undefined} onClose={() => setPreview(false)} onFinalize={!readOnly ? () => { setPreview(false); setReview(true); } : undefined} />}
       {review && <ReviewModal rx={rx} settings={settings} onClose={() => setReview(false)} onChangeToggles={(t) => update((r) => ({ ...r, toggles: t }))}
         onDone={(done) => { setReview(false); setRx(done); window.history.replaceState(null, '', `#/rx/${done.id}`); setPreview(true); }} />}
       {askDelRx && <DeleteRx rx={rx} onClose={() => setAskDelRx(false)} onDeleted={() => nav(rx.patientId ? `/patients/${rx.patientId}` : '/')} />}

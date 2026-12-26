@@ -3,7 +3,7 @@ import { useState } from 'react';
 import type { Prescription } from '../lib/types';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { ArrowLeft, Pencil, Plus, Trash2, Copy, Send, Check, Receipt, MessageCircle, History, FileText, Download } from 'lucide-react';
+import { ArrowLeft, Pencil, Plus, Trash2, Copy, Send, Check, Receipt, MessageCircle, History, FileText, Download, Repeat } from 'lucide-react';
 import { hasWaNumber, openWhatsApp } from '../lib/share';
 import { welcomeFor } from '../lib/booklink';
 import { db, duplicateRx, useSettings } from '../lib/db';
@@ -47,6 +47,8 @@ export default function PatientDetail() {
     } catch (e) { toast(ovMsg(e), { tone: 'err' }); }
     setSending(false);
   }
+  const lastRx = rxs.find((r) => r.items.length > 0);
+  async function repeatLast() { if (!lastRx) return; const c = await duplicateRx(lastRx.id); toast('Last prescription copied as a new draft. Change what is needed.'); nav(`/rx/${c.id}`); }
   if (p === undefined) return null;
   if (!p) return <div className="p-8 text-center text-slate-600">Patient not found. <Link to="/patients" className="font-bold text-brand">Back to patients</Link></div>;
   const finals = rxs.filter((r) => r.status === 'final').length;
@@ -61,7 +63,7 @@ export default function PatientDetail() {
             <div className="text-sm font-medium text-slate-600">{p.pid} · {fmtAge(ageNow(p).age, ageNow(p).ageUnit).toUpperCase()} · {p.sex || '—'}{p.phone && ` · ${p.phone}`}{p.weight && ` · ${p.weight} kg`}</div>
             {p.allergies && <div className="mt-1 text-sm font-bold text-danger">Allergies: {p.allergies}</div>}
           </div>
-          <div className="flex w-full flex-wrap gap-2 sm:w-auto">{finals > 0 && <Btn variant="secondary" size="sm" onClick={() => setHist(true)}><History size={15} /> Summary</Btn>}<Btn variant="secondary" size="sm" onClick={() => setLetter(true)}><FileText size={15} /> Certificate / letter</Btn><Btn variant="ghost" size="sm" title="Export this patient with all visits (Excel)" aria-label="Export patient" onClick={() => { download(new Blob([patientsCsv([p], rxs, true)], { type: 'text/csv;charset=utf-8' }), patientsFileName(p.pid || 'patient')); toast('Exported'); }}><Download size={15} /></Btn>{settings?.ovEmail && rxs.length > 0 && <Btn variant="secondary" size="sm" disabled={sending} onClick={toOv}>{inOv ? <Check size={15} /> : <Send size={15} />} {sending ? 'Sending…' : inOv ? 'In OrthoVault · resend all' : 'To OrthoVault'}</Btn>}{hasWaNumber(p.phone || '') && <Btn variant="secondary" size="sm" onClick={async () => openWhatsApp(p.phone || '', await welcomeFor(p))}><MessageCircle size={15} /> Welcome</Btn>}<Btn variant="secondary" size="sm" onClick={() => setEdit(true)}><Pencil size={15} /> Edit</Btn><Btn size="sm" onClick={() => nav(`/new?patient=${p.id}`)}><Plus size={15} /> New prescription</Btn></div>
+          <div className="flex w-full flex-wrap gap-2 sm:w-auto">{lastRx && <Btn size="sm" onClick={repeatLast}><Repeat size={15} /> Repeat last Rx</Btn>}{finals > 0 && <Btn variant="secondary" size="sm" onClick={() => setHist(true)}><History size={15} /> Summary</Btn>}<Btn variant="secondary" size="sm" onClick={() => setLetter(true)}><FileText size={15} /> Certificate / letter</Btn><Btn variant="ghost" size="sm" title="Export this patient with all visits (Excel)" aria-label="Export patient" onClick={() => { download(new Blob([patientsCsv([p], rxs, true)], { type: 'text/csv;charset=utf-8' }), patientsFileName(p.pid || 'patient')); toast('Exported'); }}><Download size={15} /></Btn>{settings?.ovEmail && rxs.length > 0 && <Btn variant="secondary" size="sm" disabled={sending} onClick={toOv}>{inOv ? <Check size={15} /> : <Send size={15} />} {sending ? 'Sending…' : inOv ? 'In OrthoVault · resend all' : 'To OrthoVault'}</Btn>}{hasWaNumber(p.phone || '') && <Btn variant="secondary" size="sm" onClick={async () => openWhatsApp(p.phone || '', await welcomeFor(p))}><MessageCircle size={15} /> Welcome</Btn>}<Btn variant="secondary" size="sm" onClick={() => setEdit(true)}><Pencil size={15} /> Edit</Btn><Btn size="sm" onClick={() => nav(`/new?patient=${p.id}`)}><Plus size={15} /> New prescription</Btn></div>
         </div>
       </Card>
       {letter && <LetterModal patient={p} onClose={() => setLetter(false)} />}

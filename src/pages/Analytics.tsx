@@ -1,3 +1,4 @@
+import AnalyticsTabs from '../components/AnalyticsTabs';
 import { useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ChevronLeft, ChevronRight, FileDown, FileSpreadsheet } from 'lucide-react';
@@ -75,6 +76,7 @@ export default function Analytics() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-3 p-4 pb-10">
+      <AnalyticsTabs />
       <div className="flex items-center justify-between gap-2">
         <h1 className="text-2xl font-extrabold">Analytics</h1>
         <div className="flex gap-2"><Btn variant="secondary" size="sm" onClick={excel} disabled={!A}><FileSpreadsheet size={15} /> Excel</Btn><Btn variant="secondary" size="sm" onClick={pdf} disabled={!A}><FileDown size={15} /> PDF</Btn></div>
