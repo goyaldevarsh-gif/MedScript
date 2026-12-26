@@ -2,6 +2,7 @@ import type { Patient, Prescription } from './types';
 import { fmtDate } from './util';
 import { visitTs } from './followup';
 import { ageNow, fmtAgePdf } from './age';
+import { adviceAll } from '../data/adviceSecs';
 
 const cell = (v: unknown) => {
   let s = v === undefined || v === null ? '' : String(v);
@@ -26,7 +27,7 @@ export function patientsCsv(patients: Patient[], rxs: Prescription[], withVisits
     for (const r of v) {
       const c = r.clinical;
       out.push([...base, day(visitTs(r)), c.diagnosis, c.side && c.side !== 'N/A' ? c.side : '', c.complaint, c.examination, c.investigations,
-        r.items.map((i) => `${i.brand || i.generic}${i.strength ? ' ' + i.strength : ''}`).join('; '), (c.advice || []).filter((x) => x.trim()).join('; '), c.nextTests || '', r.followUpDays > 0 ? r.followUpDays : ''].map(cell).join(','));
+        r.items.map((i) => `${i.brand || i.generic}${i.strength ? ' ' + i.strength : ''}`).join('; '), adviceAll(c).join('; '), c.nextTests || '', r.followUpDays > 0 ? r.followUpDays : ''].map(cell).join(','));
     }
   }
   return '\uFEFF' + out.join('\r\n');

@@ -24,6 +24,7 @@ const SURFACE: [number, number, number] = [243, 246, 250];
 
 const clean = (s: string) => (s || '').replace(/[^\x09\x0A\x20-\x7E\xA0-\xFF–—‘’“”•…]/g, '').replace(/→/g, '->');
 import { adviceHi } from '../data/advice';
+import { SEC_BY, secText } from '../data/adviceSecs';
 const DEV = /[\u0900-\u097F]/;
 const FORM_PREFIX: Record<string, string> = { Tablet: 'TAB.', Capsule: 'CAP.', Syrup: 'SYP.', Suspension: 'SUSP.', Injection: 'INJ.', Gel: 'GEL', Cream: 'CREAM', Ointment: 'OINT.', Drops: 'DROPS', Sachet: 'SACHET', Powder: 'POWDER', Lotion: 'LOTION', Spray: 'SPRAY', Patch: 'PATCH', Inhaler: 'INHALER' };
 const drName = (n: string) => (!n.trim() ? '' : /^dr\.?\s/i.test(n) ? n.trim() : 'Dr. ' + n.trim());
@@ -383,9 +384,32 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
 
   /* ---------- advice (short, one language) ---------- */
   const advice = c.advice.map((a) => a.trim()).filter(Boolean);
-  if (advice.length) {
+  const secs = (c.adviceSecs || []).filter((x) => x.t.trim() && SEC_BY[x.k]);
+  const flags = (c.redFlags || '').trim();
+  if (advice.length || secs.length || flags) {
     ensure(12);
     font('bold', 8 * sc, TEAL); doc.text('ADVICE', M, y + 2.8); doc.setDrawColor(210, 218, 228); doc.setLineWidth(0.25); doc.line(M + 15, y + 2.1, PW - M, y + 2.1); y += 4.6;
+    const LW = 29;
+    const put = (text: string, x: number, w: number, size: number, color: [number, number, number], bold: boolean) => {
+      if (DEV.test(text)) hiPara(text, x, w, size, color, bold, 0.3); else para(text, x, w, bold ? 'bold' : 'normal', size, color, 0.3);
+    };
+    const hgt = (text: string, w: number, size: number, bold: boolean) => (DEV.test(text) ? hiBlock(text, w, size, NAVY, bold).h : heightOf(text, w, size, bold ? 'bold' : 'normal'));
+    secs.forEach((x) => {
+      const def = SEC_BY[x.k]; const lab = def ? (lang === 'hi' ? def.hi : def.en) : x.k;
+      const body = secText(def ? def.k : 'activity', x.t, lang === 'hi');
+      ensure(Math.max(hgt(body, CW - LW, 9 * sc, false), hgt(lab, LW - 2, 8.4 * sc, true)) + 1);
+      const y0 = y;
+      put(lab, M, LW - 2, 8.4 * sc, TEAL, true); const y1 = y; y = y0;
+      put(body, M + LW, CW - LW, 9 * sc, NAVY, false); y = Math.max(y, y1) + 0.6;
+    });
+    if (flags) {
+      const t = lang === 'hi' ? SEC_BY.red.hi : SEC_BY.red.en;
+      const body = secText('red', flags, lang === 'hi');
+      const hh = hgt(t, CW - 6, 8.4 * sc, true) + hgt(body, CW - 6, 8.8 * sc, false) + 3.6;
+      ensure(hh + 1.5); y += 0.6;
+      doc.setFillColor(253, 238, 238); doc.setDrawColor(214, 110, 110); doc.setLineWidth(0.3); doc.roundedRect(M, y, CW, hh, 1.4, 1.4, 'FD');
+      y += 1.4; put(t, M + 3, CW - 6, 8.4 * sc, [165, 40, 40], true); y += 0.4; put(body, M + 3, CW - 6, 8.8 * sc, [120, 30, 30], false); y = Math.max(y, y + 1.4) + 1.2;
+    }
     // one language for the whole advice block: Hindi only when every line has a Hindi version, else all lines stay as written
     const hiAll = lang === 'hi'; // each line in Hindi when it has a Hindi version, otherwise as written
     advice.forEach((a) => {

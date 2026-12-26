@@ -38,7 +38,7 @@ export interface RxItem {
 }
 export interface Clinical {
   complaint: string; diagnosis: string; side: Side; notes: string;
-  examination: string; investigations: string; advice: string[];
+  examination: string; investigations: string; advice: string[]; /** structured advice lines (activity, weight-bearing, brace, physio, home exercises, wound care) */ adviceSecs?: { k: string; t: string }[]; /** when to come back at once */ redFlags?: string;
   comorbidities?: string; nextTests?: string; injury?: 'trauma' | 'nontrauma' | ''; bodyParts?: string[];
   /** trauma only: date of injury (ISO yyyy-mm-dd) and mechanism of injury */
   doi?: string; moi?: string;
@@ -78,7 +78,7 @@ export interface MedSet { id: string; name: string; dx?: string; items: RxItem[]
 export interface AppSettings {
   /** the doctor's saved medicine sets */ medSets?: MedSet[];
   /** the doctor's own text shortcuts (type ;key + space); the built-in set is used until the doctor changes it */ shortcuts?: { id: string; key: string; text: string; scope: 'all' | 'advice' | 'exam' | 'notes' }[];
-  /** how often each advice line has been used on a finished prescription: the doctor's most used lines come first */ adviceUse?: Record<string, number>; /** advice lines the doctor removed from the chips with the cross; they stay hidden */ adviceHide?: string[];
+  /** how often each advice line has been used on a finished prescription: the doctor's most used lines come first */ adviceUse?: Record<string, number>; /** how often each line has been used in each structured advice box (activity, weight-bearing ...): the most used come first */ secUse?: Record<string, Record<string, number>>; /** structured advice lines the doctor removed from the chips of a box */ secHide?: Record<string, string[]>; /** advice lines the doctor removed from the chips with the cross; they stay hidden */ adviceHide?: string[];
   doctor: Doctor; clinics: Clinic[]; defaultClinicId: string;
   signature: SignatureCfg; seal: SealCfg; layout: LayoutCfg;
   defaultLang: Lang; defaultFollowUpDays: number; lastBackupAt: number; /** Google Drive backup: when the last copy went, and the daily reminder switch */ driveBackupAt?: number; driveRemind?: boolean;
