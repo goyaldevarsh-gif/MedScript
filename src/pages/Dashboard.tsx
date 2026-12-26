@@ -62,9 +62,9 @@ export default function Dashboard() {
       )}
       <GettingStarted />
       <div className="space-y-3">
-        <button onClick={bookNow} className="mx-auto flex w-full max-w-xs flex-col items-center justify-center rounded-xl bg-gradient-to-r from-brand to-brand-600 px-4 py-2.5 text-white shadow-md shadow-brand/20 transition active:scale-[.99]">
-          <span className="flex items-center gap-2 text-base font-extrabold"><CalendarPlus size={20} /> Book Appointment</span>
-          <span className="text-[11px] font-semibold text-white/90">Walk-in or phone booking</span>
+        <button onClick={bookNow} className="flex w-full flex-col items-center justify-center rounded-xl bg-gradient-to-r from-brand to-brand-600 px-4 py-4 text-white shadow-md shadow-brand/20 transition active:scale-[.99]">
+          <span className="flex items-center gap-2.5 text-2xl font-extrabold"><CalendarPlus size={26} /> Book Appointment</span>
+          <span className="text-sm font-semibold text-white/90">Walk-in or phone booking</span>
         </button>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           <button onClick={() => nav('/new', { state: { t: Date.now() } })} className="flex items-center justify-center gap-2 rounded-2xl border border-brand/40 bg-white px-4 py-3 text-[15px] font-bold text-brand transition active:scale-[0.99] hover:bg-brand-50">
