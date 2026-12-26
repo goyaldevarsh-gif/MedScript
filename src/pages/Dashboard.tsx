@@ -12,6 +12,7 @@ import { isToday } from '../lib/util';
 import { TemplateIcon } from '../components/TemplateIcon';
 import Appointments from './Appointments';
 import { cqWho } from '../lib/clinicq';
+import DriveNudge from '../components/DriveNudge';
 import OvInbox from '../components/OvInbox';
 import DeskQueue from '../components/DeskQueue';
 import SampleRx from '../components/SampleRx';
@@ -51,6 +52,7 @@ export default function Dashboard() {
   return (
     <div className="mx-auto max-w-6xl space-y-4 p-4 sm:p-6">
       <h1 className="text-xl font-extrabold sm:text-2xl">{hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening'}{name ? `, ${/^dr/i.test(name) ? name : 'Dr. ' + name.split(' ')[0]}` : ''}</h1>
+      <DriveNudge />
       <button onClick={bookNow} className="flex w-full items-center justify-center gap-3 rounded-2xl bg-gradient-to-r from-brand to-brand-600 px-6 py-6 text-xl font-extrabold text-white shadow-lg shadow-brand/25 transition active:scale-[.99] sm:py-7">
         <CalendarPlus size={28} /> Book Appointment
       </button>

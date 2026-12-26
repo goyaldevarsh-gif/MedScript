@@ -81,7 +81,7 @@ export interface AppSettings {
   /** how often each advice line has been used on a finished prescription: the doctor's most used lines come first */ adviceUse?: Record<string, number>; /** advice lines the doctor removed from the chips with the cross; they stay hidden */ adviceHide?: string[];
   doctor: Doctor; clinics: Clinic[]; defaultClinicId: string;
   signature: SignatureCfg; seal: SealCfg; layout: LayoutCfg;
-  defaultLang: Lang; defaultFollowUpDays: number; lastBackupAt: number;
+  defaultLang: Lang; defaultFollowUpDays: number; lastBackupAt: number; /** Google Drive backup: when the last copy went, and the daily reminder switch */ driveBackupAt?: number; driveRemind?: boolean;
   /** doctor's own interaction rules and the built-in rule ids switched off */ ixCustom?: IxCustom[]; ixMuted?: string[];
   rxCounter: number; patientCounter: number; seeded: boolean; /** first-run setup wizard finished or skipped */ setupDone?: boolean; specialtyKey?: SpecialtyKey; orthovaultUrl?: string; ovEmail?: string; /** Appointments menu + page; undefined = on */ appointmentsOn?: boolean; /** secret id of this doctor's reception desk link; empty = desk off */ deskId?: string; /** secret key (in the desk link only) that unlocks the encrypted patient directory */ deskKey?: string; /** the ten most common templates were starred once */ top10Done?: boolean;
 }

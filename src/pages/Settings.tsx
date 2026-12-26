@@ -1,3 +1,4 @@
+import { driveBackupNow, driveDownload, driveList, driveMsg, type DriveFile } from '../lib/drive';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Zap, QrCode as QrCodeIcon, BadgeCheck, Building2, Cloud, Download, Eye, FileSignature, Layout as LayoutIcon, Pill, Plus, Smartphone, Star, Trash2, Upload, User, Stamp, Languages, Check, AlertTriangle, ShieldAlert, Printer, ChevronDown } from 'lucide-react';
@@ -546,6 +547,7 @@ function BackupCard({ s }: { s: AppSettings }) {
   const [typed, setTyped] = useState('');
   const [persisted, setPersisted] = useState<boolean | null>(null);
   useEffect(() => { navigator.storage?.persisted?.().then(setPersisted).catch(() => setPersisted(null)); }, []);
+  const [drv, setDrv] = useState(''); const [dfiles, setDfiles] = useState<DriveFile[] | null>(null);
   const counts = useLiveQuery(async () => ({ p: await db.patients.count(), r: await db.prescriptions.count(), a: await db.audit.count() }), []);
   async function doExport() {
     const data = await exportAll();
@@ -568,6 +570,17 @@ function BackupCard({ s }: { s: AppSettings }) {
         <Btn onClick={doExport}><Download size={16} /> Download backup</Btn>
         <input ref={file} hidden type="file" accept=".json,application/json" onChange={async (e) => { const f = e.target.files?.[0]; if (!f) return; try { setPending(JSON.parse(await f.text())); } catch { toast('That file is not a valid backup', { tone: 'err' }); } e.target.value = ''; }} />
         <Btn variant="secondary" onClick={() => file.current?.click()}><Upload size={16} /> Restore from file</Btn>
+      </div>
+      <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
+        <div className="text-sm font-extrabold text-navy">Google Drive backup</div>
+        <p className="text-xs font-semibold text-slate-600">A copy goes to your own Google Drive, in a hidden app folder only MedScript can open. The latest 7 copies are kept. Needs the Google account you signed in with.</p>
+        <div className="text-xs font-semibold text-slate-600">Last Drive backup: {s.driveBackupAt ? fmtDateTime(s.driveBackupAt) : 'never'}</div>
+        <div className="flex flex-wrap gap-2">
+          <Btn disabled={!!drv} onClick={async () => { setDrv('Backing up…'); try { await driveBackupNow(); toast('Backed up to Google Drive'); } catch (e) { toast(driveMsg(e), { tone: 'err', ms: 7000 }); } setDrv(''); }}><Cloud size={16} /> {drv === 'Backing up…' ? drv : 'Back up to Drive now'}</Btn>
+          <Btn variant="secondary" disabled={!!drv} onClick={async () => { setDrv('Loading…'); try { setDfiles(await driveList()); } catch (e) { toast(driveMsg(e), { tone: 'err', ms: 7000 }); } setDrv(''); }}><Upload size={16} /> Restore from Drive</Btn>
+        </div>
+        <label className="flex items-center gap-2 text-xs font-bold text-slate-700"><input type="checkbox" checked={s.driveRemind === true} onChange={() => updateSettings((x) => { x.driveRemind = !x.driveRemind; })} /> Remind me once a day when I open the app, with a one-tap Drive backup</label>
+        {dfiles && <div className="space-y-1">{!dfiles.length && <div className="text-xs font-semibold text-slate-500">No backups on Drive yet.</div>}{dfiles.map((f) => <button key={f.id} type="button" className="flex w-full items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2 text-left text-sm font-bold hover:border-brand" onClick={async () => { try { setPending(await driveDownload(f.id)); setDfiles(null); } catch (e) { toast(driveMsg(e), { tone: 'err', ms: 7000 }); } }}><span>{fmtDateTime(new Date(f.createdTime).getTime())}</span><span className="text-xs font-semibold text-slate-500">{f.size ? Math.round(Number(f.size) / 1024) + ' KB' : ''}</span></button>)}</div>}
       </div>
       <div className="border-t border-slate-100 pt-3"><Btn variant="danger" size="sm" onClick={() => setWipe(true)}><Trash2 size={14} /> Erase all data on this device</Btn></div>
       {pending && (
