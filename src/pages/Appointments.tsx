@@ -114,16 +114,16 @@ export default function Appointments({ embedded = false, bookSignal = 0 }: { emb
       {rows.map(({ a, p, rx, inv }) => {
         const st = stageOf(a); const ist = inv ? statusOf(inv) : null; const due = inv ? totals(inv).due : 0; const b = busy === a.id;
         return (
-          <Card key={a.id} className={cx('space-y-2 p-3', st === 'cancelled' && 'opacity-60')}>
+          <Card key={a.id} className={cx(embedded ? 'space-y-1 !p-2' : 'space-y-2 p-3', st === 'cancelled' && 'opacity-60')}>
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <div className="truncate text-base font-extrabold">{a.name} <span className="text-sm font-semibold text-slate-500">{a.age ? `· ${a.age}` : ''}</span></div>
+                <div className={cx('truncate font-extrabold', embedded ? 'text-sm' : 'text-base')}>{a.name} <span className="text-sm font-semibold text-slate-500">{a.age ? `· ${a.age}` : ''}</span></div>
                 <div className="text-xs font-semibold text-slate-500">{fmt12(a.time)} · {fmtQ(a.token)} · {a.type}{a.walkIn ? ' · walk-in' : ''}{a.phone ? ` · ${a.phone}` : ''}{a.reason ? ` · ${a.reason}` : ''}</div>
               </div>
-              <span className={cx('shrink-0 rounded-full px-2.5 py-1 text-xs font-extrabold', TONE[st])}>{STAGE_LABEL[st]}</span>
+              <span className={cx('shrink-0 rounded-full px-2.5 text-xs font-extrabold', embedded ? 'py-0.5' : 'py-1', TONE[st])}>{STAGE_LABEL[st]}</span>
             </div>
             {st !== 'cancelled' && (
-              <div className="flex flex-wrap items-center gap-2">
+              <div className={cx('flex flex-wrap items-center', embedded ? 'gap-1.5 [&_button]:!py-1 [&_button]:!text-xs' : 'gap-2')}>
                 {/* the one next step */}
                 {!a.arrivedAt && st === 'booked' && <Btn size="sm" disabled={b} onClick={() => run(a.id, () => cqMarkArrived(a))}>Arrived</Btn>}
                 {st !== 'booked' && !rx && <Btn size="sm" onClick={() => startRx(a, p)}>Start prescription</Btn>}

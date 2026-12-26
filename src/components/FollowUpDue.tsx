@@ -33,7 +33,7 @@ export default function FollowUpDue() {
   const plus = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return isoDay(d.getTime()); };
   const mark = async (id: string, o: Parameters<typeof setOutcome>[1]) => { await setOutcome(id, o); setOpen(''); setDay(''); };
   return (
-    <Collapse id="followups" icon={<BellRing size={16} />} title="Follow-ups to remind" count={due.filter((x) => !wasSent(x.r.id)).length || due.length} tone={due.some((x) => x.diff < 0 && !wasSent(x.r.id)) ? 'red' : undefined} preview={due.slice(0, 3).map((x) => x.r.patient.name.split(' ')[0]).join(', ')}>
+    <Collapse id="followups" defaultOpen icon={<BellRing size={16} />} title="Follow-ups to remind" count={due.filter((x) => !wasSent(x.r.id)).length || due.length} tone={due.some((x) => x.diff < 0 && !wasSent(x.r.id)) ? 'red' : undefined} preview={due.slice(0, 3).map((x) => x.r.patient.name.split(' ')[0]).join(', ')}>
       <div className="space-y-2">{due.slice(0, 8).map(({ r, diff }) => {
         const sent = wasSent(r.id); const o = outs[r.id]; const isOpen = open === r.id;
         return (

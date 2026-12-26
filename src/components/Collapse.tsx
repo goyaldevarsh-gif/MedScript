@@ -1,10 +1,10 @@
 import { useState, type ReactNode } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 
-const read = (k: string) => { try { return localStorage.getItem('ms-c-' + k) === '1'; } catch { return false; } };
+const read = (k: string, d = false) => { try { const v = localStorage.getItem('ms-c-' + k); return v === null ? d : v === '1'; } catch { return d; } };
 /** One slim row (icon, title, count, small preview). Tap to open the list. Remembers open/closed per section. */
-export default function Collapse({ id, icon, title, count, preview, tone, action, children }: { id: string; icon?: ReactNode; title: string; count: number; preview?: string; tone?: 'red' | 'amber'; action?: ReactNode; children: ReactNode }) {
-  const [open, setOpen] = useState(() => read(id));
+export default function Collapse({ id, icon, title, count, preview, tone, action, defaultOpen, children }: { id: string; defaultOpen?: boolean; icon?: ReactNode; title: string; count: number; preview?: string; tone?: 'red' | 'amber'; action?: ReactNode; children: ReactNode }) {
+  const [open, setOpen] = useState(() => read(id, !!defaultOpen));
   const toggle = () => { const n = !open; setOpen(n); try { localStorage.setItem('ms-c-' + id, n ? '1' : '0'); } catch { /* ignore */ } };
   return (
     <div className="rounded-2xl border border-slate-200 bg-white">
