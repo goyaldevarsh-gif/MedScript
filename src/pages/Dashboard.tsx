@@ -4,7 +4,7 @@ import Copyright from '../components/Copyright';
 import { ageNow, fmtAge } from '../lib/age';
 import { Link, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { CalendarPlus, Plus, Users, Pill, Layers, Clock, X, FileEdit } from 'lucide-react';
+import { CalendarPlus, UserPlus, Plus, Users, Pill, Layers, Clock, X, FileEdit } from 'lucide-react';
 import { db, useMedicineIndex, useSettings } from '../lib/db';
 import { Btn, Card, Chip, Empty, useToast } from '../components/ui';
 import RxRow from '../components/RxRow';
@@ -61,12 +61,15 @@ export default function Dashboard() {
         </Link>
       )}
       <GettingStarted />
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1.5fr_1fr_1fr]">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1.5fr_1fr_1fr_1fr]">
         <button onClick={bookNow} className="flex items-center justify-center gap-3 rounded-2xl bg-gradient-to-r from-brand to-brand-600 px-5 py-5 text-lg font-extrabold text-white shadow-lg shadow-brand/25 transition active:scale-[.99] sm:py-6">
           <CalendarPlus size={26} /> Book Appointment
         </button>
         <button onClick={() => nav('/new', { state: { t: Date.now() } })} className="flex items-center justify-center gap-2 rounded-2xl border border-brand/40 bg-white px-4 py-3 text-[15px] font-bold text-brand transition active:scale-[0.99] hover:bg-brand-50 sm:py-5">
           <Plus size={18} /> New Prescription
+        </button>
+        <button onClick={() => nav('/patients', { state: { add: Date.now() } })} className="flex items-center justify-center gap-2 rounded-2xl border border-slate-300 bg-white px-4 py-3 text-[15px] font-bold text-slate-700 transition active:scale-[0.99] hover:bg-slate-50 sm:py-5">
+          <UserPlus size={18} /> Add Patient
         </button>
         <Link to="/templates" className="flex items-center justify-center gap-2 rounded-2xl border border-slate-300 bg-white px-4 py-3 text-[15px] font-bold text-slate-700 transition active:scale-[0.99] hover:bg-slate-50 sm:py-5">
           <Layers size={18} /> Print / Templates
