@@ -51,14 +51,6 @@ export default function Dashboard() {
       <button onClick={() => nav('/appointments', { state: { book: Date.now() } })} className="flex w-full items-center justify-center gap-2 rounded-xl border border-brand/40 bg-white px-4 py-2.5 text-[15px] font-bold text-brand transition active:scale-[0.99] hover:bg-brand/5">
         <CalendarPlus size={18} /> Book Appointment
       </button>
-      {s && !s.ovEmail && (
-        <Link to="/appointments" className="block rounded-2xl border border-brand/30 bg-brand/5 p-4">
-          <div className="text-base font-extrabold">Create your account (1 minute)</div>
-          <div className="mt-0.5 text-sm text-slate-600">One email and password. It backs up your data, works on all your devices and turns on appointments.</div>
-          <div className="mt-2 text-sm font-extrabold text-brand">Create account</div>
-        </Link>
-      )}
-      <GettingStarted />
       <div className="grid grid-cols-3 gap-2 text-center">
         <Link to="/patients" className="rounded-2xl border border-slate-200 bg-white p-2.5"><div className="text-xl font-extrabold">{today.length}</div><div className="text-[11px] font-bold uppercase tracking-wide text-slate-500">Seen today</div></Link>
         <Link to="/bills" className="rounded-2xl border border-slate-200 bg-white p-2.5"><div className="text-xl font-extrabold">{inr(day.collected)}</div><div className="text-[11px] font-bold uppercase tracking-wide text-slate-500">Collected</div></Link>
@@ -67,6 +59,14 @@ export default function Dashboard() {
       <FollowUpDue />
       <DeskQueue />
       <OvInbox />
+      {s && !s.ovEmail && (
+        <Link to="/appointments" className="block rounded-2xl border border-brand/30 bg-brand/5 p-4">
+          <div className="text-base font-extrabold">Create your account (1 minute)</div>
+          <div className="mt-0.5 text-sm text-slate-600">One email and password. It backs up your data, works on all your devices and turns on appointments.</div>
+          <div className="mt-2 text-sm font-extrabold text-brand">Create account</div>
+        </Link>
+      )}
+      <GettingStarted />
       <Card className="p-4">
         <SectionTitle icon={<Users size={16} />} title="Recent patients" link={{ to: '/patients', label: 'All patients' }} />
         <div className="space-y-2">{patients.slice(0, 3).map((p) => (
