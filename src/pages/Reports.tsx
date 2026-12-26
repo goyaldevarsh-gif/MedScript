@@ -1,3 +1,4 @@
+import AnalyticsTabs from '../components/AnalyticsTabs';
 import { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { FileDown, FileSpreadsheet, MessageCircle } from 'lucide-react';
@@ -50,6 +51,7 @@ export default function Reports() {
   function excel() { download(new Blob([billsCsv(invs, from, to, (id) => refMap.get(id) || '')], { type: 'text/csv;charset=utf-8' }), `bills-${from}-to-${to}.csv`); }
   return (
     <div className="mx-auto max-w-3xl space-y-3 p-4 pb-10">
+      <AnalyticsTabs />
       <div className="flex items-center justify-between"><h1 className="text-2xl font-extrabold">Reports</h1><div className="flex gap-2"><Btn variant="secondary" size="sm" onClick={excel}><FileSpreadsheet size={15} /> Excel</Btn><Btn variant="secondary" size="sm" onClick={pdf}><FileDown size={15} /> PDF</Btn></div></div>
       <div className="flex flex-wrap items-center gap-1.5">
         {PRESETS.map(([l, f]) => <button key={l} onClick={() => { const [a, b] = f(); setFrom(a); setTo(b); }} className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-600">{l}</button>)}

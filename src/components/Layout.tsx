@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, FilePlus2, Users, Layers, Settings as Cog, Plus, WifiOff, ChevronLeft, Menu, X, Receipt, Boxes, BarChart3, TrendingUp, SlidersHorizontal, QrCode, LifeBuoy, BookOpen, ChevronDown, CalendarDays } from 'lucide-react';
+import { LayoutDashboard, FilePlus2, Users, Layers, Settings as Cog, Plus, WifiOff, ChevronLeft, Menu, X, Receipt, Boxes, BarChart3, TrendingUp, SlidersHorizontal, QrCode, LifeBuoy, BookOpen, ChevronDown, CalendarDays, Search } from 'lucide-react';
 import { Logo, Mark } from './Logo';
 import { cx } from '../lib/util';
 import { useOnline, useUpdate } from '../lib/pwa';
@@ -15,6 +15,7 @@ import { startSync, stopSync } from '../lib/sync';
 import { useLicence } from '../lib/licence';
 import LicenceGate, { TrialStrip } from './LicenceGate';
 import { db } from '../lib/db';
+import GlobalSearch from './GlobalSearch';
 
 const NAV = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
@@ -22,8 +23,7 @@ const NAV = [
   { to: '/appointments', label: 'Appointments', icon: CalendarDays },
   { to: '/patients', label: 'Patients', icon: Users },
   { to: '/bills', label: 'Billing', icon: Receipt },
-  { to: '/analytics', label: 'Analytics', icon: TrendingUp },
-  { to: '/reports', label: 'Reports', icon: BarChart3 },
+  { to: '/analytics', label: 'Analytics & reports', icon: TrendingUp },
   { to: '/booking', label: 'Booking link & QR', icon: QrCode },
   { to: '/masters', label: 'Masters', icon: SlidersHorizontal },
   { to: '/stock', label: 'Stock', icon: Boxes },
@@ -36,7 +36,7 @@ const NAV = [
 /** Menu sections: what he uses all day, money, then set-up. */
 const GROUPS: { title: string; tos: string[] }[] = [
   { title: 'Clinic', tos: ['/', '/new', '/appointments', '/patients'] },
-  { title: 'Money & stock', tos: ['/bills', '/analytics', '/reports', '/stock'] },
+  { title: 'Money & stock', tos: ['/bills', '/analytics', '/stock'] },
   { title: 'Set up', tos: ['/booking', '/masters', '/templates', '/settings', '/guide', '/help'] },
 ];
 const groupedNav = (apptOn = true) => GROUPS.map((g) => ({ title: g.title, items: g.tos.filter((t) => apptOn || t !== '/appointments').map((t) => NAV.find((n) => n.to === t)).filter(Boolean) as typeof NAV }));
@@ -47,7 +47,7 @@ function NavGroups({ onGo, pad }: { onGo?: () => void; pad: string }) {
   const apptOn = useSettings()?.appointmentsOn !== false;
   const [shut, setShut] = useState<Record<string, boolean>>(() => { try { return JSON.parse(localStorage.getItem('ms-navshut') || 'null') || { 'Money & stock': true, 'Set up': true }; } catch { return { 'Money & stock': true, 'Set up': true }; } });
   const toggle = (t: string) => setShut((o) => { const n = { ...o, [t]: !o[t] }; try { localStorage.setItem('ms-navshut', JSON.stringify(n)); } catch { /* ignore */ } return n; });
-  const here = (to: string) => (to === '/' ? pathname === '/' : pathname === to || pathname.startsWith(to + '/'));
+  const here = (to: string) => (to === '/' ? pathname === '/' : pathname === to || pathname.startsWith(to + '/') || (to === '/analytics' && pathname === '/reports'));
   return (
     <nav className="flex flex-col">
       {groupedNav(apptOn).map((g) => {
@@ -74,10 +74,31 @@ export default function Layout() {
   const nav = useNavigate();
   const { pathname } = useLocation();
   const [menu, setMenu] = useState(false);
+  const [find, setFind] = useState(false);
   const customAdvice = useCustomAdvice();
   useEffect(() => setCustomHi(Object.fromEntries(customAdvice.filter((a) => a.hi).map((a) => [a.en, a.hi]))), [customAdvice]);
   useEffect(() => setMenu(false), [pathname]);
   const inBuilder = pathname === '/new' || pathname.startsWith('/rx/');
+  useEffect(() => { // shortcuts: Ctrl+K or "/" searches everything, "N" starts a new prescription (not while typing, not inside the prescription page)
+    const h = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      const typing = !!t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable);
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setFind(true); return; }
+      if (typing || e.ctrlKey || e.metaKey || e.altKey || inBuilder || document.querySelector('[role=dialog]')) return;
+      if (e.key === '/') { e.preventDefault(); setFind(true); }
+      else if (e.key.toLowerCase() === 'n') { e.preventDefault(); nav('/new', { state: { t: Date.now() } }); }
+    };
+    window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h);
+  }, [inBuilder, nav]);
+  const apptOn = useSettings()?.appointmentsOn !== false;
+  const BAR = [
+    { to: '/patients', label: 'Patients', icon: Users },
+    apptOn ? { to: '/appointments', label: 'Appointments', icon: CalendarDays } : { to: '/', label: 'Home', icon: LayoutDashboard },
+    { to: '/new', label: 'New Rx', icon: Plus },
+    { to: '/bills', label: 'Billing', icon: Receipt },
+    { to: '', label: 'More', icon: Menu },
+  ];
+  const showBar = !inBuilder && !pathname.startsWith('/bill/');
   const online = useOnline();
   const upd = useUpdate();
   const s = useSettings();
@@ -113,7 +134,10 @@ export default function Layout() {
         <button onClick={() => nav('/new')} className="mt-4 flex items-center justify-center gap-2 rounded-xl bg-brand px-4 py-3 text-[15px] font-bold shadow-lg shadow-brand/30 transition hover:bg-brand-600 active:scale-[.98]">
           <Plus size={18} /> New Prescription
         </button>
-        <div className="mt-4"><NavGroups pad="py-2" /></div>
+        <button onClick={() => setFind(true)} className="mt-3 flex items-center gap-2 rounded-xl bg-white/10 px-3 py-2 text-left text-sm font-semibold text-slate-300 transition hover:bg-white/15">
+          <Search size={16} /> <span className="flex-1">Search</span><kbd className="rounded bg-white/10 px-1.5 text-[10px] font-bold">Ctrl K</kbd>
+        </button>
+        <div className="mt-3"><NavGroups pad="py-2" /></div>
         <div className="mt-auto shrink-0 rounded-xl bg-white/10 p-3 text-xs text-slate-200">
           <div className="truncate font-bold text-white">{doc ? (/^dr/i.test(doc) ? doc : 'Dr. ' + doc) : 'Doctor profile not set'}</div>
           <div className="mt-0.5 text-slate-300">{online ? 'Works offline · data stored on this device' : 'Offline mode · data is safe on this device'}</div>
@@ -127,12 +151,27 @@ export default function Layout() {
           <div className="flex items-center gap-2">
  {!inBuilder && <button aria-label="Menu" onClick={() => setMenu(true)} className="-ml-2 flex h-9 w-9 items-center justify-center rounded-full text-slate-700 active:bg-slate-100"><Menu size={22} /></button>}
             {inBuilder && <button aria-label="Back to dashboard" onClick={() => nav('/')} className="-ml-2 flex h-9 w-9 items-center justify-center rounded-full text-slate-700 active:bg-slate-100"><ChevronLeft size={24} /></button>}
-            <Mark className="h-7 w-auto" /><span className="text-lg font-extrabold">MedScript</span>
+            <button aria-label="Home" onClick={() => nav('/')} className="flex items-center gap-2"><Mark className="h-7 w-auto" /><span className="text-lg font-extrabold">MedScript</span></button>
           </div>
+          <div className="flex items-center gap-2">
+          <button aria-label="Search" onClick={() => setFind(true)} className="flex h-9 w-9 items-center justify-center rounded-full text-slate-700 active:bg-slate-100"><Search size={20} /></button>
           {!online && <span className="flex items-center gap-1 rounded-md bg-amber-100 px-2 py-1 text-xs font-bold text-amber-800"><WifiOff size={13} /> Offline</span>}
+          </div>
         </header>
         <DeskSync />
-        <main className={cx('scroll-thin min-h-0 flex-1 overflow-y-auto md:pb-6', 'pb-4')}><Outlet /></main>
+        <main className={cx('scroll-thin min-h-0 flex-1 overflow-y-auto md:pb-6', showBar ? 'pb-20' : 'pb-4')}><Outlet /></main>
+        {showBar && (
+          <nav aria-label="Main" className="safe-b grid shrink-0 grid-cols-5 border-t border-slate-200 bg-white md:hidden">
+            {BAR.map((b) => b.to === '' ? (
+              <button key="more" onClick={() => setMenu(true)} className="flex flex-col items-center gap-0.5 py-2 text-[11px] font-bold text-slate-500 active:bg-slate-100"><Menu size={21} />More</button>
+            ) : b.to === '/new' ? (
+              <NavLink key={b.to} to={b.to} className="flex flex-col items-center gap-0.5 py-1 text-[11px] font-extrabold text-brand"><span className="-mt-3 flex h-11 w-11 items-center justify-center rounded-full bg-brand text-white shadow-lg shadow-brand/30"><Plus size={22} /></span>New Rx</NavLink>
+            ) : (
+              <NavLink key={b.to} to={b.to} end={b.to === '/'} className={({ isActive }) => cx('flex flex-col items-center gap-0.5 py-2 text-[11px] font-bold active:bg-slate-100', isActive ? 'text-brand' : 'text-slate-500')}><b.icon size={21} />{b.label}</NavLink>
+            ))}
+          </nav>
+        )}
+        {find && <GlobalSearch onClose={() => setFind(false)} />}
         {menu && (
           <div className="fixed inset-0 z-50 md:hidden" role="dialog" aria-label="Menu">
             <div className="absolute inset-0 bg-black/40" onClick={() => setMenu(false)} />
