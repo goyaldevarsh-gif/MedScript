@@ -2,6 +2,8 @@ import AgeInput, { DobInput } from '../components/AgeInput';
 import { ageOnDate } from '../lib/age';
 import { ageYears } from '../lib/age';
 import { ADVICE_CHIPS, shortAdvice, adviceChips } from '../data/advice';
+import AdviceSections, { TestChips } from '../components/AdviceSections';
+import { SECS, secGet } from '../data/adviceSecs';
 import { saveCustomAdvice } from '../lib/masters';
 import { eduUrl } from '../data/eduMap';
 import { isOrtho } from '../lib/defaults';
@@ -209,7 +211,7 @@ function Builder() {
 
   /* ---------- helpers ---------- */
   function applyTpl(r: Prescription, t: Template) {
-    r.clinical = { ...r.clinical, complaint: t.clinical.complaint, diagnosis: t.clinical.diagnosis, side: t.clinical.side, examination: t.clinical.examination, advice: shortAdvice(t.clinical.advice) };
+    r.clinical = { ...r.clinical, complaint: t.clinical.complaint, diagnosis: t.clinical.diagnosis, side: t.clinical.side, examination: t.clinical.examination, advice: shortAdvice(t.clinical.advice), adviceSecs: t.clinical.adviceSecs?.map((x) => ({ ...x })), redFlags: t.clinical.redFlags, nextTests: t.clinical.nextTests || r.clinical.nextTests };
     r.followUpDays = t.followUpDays;
     if (t.items.length) r.items = [...r.items, ...t.items.map((i) => ({ ...i, id: uid() }))];
   }
@@ -231,7 +233,7 @@ function Builder() {
       next = { ...next, clinical: { ...c,
         diagnosis: c.diagnosis.trim() ? c.diagnosis : pc.diagnosis, side: c.side && c.side !== 'N/A' ? c.side : pc.side,
         comorbidities: c.comorbidities?.trim() ? c.comorbidities : dropWomenStatus(pc.comorbidities || ''), injury: c.injury || pc.injury, doi: c.doi || pc.doi, moi: c.moi || pc.moi,
-        bodyParts: c.bodyParts?.length ? c.bodyParts : pc.bodyParts, advice: c.advice.length ? c.advice : pc.advice } };
+        bodyParts: c.bodyParts?.length ? c.bodyParts : pc.bodyParts, advice: c.advice.length ? c.advice : pc.advice, adviceSecs: c.adviceSecs?.length ? c.adviceSecs : pc.adviceSecs, redFlags: c.redFlags?.trim() ? c.redFlags : pc.redFlags } };
       if (!r.wound?.on && prev.wound?.on) next.wound = { ...JSON.parse(JSON.stringify(prev.wound)), status: undefined, sutureDays: undefined, note: undefined };
     }
     return next;
@@ -480,7 +482,8 @@ function Builder() {
           <div id="rx-advice" className="scroll-mt-40 rounded-2xl"><Card className="p-4 lg:p-5">
             <fieldset disabled={readOnly} className="space-y-3">
               <SectionHead icon={<ListChecks size={15} />} title="Advice and next visit" right={rx.followUpDays > 0 ? <span className="text-xs font-bold normal-case tracking-normal text-teal-700">Next visit {fuLabel(rx.followUpDays)}</span> : undefined} />
-              <Field label="Advice">
+              <AdviceSections rx={rx} setClin={setClin} readOnly={readOnly} settings={settings} updateSettings={updateSettings} onType={(e, set) => typeWithShortcuts(e, shortcuts, 'advice', set)} />
+              <Field label="General advice and notes">
                 <textarea className="field min-h-[110px]" value={rx.clinical.advice.join('\n')} onChange={(e) => typeWithShortcuts(e, shortcuts, 'advice', (v) => setClin({ advice: v.split('\n') }))} placeholder={'Rest\nPhysiotherapy as advised\nHot fomentation'} />
                 {!readOnly && ortho && (() => { const all = adviceChips({ use: settings?.adviceUse, builtIn: ADVICE_CHIPS, saved: myAdvice.map((x) => x.en), hidden: settings?.adviceHide }).filter((c) => !rx.clinical.advice.includes(c.text)); return <div className="mt-2 flex flex-wrap gap-1.5">{(advMore ? all : all.slice(0, 6)).map((c) => (
                   <span key={c.text} className={`inline-flex max-w-full items-stretch overflow-hidden rounded-full border text-[13px] font-semibold ${c.kind === 'new' ? 'border-amber-300 bg-amber-50 text-amber-900' : 'border-slate-300 bg-white text-slate-700'}`}>
@@ -488,7 +491,7 @@ function Builder() {
                     <button type="button" aria-label={`Remove "${c.text}" from suggestions`} className="border-l border-black/10 px-2 text-slate-400 hover:bg-red-50 hover:text-red-600" onClick={() => { if (c.kind === 'saved') void saveCustomAdvice(myAdvice.filter((x) => x.en.trim() !== c.text)); else updateSettings((st) => { st.adviceHide = [...new Set([...(st.adviceHide || []), c.text])]; }); }}><X size={13} /></button>
                   </span>))}{all.length > 6 && <button type="button" className="rounded-full border border-dashed border-slate-300 px-3 py-1.5 text-[13px] font-bold text-slate-500" onClick={() => setAdvMore(!advMore)}>{advMore ? 'Fewer' : `More (${all.length - 6})`}</button>}</div>; })()}
               </Field>
-              <Field label="Tests to bring on next visit (optional)"><input className="field" value={rx.clinical.nextTests || ''} onChange={(e) => setClin({ nextTests: e.target.value })} placeholder="e.g. CBC, ESR" /></Field>
+              <Field label="Tests to bring on next visit (optional)"><input className="field" value={rx.clinical.nextTests || ''} onChange={(e) => setClin({ nextTests: e.target.value })} placeholder="e.g. CBC, ESR" />{!readOnly && <TestChips value={rx.clinical.nextTests || ''} use={settings?.secUse?.tests} onAdd={(v) => setClin({ nextTests: v })} />}</Field>
               <div>
                 <span className="lbl">Next visit <span className="text-xs font-semibold normal-case text-slate-400">(medicines run until this day)</span></span>
                 <div className="flex flex-wrap items-center gap-2">
@@ -608,7 +611,8 @@ function Builder() {
           <div className="order-6 lg:order-none">
           <div id="rx-advice" className="scroll-mt-16 rounded-2xl"><Card className="p-4 lg:p-5">
             <fieldset disabled={readOnly} className="space-y-3">
-              <Field label="Advice">
+              <AdviceSections rx={rx} setClin={setClin} readOnly={readOnly} settings={settings} updateSettings={updateSettings} onType={(e, set) => typeWithShortcuts(e, shortcuts, 'advice', set)} />
+              <Field label="General advice and notes">
                 <textarea className="field min-h-[110px]" value={rx.clinical.advice.join('\n')} onChange={(e) => typeWithShortcuts(e, shortcuts, 'advice', (v) => setClin({ advice: v.split('\n') }))} placeholder={'Rest\nPhysiotherapy as advised\nHot fomentation'} />
                 {!readOnly && ortho && (() => { const all = adviceChips({ use: settings?.adviceUse, builtIn: ADVICE_CHIPS, saved: myAdvice.map((x) => x.en), hidden: settings?.adviceHide }).filter((c) => !rx.clinical.advice.includes(c.text)); return <div className="mt-2 flex flex-wrap gap-1.5">{(advMore ? all : all.slice(0, 6)).map((c) => (
                   <span key={c.text} className={`inline-flex max-w-full items-stretch overflow-hidden rounded-full border text-[13px] font-semibold ${c.kind === 'new' ? 'border-amber-300 bg-amber-50 text-amber-900' : 'border-slate-300 bg-white text-slate-700'}`}>
@@ -616,7 +620,7 @@ function Builder() {
                     <button type="button" aria-label={`Remove "${c.text}" from suggestions`} className="border-l border-black/10 px-2 text-slate-400 hover:bg-red-50 hover:text-red-600" onClick={() => { if (c.kind === 'saved') void saveCustomAdvice(myAdvice.filter((x) => x.en.trim() !== c.text)); else updateSettings((st) => { st.adviceHide = [...new Set([...(st.adviceHide || []), c.text])]; }); }}><X size={13} /></button>
                   </span>))}{all.length > 6 && <button type="button" className="rounded-full border border-dashed border-slate-300 px-3 py-1.5 text-[13px] font-bold text-slate-500" onClick={() => setAdvMore(!advMore)}>{advMore ? 'Fewer' : `More (${all.length - 6})`}</button>}</div>; })()}
               </Field>
-              <Field label="Tests to bring on next visit (optional)"><input className="field" value={rx.clinical.nextTests || ''} onChange={(e) => setClin({ nextTests: e.target.value })} placeholder="e.g. CBC, ESR" /></Field>
+              <Field label="Tests to bring on next visit (optional)"><input className="field" value={rx.clinical.nextTests || ''} onChange={(e) => setClin({ nextTests: e.target.value })} placeholder="e.g. CBC, ESR" />{!readOnly && <TestChips value={rx.clinical.nextTests || ''} use={settings?.secUse?.tests} onAdd={(v) => setClin({ nextTests: v })} />}</Field>
               <div>
                 <span className="lbl">Next visit <span className="text-xs font-semibold normal-case text-slate-400">(medicines run until this day)</span></span>
                 <div className="flex flex-wrap items-center gap-2">
@@ -760,6 +764,7 @@ function SaveTemplateModal({ rx, onClose }: { rx: Prescription; onClose: () => v
   const diff = same ? [
     `Medicines: ${same.items.length} → ${withMeds ? rx.items.length : 0}`,
     `Advice lines: ${same.clinical.advice.filter(Boolean).length} → ${clin.advice.length}`,
+    SECS.some((x) => secGet(same.clinical, x.k) !== secGet(clin, x.k)) ? `Advice boxes: ${SECS.filter((x) => secGet(same.clinical, x.k).trim()).length} → ${SECS.filter((x) => secGet(clin, x.k).trim()).length} filled` : '',
     same.clinical.diagnosis !== clin.diagnosis ? `Diagnosis: ${same.clinical.diagnosis || '-'} → ${clin.diagnosis || '-'}` : '',
     same.followUpDays !== rx.followUpDays ? `Follow-up: ${same.followUpDays} → ${rx.followUpDays} days` : '',
   ].filter(Boolean) : [];

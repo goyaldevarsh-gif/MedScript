@@ -11,6 +11,7 @@ import { woundLine } from '../lib/wound';
 import { rxAssessText, surgeryLine } from '../lib/assess';
 import { fmtAge, ageNow } from '../lib/age';
 import { ProgressTrend } from './ProgressLine';
+import { adviceAll } from '../data/adviceSecs';
 
 const medLine = (i: RxItem) => [`${i.brand || i.generic}${i.strength ? ' ' + i.strength : ''}`, [doseLabel(i), i.useTaper ? 'tapering' : freqLabel(i), !i.useTaper && durationLabel(i)].filter(Boolean).join(' ')].filter(Boolean).join(' · ');
 const fmtDate = (t: number) => new Date(t).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
@@ -20,7 +21,7 @@ function visitOf(r: Prescription): Visit {
   const c = r.clinical; const t = visitTs(r); const side = c.side && c.side !== 'N/A' ? ` (${c.side})` : '';
   const rows: [string, string][] = [
     ['Diagnosis', c.diagnosis.trim() ? c.diagnosis.trim() + side : ''], ['Complaint', c.complaint.trim()], ['Examination', c.examination.trim()], ['Investigations', c.investigations.trim()], ['Reports', repsText(r)],
-    ['Assessment', rxAssessText(r, t)], ['Wound', woundLine(r) || ''], ['Medicines', r.items.map(medLine).join('\n')], ['Advice', (c.advice || []).filter((x) => x.trim()).join('; ')],
+    ['Assessment', rxAssessText(r, t)], ['Wound', woundLine(r) || ''], ['Medicines', r.items.map(medLine).join('\n')], ['Advice', adviceAll(c).join('; ')],
     ['Tests for next visit', (c.nextTests || '').trim()], ['Follow-up', r.followUpDays > 0 ? `after ${r.followUpDays} day${r.followUpDays === 1 ? '' : 's'} (${fmtDate(t + r.followUpDays * 86400000)})` : ''], ['Private note', c.notes.trim()],
   ];
   return { r, t, rows: rows.filter(([, v]) => v) };

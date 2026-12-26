@@ -1,4 +1,5 @@
 import type { DeskIn, DirRow } from './desk';
+import { adviceAll } from '../data/adviceSecs';
 
 /** What a ClinicQ appointment looks like to the reception desk (only the fields the desk needs). */
 export interface CqAppt {
@@ -64,7 +65,7 @@ export function recordFromRx(rx: import('./types').Prescription, clinicId: strin
     return `${i + 1}. ${[n, (it.strength || '').trim()].filter(Boolean).join(' ')}${it.notes ? ` (${it.notes})` : ''}`;
   });
   if (meds.length) lines.push('', 'Medicines:', ...meds);
-  const adv = (c.advice || []).map((a) => String(a).trim()).filter(Boolean);
+  const adv = adviceAll(c);
   if (adv.length) lines.push('', 'Advice:', ...adv.map((a) => `• ${a}`));
   if (rx.followUpDays > 0) { const f = new Date(when.getTime() + rx.followUpDays * 86400000); lines.push('', `Follow-up: ${p(f.getDate())}-${p(f.getMonth() + 1)}-${f.getFullYear()}`); }
   return { id: rx.id, clinicId, phone, name: rx.patient.name.trim(), doctorName: rx.doctorSnapshot?.doctor.fullName || '', date, title: `Prescription ${rx.rxNo}`, body: lines.join('\n'), createdAt: Date.now() };

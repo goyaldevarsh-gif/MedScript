@@ -2,6 +2,7 @@ import { ovAge } from './age';
 import { woundLine } from './wound';
 import type { Prescription } from './types';
 import { doseLabel, dosePattern, durationLabel, freqLabel, timingMeta } from './dosage';
+import { adviceAll } from '../data/adviceSecs';
 
 /* Hand-off with the OrthoVault app (same GitHub Pages domain). Data travels in the URL hash; nothing goes through a server. */
 export const enc = (o: unknown) => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -34,7 +35,7 @@ export function ovPayload(rx: Prescription) {
   return {
     v: 1, ovId: rx.patient.ovId || rx.ovId || '', rxNo: rx.rxNo, date: ymd(when), followUpDate: fu,
     patient: { name: rx.patient.name, ...ovAge(rx.patient.age, rx.patient.ageUnit), sex: rx.patient.sex, phone: rx.patient.phone, weight: rx.patient.weight },
-    dx: rx.clinical.diagnosis, cc: ccText(rx), advice: [...rx.clinical.advice.map((a) => a.trim()).filter(Boolean), ...(woundLine(rx) ? ['Wound: ' + woundLine(rx)] : [])].join('\n'),
+    dx: rx.clinical.diagnosis, cc: ccText(rx), advice: [...adviceAll(rx.clinical), ...(woundLine(rx) ? ['Wound: ' + woundLine(rx)] : [])].join('\n'),
     medicines: rx.items.map((it) => ({
       name: ((n, s) => (s && !n.toLowerCase().includes((s.match(/[\d.]+/) || [s])[0].toLowerCase()) ? `${n} ${s}` : n))((it.brand ? it.brand.toUpperCase() : it.generic).trim(), (it.strength || '').trim()),
       dose: doseLabel(it) || '',
@@ -50,4 +51,4 @@ export function ovSaveUrl(base: string, rx: Prescription): string {
 }
 
 /** OrthoVault accepts a visit with medicines, or a note-only visit that has advice or a diagnosis. */
-export const ovSendable = (rx: Prescription) => (rx.items?.length ?? 0) > 0 || (rx.clinical?.advice ?? []).some((a) => String(a).trim()) || !!String(rx.clinical?.diagnosis ?? '').trim();
+export const ovSendable = (rx: Prescription) => (rx.items?.length ?? 0) > 0 || adviceAll(rx.clinical ?? ({} as never)).length > 0 || !!String(rx.clinical?.diagnosis ?? '').trim();

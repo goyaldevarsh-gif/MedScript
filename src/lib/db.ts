@@ -149,7 +149,14 @@ export async function finalizeRx(rx: Prescription, snapshot: DoctorSnapshot, war
     const out: Prescription = { ...body, hash, patientId: patient.id, updatedAt: authorizedAt };
     await db.prescriptions.put(out);
     const use = { ...(s.adviceUse || {}) }; for (const a of new Set((rx.clinical.advice || []).map((x) => String(x).trim()).filter(Boolean))) use[a] = (use[a] || 0) + 1;
-    await db.settings.put({ key: 'main', value: { ...s, rxCounter: n, adviceUse: use } });
+    const secUse: Record<string, Record<string, number>> = { ...(s.secUse || {}) };
+    for (const k of ['activity', 'wb', 'brace', 'physio', 'home', 'wound', 'red', 'tests']) {
+      const raw = k === 'red' ? rx.clinical.redFlags || '' : k === 'tests' ? (rx.clinical.nextTests || '').replace(/,\s*/g, '\n') : (rx.clinical.adviceSecs || []).find((x) => x.k === k)?.t || '';
+      const m = { ...(secUse[k] || {}) };
+      for (const l of new Set(raw.split('\n').map((x) => x.trim()).filter((x) => x && x.length <= 140))) m[l] = (m[l] || 0) + 1;
+      if (Object.keys(m).length) secUse[k] = m;
+    }
+    await db.settings.put({ key: 'main', value: { ...s, rxCounter: n, adviceUse: use, secUse } });
     // advice typed freely on a finished prescription is remembered as "My advice" so it comes back as a chip
     try {
       const mine = ((await db.settings.get('advicex'))?.value as { id: string; en: string; hi: string }[] | undefined) || [];
