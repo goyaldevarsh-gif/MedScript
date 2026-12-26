@@ -61,19 +61,22 @@ export default function Dashboard() {
         </Link>
       )}
       <GettingStarted />
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-[1.5fr_1fr_1fr_1fr]">
-        <button onClick={bookNow} className="col-span-2 flex items-center sm:col-span-1 justify-center gap-3 rounded-2xl bg-gradient-to-r from-brand to-brand-600 px-5 py-5 text-lg font-extrabold text-white shadow-lg shadow-brand/25 transition active:scale-[.99] sm:py-6">
-          <CalendarPlus size={26} /> Book Appointment
+      <div className="space-y-3">
+        <button onClick={bookNow} className="mx-auto flex w-full max-w-xs flex-col items-center justify-center rounded-xl bg-gradient-to-r from-brand to-brand-600 px-4 py-2.5 text-white shadow-md shadow-brand/20 transition active:scale-[.99]">
+          <span className="flex items-center gap-2 text-base font-extrabold"><CalendarPlus size={20} /> Book Appointment</span>
+          <span className="text-[11px] font-semibold text-white/90">Walk-in or phone booking</span>
         </button>
-        <button onClick={() => nav('/new', { state: { t: Date.now() } })} className="flex items-center justify-center gap-2 rounded-2xl border border-brand/40 bg-white px-4 py-3 text-[15px] font-bold text-brand transition active:scale-[0.99] hover:bg-brand-50 sm:py-5">
-          <Plus size={18} /> <span className="sm:hidden">New Rx</span><span className="hidden sm:inline">New Prescription</span>
-        </button>
-        <button onClick={() => nav('/patients', { state: { add: Date.now() } })} className="flex items-center justify-center gap-2 rounded-2xl border border-slate-300 bg-white px-4 py-3 text-[15px] font-bold text-slate-700 transition active:scale-[0.99] hover:bg-slate-50 sm:py-5">
-          <UserPlus size={18} /> Add Patient
-        </button>
-        <Link to="/templates" className="hidden items-center justify-center gap-2 rounded-2xl border border-slate-300 bg-white px-4 py-3 text-[15px] font-bold text-slate-700 transition active:scale-[0.99] hover:bg-slate-50 sm:flex sm:py-5">
-          <Layers size={18} /> Print / Templates
-        </Link>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <button onClick={() => nav('/new', { state: { t: Date.now() } })} className="flex items-center justify-center gap-2 rounded-2xl border border-brand/40 bg-white px-4 py-3 text-[15px] font-bold text-brand transition active:scale-[0.99] hover:bg-brand-50">
+            <Plus size={18} /> <span className="sm:hidden">New Rx</span><span className="hidden sm:inline">New Prescription</span>
+          </button>
+          <button onClick={() => nav('/patients', { state: { add: Date.now() } })} className="flex items-center justify-center gap-2 rounded-2xl border border-slate-300 bg-white px-4 py-3 text-[15px] font-bold text-slate-700 transition active:scale-[0.99] hover:bg-slate-50">
+            <UserPlus size={18} /> Add Patient
+          </button>
+          <Link to="/templates" className="hidden items-center justify-center gap-2 rounded-2xl border border-slate-300 bg-white px-4 py-3 text-[15px] font-bold text-slate-700 transition active:scale-[0.99] hover:bg-slate-50 sm:flex">
+            <Layers size={18} /> Print / Templates
+          </Link>
+        </div>
       </div>
       <div className="grid grid-cols-3 gap-2 text-center">
         <Link to="/patients" className="rounded-2xl border border-slate-200 bg-white p-2.5"><div className="text-xl font-extrabold">{today.length}</div><div className="text-[11px] font-bold uppercase tracking-wide text-slate-500">Seen today</div></Link>
