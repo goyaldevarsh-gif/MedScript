@@ -53,21 +53,6 @@ export default function Dashboard() {
     <div className="mx-auto max-w-6xl space-y-4 p-4 sm:p-6">
       <h1 className="text-xl font-extrabold sm:text-2xl">{hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening'}{name ? `, ${/^dr/i.test(name) ? name : 'Dr. ' + name.split(' ')[0]}` : ''}</h1>
       <DriveNudge />
-      <button onClick={bookNow} className="flex w-full items-center justify-center gap-3 rounded-2xl bg-gradient-to-r from-brand to-brand-600 px-6 py-6 text-xl font-extrabold text-white shadow-lg shadow-brand/25 transition active:scale-[.99] sm:py-7">
-        <CalendarPlus size={28} /> Book Appointment
-      </button>
-      <button onClick={() => nav('/new', { state: { t: Date.now() } })} className="flex w-full items-center justify-center gap-2 rounded-xl border border-brand/40 bg-white px-4 py-2.5 text-[15px] font-bold text-brand transition active:scale-[0.99] hover:bg-brand/5">
-        <Plus size={18} /> Create New Prescription
-      </button>
-      <Appointments embedded bookSignal={bookSig} />
-      <div className="grid grid-cols-3 gap-2 text-center">
-        <Link to="/patients" className="rounded-2xl border border-slate-200 bg-white p-2.5"><div className="text-xl font-extrabold">{today.length}</div><div className="text-[11px] font-bold uppercase tracking-wide text-slate-500">Seen today</div></Link>
-        <Link to="/bills" className="rounded-2xl border border-slate-200 bg-white p-2.5"><div className="text-xl font-extrabold">{inr(day.collected)}</div><div className="text-[11px] font-bold uppercase tracking-wide text-slate-500">Collected</div></Link>
-        <Link to="/bills" className="rounded-2xl border border-slate-200 bg-white p-2.5"><div className="text-xl font-extrabold text-rose-600">{inr(pendingSum)}</div><div className="text-[11px] font-bold uppercase tracking-wide text-slate-500">Pending</div></Link>
-      </div>
-      <FollowUpDue />
-      <DeskQueue />
-      <OvInbox />
       {s && !s.ovEmail && (
         <Link to="/appointments" className="block rounded-2xl border border-brand/30 bg-brand/5 p-4">
           <div className="text-base font-extrabold">Create your account (1 minute)</div>
@@ -76,6 +61,46 @@ export default function Dashboard() {
         </Link>
       )}
       <GettingStarted />
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1.5fr_1fr_1fr]">
+        <button onClick={bookNow} className="flex items-center justify-center gap-3 rounded-2xl bg-gradient-to-r from-brand to-brand-600 px-5 py-5 text-lg font-extrabold text-white shadow-lg shadow-brand/25 transition active:scale-[.99] sm:py-6">
+          <CalendarPlus size={26} /> Book Appointment
+        </button>
+        <button onClick={() => nav('/new', { state: { t: Date.now() } })} className="flex items-center justify-center gap-2 rounded-2xl border border-brand/40 bg-white px-4 py-3 text-[15px] font-bold text-brand transition active:scale-[0.99] hover:bg-brand-50 sm:py-5">
+          <Plus size={18} /> New Prescription
+        </button>
+        <Link to="/templates" className="flex items-center justify-center gap-2 rounded-2xl border border-slate-300 bg-white px-4 py-3 text-[15px] font-bold text-slate-700 transition active:scale-[0.99] hover:bg-slate-50 sm:py-5">
+          <Layers size={18} /> Print / Templates
+        </Link>
+      </div>
+      <div className="grid grid-cols-3 gap-2 text-center">
+        <Link to="/patients" className="rounded-2xl border border-slate-200 bg-white p-2.5"><div className="text-xl font-extrabold">{today.length}</div><div className="text-[11px] font-bold uppercase tracking-wide text-slate-500">Seen today</div></Link>
+        <Link to="/bills" className="rounded-2xl border border-slate-200 bg-white p-2.5"><div className="text-xl font-extrabold">{inr(day.collected)}</div><div className="text-[11px] font-bold uppercase tracking-wide text-slate-500">Collected</div></Link>
+        <Link to="/bills" className="rounded-2xl border border-slate-200 bg-white p-2.5"><div className="text-xl font-extrabold text-rose-600">{inr(pendingSum)}</div><div className="text-[11px] font-bold uppercase tracking-wide text-slate-500">Pending</div></Link>
+      </div>
+      <div className="lg:columns-2 lg:gap-4">
+        <div className="mb-4 break-inside-avoid empty:hidden">
+          <Appointments embedded bookSignal={bookSig} />
+        </div>
+        <div className="mb-4 break-inside-avoid empty:hidden">
+      {drafts.length > 0 && (
+        <Collapse id="drafts" icon={<FileEdit size={16} />} title="Unfinished" count={drafts.length} tone="amber" preview={drafts.slice(0, 3).map((r) => (r.patient.name || 'Unnamed').split(' ')[0]).join(', ')}
+          action={<button type="button" className="text-xs font-bold text-slate-500 whitespace-nowrap underline" onClick={async () => { const all = await db.prescriptions.where('status').equals('draft').toArray(); if (!all.length || !confirm(`Discard all ${all.length} unfinished draft${all.length === 1 ? '' : 's'}? Finalized prescriptions are not touched.`)) return; await db.prescriptions.bulkDelete(all.map((x) => x.id)); toast(`${all.length} draft${all.length === 1 ? '' : 's'} discarded`, { action: { label: 'Undo', onClick: () => { void db.prescriptions.bulkPut(all); } }, ms: 9000 }); }}>Discard all</button>}>
+          <div className="grid grid-cols-1 gap-2 md:grid-cols-2">{drafts.slice(0, 6).map((r) => (
+            <div key={r.id} className="flex items-center gap-1"><div className="min-w-0 flex-1"><RxRow rx={r} /></div>
+              <button type="button" aria-label="Discard draft" className="p-2 text-slate-400 hover:text-red-600" onClick={async () => { await db.prescriptions.delete(r.id); toast('Draft discarded', { action: { label: 'Undo', onClick: () => { void db.prescriptions.put(r); } } }); }}><X size={18} /></button></div>))}</div>
+        </Collapse>
+      )}
+        </div>
+        <div className="mb-4 break-inside-avoid empty:hidden">
+      <FollowUpDue />
+        </div>
+        <div className="mb-4 break-inside-avoid empty:hidden">
+      <DeskQueue />
+        </div>
+        <div className="mb-4 break-inside-avoid empty:hidden">
+      <OvInbox />
+        </div>
+        <div className="mb-4 break-inside-avoid empty:hidden">
       <Card className="p-4">
         <SectionTitle icon={<Users size={16} />} title="Recent patients" link={{ to: '/patients', label: 'All patients' }} />
         <div className="space-y-2">{patients.slice(0, 3).map((p) => (
@@ -85,17 +110,10 @@ export default function Dashboard() {
           </Link>))}
           {!patients.length && <Empty title="No patients yet" text="Patients are saved automatically with their first prescription." action={<Btn size="sm" onClick={() => nav('/patients')}><Plus size={15} /> Add a patient</Btn>} />}</div>
       </Card>
-
-      <button type="button" onClick={() => setMore(!more)} className="w-full rounded-xl border border-dashed border-slate-300 py-2.5 text-sm font-bold text-slate-500">{more ? 'Show less' : `More${drafts.length ? ` (${drafts.length} unfinished)` : ''}: today's prescriptions, medicines, templates, history`}</button>
+        </div>
+      </div>
+      <button type="button" onClick={() => setMore(!more)} className="w-full rounded-xl border border-dashed border-slate-300 py-2.5 text-sm font-bold text-slate-500">{more ? 'Show less' : "More: today's prescriptions, medicines, templates, history"}</button>
       {more && <>
-      {drafts.length > 0 && (
-        <Collapse id="drafts" icon={<FileEdit size={16} />} title="Unfinished" count={drafts.length} tone="amber" preview={drafts.slice(0, 3).map((r) => (r.patient.name || 'Unnamed').split(' ')[0]).join(', ')}
-          action={<button type="button" className="text-xs font-bold text-slate-500 whitespace-nowrap underline" onClick={async () => { const all = await db.prescriptions.where('status').equals('draft').toArray(); if (!all.length || !confirm(`Discard all ${all.length} unfinished draft${all.length === 1 ? '' : 's'}? Finalized prescriptions are not touched.`)) return; await db.prescriptions.bulkDelete(all.map((x) => x.id)); toast(`${all.length} draft${all.length === 1 ? '' : 's'} discarded`, { action: { label: 'Undo', onClick: () => { void db.prescriptions.bulkPut(all); } }, ms: 9000 }); }}>Discard all</button>}>
-          <div className="grid grid-cols-1 gap-2 md:grid-cols-2">{drafts.slice(0, 6).map((r) => (
-            <div key={r.id} className="flex items-center gap-1"><div className="min-w-0 flex-1"><RxRow rx={r} /></div>
-              <button type="button" aria-label="Discard draft" className="p-2 text-slate-400 hover:text-red-600" onClick={async () => { await db.prescriptions.delete(r.id); toast('Draft discarded', { action: { label: 'Undo', onClick: () => { void db.prescriptions.put(r); } } }); }}><X size={18} /></button></div>))}</div>
-        </Collapse>
-      )}
       {today.length > 0 && (
         <Collapse id="today" icon={<Clock size={16} />} title="Today's prescriptions" count={today.length} preview={`${today.filter((r) => !invs.some((i) => i.rxId === r.id && !i.cancelled)).length} not billed`}>
           {today.slice(0, 8).map((r) => { const iv = invs.find((i) => i.rxId === r.id && !i.cancelled); const st = iv ? statusOf(iv) : null; return (
@@ -120,7 +138,7 @@ export default function Dashboard() {
       <Card className="p-4">
         <SectionTitle title="Recent prescriptions" />
         <div className="grid grid-cols-1 gap-2 md:grid-cols-2">{finalRx.slice(0, 8).map((r) => <RxRow key={r.id} rx={r} />)}</div>
-        {!finalRx.length && <Empty title="No prescriptions yet" text="Tap “Create New Prescription” to make your first one in under a minute." action={<Btn size="sm" onClick={() => nav('/new')}><Plus size={15} /> New prescription</Btn>} />}
+        {!finalRx.length && <Empty title="No prescriptions yet" text="Tap “New Prescription” to make your first one in under a minute." action={<Btn size="sm" onClick={() => nav('/new')}><Plus size={15} /> New prescription</Btn>} />}
       </Card>
       <div className="flex justify-center"><SampleRx /></div>
       </>}
