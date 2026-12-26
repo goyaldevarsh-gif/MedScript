@@ -30,12 +30,12 @@ export default function ReportsCard({ rx, update }: { rx: Prescription; update: 
 
   if (!open) return (
     <button type="button" onClick={() => setOpen(true)} className={BAR}>
-      <FileSearch size={16} /> Reports brought <span className="font-semibold text-slate-500">X-ray · MRI · blood</span><ChevronDown size={15} className="ml-auto" />
+      <FileSearch size={16} /> Investigations reviewed <span className="font-semibold text-slate-500">X-ray · MRI · blood, with findings</span><ChevronDown size={15} className="ml-auto" />
     </button>
   );
   return (
     <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-3">
-      <div className="flex items-center gap-2"><FileSearch size={15} className="text-slate-500" /><div className="mr-auto text-xs font-extrabold text-navy">Reports brought{used ? ` (${used})` : ''}</div>
+      <div className="flex items-center gap-2"><FileSearch size={15} className="text-slate-500" /><div className="mr-auto text-xs font-extrabold text-navy">Investigations reviewed{used ? ` (${used})` : ''}</div>
         <button type="button" onClick={() => setOpen(false)} aria-label="Close reports" className="text-slate-400"><ChevronUp size={16} /></button></div>
       <div className="flex flex-wrap gap-1.5">{REP_KINDS.map((k) => <Chip key={k.k} onClick={() => add(k.k)}>+ {k.l}</Chip>)}</div>
       {items.map((it) => (

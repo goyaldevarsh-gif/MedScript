@@ -265,8 +265,8 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
   row('Comorbidities', c.comorbidities || '');
   if (rx.print.examination) { const sh = splitHistory(c.examination); row('History', sh.hist); row('Examination', sh.exam.split(/[;\n]/).map((x) => x.trim()).filter((x) => x && !/:\s*$/.test(x)).join('; ')); }
   if (rx.assess?.print) { const at = rx.visitAt || rx.authorizedAt || rx.createdAt; const t = rxAssessText(rx, at); if (t) row('Assessment', t); }
-  if (rx.reports?.print) { const t = repsText(rx); if (t) row('Reports', t); }
-  if (rx.print.investigations) row('Investigations', printTests(c.investigations));
+  if (rx.reports?.print) { const t = repsText(rx); if (t) row('Inv. reviewed', t); }
+  if (rx.print.investigations) row('Inv. advised', printTests(c.investigations) + (c.invNote?.trim() && c.investigations.trim() ? `  (${c.invNote.trim()})` : ''));
   { const pl = procLine(rx); if (pl) row('Procedure', pl); }
   { const wl = woundLine(rx); if (wl) row('Wound', wl + (rx.wound?.pins?.length ? '  (marked on figure)' : '')); }
   if (rx.print.notes) row('Notes', c.notes);
