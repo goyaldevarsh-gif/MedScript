@@ -42,6 +42,8 @@ export interface Clinical {
   comorbidities?: string; nextTests?: string; injury?: 'trauma' | 'nontrauma' | ''; bodyParts?: string[];
   /** trauma only: date of injury (ISO yyyy-mm-dd) and mechanism of injury */
   doi?: string; moi?: string;
+  /** instructions for the advised investigations, e.g. fasting, bring old films */
+  invNote?: string;
 }
 export interface PrintOpts { complaint: boolean; examination: boolean; investigations: boolean; notes: boolean }
 export interface PdfToggles { signature: boolean; stamp: boolean; logo: boolean }
