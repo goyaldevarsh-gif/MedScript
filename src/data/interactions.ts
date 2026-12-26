@@ -86,6 +86,7 @@ export const RULES: IxRule[] = [
   { id: 'opioid-benzo', group: 'Pain and sedation', a: 'opioid', b: 'benzo', level: 'danger', text: 'opioid with a benzodiazepine / sleep tablet can cause dangerous drowsiness and slow breathing. Avoid, or use the lowest doses.' },
   { id: 'opioid-gaba', group: 'Pain and sedation', a: 'opioid', b: 'gabapentinoid', level: 'warn', text: 'opioid with pregabalin / gabapentin adds to drowsiness and can slow breathing. Start low, especially in the elderly.' },
   { id: 'benzo-gaba', group: 'Pain and sedation', a: 'benzo', b: 'gabapentinoid', level: 'warn', text: 'benzodiazepine with pregabalin / gabapentin adds to drowsiness and dizziness (fall risk).' },
+  { id: 'relaxant-relaxant', group: 'Pain and sedation', a: 'relaxant', b: 'relaxant', level: 'warn', text: 'two different muscle relaxants together add drowsiness, dizziness and BP drop with little extra benefit. Review and keep one.' },
   { id: 'opioid-relaxant', group: 'Pain and sedation', a: 'opioid', b: 'relaxant', level: 'info', text: 'opioid with a muscle relaxant adds to drowsiness. Advise against driving.' },
   { id: 'tramadol-sero', group: 'Pain and sedation', a: 'tramadol', b: 'serotonergic', level: 'warn', text: 'tramadol / tapentadol with an antidepressant raises the risk of serotonin syndrome and seizures.' },
   { id: 'tramadol-linezolid', group: 'Pain and sedation', a: 'tramadol', b: 'linezolid', level: 'danger', text: 'tramadol with linezolid can cause serotonin syndrome. Avoid.' },

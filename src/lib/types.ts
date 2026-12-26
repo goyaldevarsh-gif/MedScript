@@ -33,6 +33,8 @@ export interface RxItem {
   durManual?: boolean;
   /** days of the week for a weekly or custom medicine: 0 = Sunday ... 6 = Saturday */
   weekDays?: number[];
+  /** SOS / PRN medicines: what it is for (e.g. pain, fever) and the least hours between two doses */
+  prnFor?: string; prnGapHrs?: number | null;
 }
 export interface Clinical {
   complaint: string; diagnosis: string; side: Side; notes: string;

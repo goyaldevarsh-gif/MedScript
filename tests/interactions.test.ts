@@ -77,3 +77,16 @@ describe('P-CAB counts as stomach protection', () => {
     expect(ids('Cetirizine')).toContain('nsaid-steroid');
   });
 });
+
+describe('duplicate and overlap checks', () => {
+  it('two different muscle relaxants are flagged for review', () => {
+    expect(ids(rx([item('Tizanidine'), item('Thiocolchicoside')]))).toContain('relaxant-relaxant');
+  });
+  it('one relaxant alone is quiet', () => {
+    expect(ids(rx([item('Thiocolchicoside'), item('Paracetamol')]))).not.toContain('relaxant-relaxant');
+  });
+  it('the same medicine added twice is a danger alert', () => {
+    const w = checkRx(rx([item('Diclofenac'), item('Diclofenac')]));
+    expect(w.some((x) => x.level === 'danger' && /Duplicate medicine/.test(x.text))).toBe(true);
+  });
+});

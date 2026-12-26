@@ -11,7 +11,7 @@ import { woundLine } from './wound';
 import { procLine } from './procedures';
 import QRCode from 'qrcode';
 import { eduUrl } from '../data/eduMap';
-import { dosePattern, computeQty, doseLabel, durationLabel, freqLabel, freqMeta, itemInstructions, timingMeta } from './dosage';
+import { isInjection, dosePattern, computeQty, doseLabel, durationLabel, freqLabel, freqMeta, itemInstructions, timingMeta } from './dosage';
 import { addDays, fmtDate, fmtDateTime } from './util';
 import { printTests } from '../data/tests';
 
@@ -321,9 +321,10 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
       const nameFull = t.main + (t.sub ? '  ' + t.sub : '');
       const nSize = (brandFirst ? 9.8 : 10.2) * sc * ms, big = 9.6 * sc * ms, sm = 8.6 * sc * ms, cSz = 7.6 * sc * ms;
       const dL1 = it.useTaper && it.taper.length ? 'Tapering' : (doseLabel(it) || '-');
-      const dL2 = it.useTaper && it.taper.length ? '' : (dosePattern(it) || '');
-      const cL1 = (tm && tm.label) || '';
-      const cL2 = [!it.useTaper ? freqLabel(it) : '', !it.useTaper && durationLabel(it), it.freq === 'SOS' && it.sosMax ? `max ${it.sosMax}/day` : '', it.route && it.route !== 'Oral' ? it.route : ''].filter(Boolean).join('  ·  ');
+      const inj = isInjection(it) && it.route !== 'Oral';
+      const dL2 = it.useTaper && it.taper.length ? '' : [inj ? it.route : '', dosePattern(it) || ''].filter(Boolean).join('  ');
+      const cL1 = it.freq === 'SOS' && !it.useTaper ? `Only if needed${it.prnFor?.trim() ? ' for ' + it.prnFor.trim() : ''}` : ((tm && tm.label) || '');
+      const cL2 = [!it.useTaper && it.freq !== 'SOS' ? freqLabel(it) : '', !it.useTaper && durationLabel(it), it.freq === 'SOS' && it.sosMax ? `max ${it.sosMax}/day` : '', it.freq === 'SOS' && it.prnGapHrs ? `${it.prnGapHrs}h apart` : '', it.route && it.route !== 'Oral' && !inj ? it.route : ''].filter(Boolean).join('  ·  ');
       font('bold', nSize, NAVY); const nLines = wrap(`${idx + 1}.  ` + t.main, wA - 0.5);
       let need = nLines.length * lh(nSize) + (t.sub ? lh(8.8 * sc * ms) : 0) + (compLine ? heightOf(compLine, wA, cSz) : 0) + 1;
       need = Math.max(need, (dL2 ? 2 : 1) * lh(big), (cL1 ? heightOf(cL1, wC, sm) : 0) + (cL2 ? heightOf(cL2, wC, sm) : 0));
