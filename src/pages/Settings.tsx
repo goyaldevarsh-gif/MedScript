@@ -545,7 +545,7 @@ function BackupCard({ s }: { s: AppSettings }) {
   }
   return (
     <Card className="space-y-4 p-5">
-      <div><h2 className="text-lg font-extrabold">Backup & restore</h2><p className="text-sm text-slate-600">All data lives on this device. For an automatic cloud copy, sign in at Settings > App > Your account and sync. A backup file contains everything, including finalized prescriptions and the audit log.</p></div>
+      <div><h2 className="text-lg font-extrabold">Backup & restore</h2><p className="text-sm text-slate-600">All data lives on this device. For an automatic cloud copy, sign in at Settings, then App, then Your account and sync. A backup file contains everything, including finalized prescriptions and the audit log.</p></div>
       <div className="grid grid-cols-3 gap-3 text-center">{[['Patients', counts?.p], ['Prescriptions', counts?.r], ['Audit entries', counts?.a]].map(([l, n]) => <div key={l as string} className="rounded-xl bg-slate-50 p-3"><div className="text-2xl font-extrabold">{n ?? '–'}</div><div className="text-xs font-bold uppercase text-slate-500">{l}</div></div>)}</div>
       <div className="text-sm font-semibold text-slate-600">Last backup: {s.lastBackupAt ? fmtDateTime(s.lastBackupAt) : 'never'}</div>
       {persisted !== null && <div className={`text-xs font-semibold ${persisted ? 'text-teal-700' : 'text-amber-800'}`}>{persisted ? 'Storage protection is on: the browser will not clear this data to free space.' : 'The browser may clear this data if the phone runs low on space. Install the app to the home screen and keep regular backups.'}</div>}
