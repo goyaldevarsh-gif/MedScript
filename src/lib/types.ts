@@ -31,11 +31,15 @@ export interface RxItem {
   carried?: string;
   /** the doctor set this medicine's duration by hand: it no longer follows the next-visit days */
   durManual?: boolean;
+  /** days of the week for a weekly or custom medicine: 0 = Sunday ... 6 = Saturday */
+  weekDays?: number[];
 }
 export interface Clinical {
   complaint: string; diagnosis: string; side: Side; notes: string;
   examination: string; investigations: string; advice: string[];
   comorbidities?: string; nextTests?: string; injury?: 'trauma' | 'nontrauma' | ''; bodyParts?: string[];
+  /** trauma only: date of injury (ISO yyyy-mm-dd) and mechanism of injury */
+  doi?: string; moi?: string;
 }
 export interface PrintOpts { complaint: boolean; examination: boolean; investigations: boolean; notes: boolean }
 export interface PdfToggles { signature: boolean; stamp: boolean; logo: boolean }

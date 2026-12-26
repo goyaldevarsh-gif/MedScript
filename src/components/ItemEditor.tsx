@@ -3,7 +3,7 @@ import WarnBanner from './WarnBanner';
 import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, Trash2, Plus, RotateCcw, Sparkles } from 'lucide-react';
 import type { Freq, Lang, RxItem, Timing } from '../lib/types';
 import { Badge, Chip, Field } from './ui';
-import { DURATIONS, FREQS, TIMINGS, computeQty, doseLabel, durationLabel, freqLabel, instructionEn, instructionHi, isLiquid, itemInstructions, itemIssues } from '../lib/dosage';
+import { DURATIONS, FREQS, TIMINGS, WEEKDAYS, computeQty, doseLabel, durationLabel, freqLabel, instructionEn, instructionHi, isLiquid, itemInstructions, itemIssues } from '../lib/dosage';
 import { ROUTES, unitForForm } from '../lib/defaults';
 import { cx, uid } from '../lib/util';
 import { itemTitle, saltOf } from '../lib/pdf';
@@ -35,7 +35,7 @@ export default function ItemEditor({ it, index, total, open, onToggle, onChange,
   const presetDur = it.durationUnit === 'days' && DURATIONS.includes(it.duration) && !customDur;
   const doseIsPreset = it.doseQty != null && solidDoses.includes(it.doseQty) && !customDose;
   const dis = !!readOnly;
-  const pickFreq = (v: string) => { const f = FREQS.find((x) => x.v === v)!; set({ freq: f.v as Freq, timesPerDay: f.v === 'CUSTOM' ? it.timesPerDay || 2 : f.perDay || 1, timing: f.v === 'HS' ? 'bedtime' : f.v === 'SOS' ? 'asreq' : it.timing === 'bedtime' || it.timing === 'asreq' ? 'after' : it.timing }); };
+  const pickFreq = (v: string) => { const f = FREQS.find((x) => x.v === v)!; set({ weekDays: f.v === 'WEEKLY' || f.v === 'CUSTOM' ? it.weekDays : undefined, freq: f.v as Freq, timesPerDay: f.v === 'CUSTOM' ? it.timesPerDay || 2 : f.perDay || 1, timing: f.v === 'HS' ? 'bedtime' : f.v === 'SOS' ? 'asreq' : it.timing === 'bedtime' || it.timing === 'asreq' ? 'after' : it.timing }); };
   const unitS = it.doseUnit === 'mL' ? 'mL' : it.doseUnit;
   const wd = warnings.filter((w) => w.level === 'danger').length;
 
@@ -171,6 +171,17 @@ export default function ItemEditor({ it, index, total, open, onToggle, onChange,
                   </div>
                 ))}
                 <button type="button" className="flex items-center gap-1 text-sm font-bold text-brand" onClick={() => { const last = it.taper[it.taper.length - 1]; set({ taper: [...it.taper, { id: uid(), dose: Math.max(0.5, (last?.dose || 1) - 0.5), timesPerDay: last?.timesPerDay || 1, days: last?.days || 3 }] }); }}><Plus size={14} /> Add step</button>
+              </div>
+            )}
+            {!it.useTaper && (it.freq === 'WEEKLY' || it.freq === 'CUSTOM') && (
+              <div className="mt-2" role="group" aria-label="Days of the week">
+                <span className="lbl">Which days of the week</span>
+                <div className="flex flex-wrap gap-1.5">
+                  {[1, 2, 3, 4, 5, 6, 0].map((n) => { const on = (it.weekDays || []).includes(n); return (
+                    <button key={n} type="button" disabled={dis} aria-pressed={on} className={`h-10 min-w-[3rem] rounded-lg border px-2 text-sm font-extrabold transition ${on ? 'border-brand bg-brand text-white' : 'border-slate-300 bg-white text-slate-700 hover:border-brand'}`}
+                      onClick={() => set({ weekDays: on ? (it.weekDays || []).filter((d) => d !== n) : [...(it.weekDays || []), n] })}>{WEEKDAYS[n].short}</button>); })}
+                </div>
+                {it.freq === 'WEEKLY' && !(it.weekDays || []).length && <div className="mt-1 text-xs font-semibold text-amber-700">Pick the day, so the patient knows which day of the week to take it.</div>}
               </div>
             )}
             {!it.useTaper && it.freq === 'CUSTOM' && (
