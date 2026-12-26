@@ -230,7 +230,7 @@ function Builder() {
       const c = r.clinical; const pc = prev.clinical;
       next = { ...next, clinical: { ...c,
         diagnosis: c.diagnosis.trim() ? c.diagnosis : pc.diagnosis, side: c.side && c.side !== 'N/A' ? c.side : pc.side,
-        comorbidities: c.comorbidities?.trim() ? c.comorbidities : dropWomenStatus(pc.comorbidities || ''), injury: c.injury || pc.injury,
+        comorbidities: c.comorbidities?.trim() ? c.comorbidities : dropWomenStatus(pc.comorbidities || ''), injury: c.injury || pc.injury, doi: c.doi || pc.doi, moi: c.moi || pc.moi,
         bodyParts: c.bodyParts?.length ? c.bodyParts : pc.bodyParts, advice: c.advice.length ? c.advice : pc.advice } };
       if (!r.wound?.on && prev.wound?.on) next.wound = { ...JSON.parse(JSON.stringify(prev.wound)), status: undefined, sutureDays: undefined, note: undefined };
     }

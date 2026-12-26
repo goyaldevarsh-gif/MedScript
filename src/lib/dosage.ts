@@ -18,6 +18,17 @@ export const TIMINGS: { v: Timing; label: string; en: string; hi: string }[] = [
   { v: 'bedtime', label: 'At bedtime', en: 'at bedtime', hi: 'सोने से पहले' },
   { v: 'asreq', label: 'As required', en: 'as required', hi: 'ज़रूरत अनुसार' },
 ];
+export const WEEKDAYS = [
+  { n: 0, short: 'Sun', en: 'Sunday', hi: 'रविवार' }, { n: 1, short: 'Mon', en: 'Monday', hi: 'सोमवार' }, { n: 2, short: 'Tue', en: 'Tuesday', hi: 'मंगलवार' },
+  { n: 3, short: 'Wed', en: 'Wednesday', hi: 'बुधवार' }, { n: 4, short: 'Thu', en: 'Thursday', hi: 'गुरुवार' }, { n: 5, short: 'Fri', en: 'Friday', hi: 'शुक्रवार' }, { n: 6, short: 'Sat', en: 'Saturday', hi: 'शनिवार' },
+];
+/** the chosen days of the week, only for weekly and custom medicines */
+export function weekDaysOf(it: RxItem): number[] {
+  if (it.freq !== 'WEEKLY' && it.freq !== 'CUSTOM') return [];
+  return [...new Set((it.weekDays || []).filter((d) => d >= 0 && d <= 6))].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)); // Monday first
+}
+const joinAnd = (a: string[], and: string) => (a.length <= 1 ? a.join('') : a.slice(0, -1).join(', ') + ' ' + and + ' ' + a[a.length - 1]);
+export const weekDaysText = (it: RxItem, k: 'en' | 'hi' | 'short') => { const d = weekDaysOf(it).map((n) => WEEKDAYS[n][k]); return k === 'short' ? d.join(', ') : joinAnd(d, k === 'hi' ? 'और' : 'and'); };
 export const DURATIONS = [3, 5, 7, 10, 14, 30];
 export const freqMeta = (f: Freq) => FREQS.find((x) => x.v === f)!;
 export const timingMeta = (t: Timing) => TIMINGS.find((x) => x.v === t);
@@ -66,7 +77,9 @@ export function doseLabel(it: RxItem): string {
   return `${qs} ${u}${q > 1 ? 's' : ''}`;
 }
 export function freqLabel(it: RxItem): string {
-  if (it.freq === 'CUSTOM') return it.freqCustom || `${it.timesPerDay} times daily`;
+  const wd = weekDaysText(it, 'short');
+  if (it.freq === 'CUSTOM') return [it.freqCustom || (wd ? '' : `${it.timesPerDay} times daily`), wd && (it.freqCustom ? `(${wd})` : `Every ${wd}`)].filter(Boolean).join(' ');
+  if (it.freq === 'WEEKLY' && wd) return `Weekly · every ${wd}`;
   return freqMeta(it.freq).label;
 }
 export function durationLabel(it: RxItem): string {
@@ -84,7 +97,8 @@ export function computeQty(it: RxItem): { n: number | null; unit: string; text: 
   else if (it.doseQty != null) {
     const days = durationDays(it);
     if (it.freq === 'SOS') total = it.sosMax && days ? it.sosMax * it.doseQty * days : null;
-    else if (it.freq === 'WEEKLY') total = Math.ceil(days / 7) * it.doseQty;
+    else if (it.freq === 'WEEKLY') total = Math.ceil(days / 7) * it.doseQty * Math.max(1, weekDaysOf(it).length);
+    else if (it.freq === 'CUSTOM' && weekDaysOf(it).length) total = Math.ceil(days / 7) * it.doseQty * weekDaysOf(it).length;
     else total = it.doseQty * timesPerDay(it) * days;
   }
   if (total == null || !isFinite(total) || total <= 0) return { n: null, unit, text: '' };
@@ -111,7 +125,9 @@ function verbEn(it: RxItem): { lead: string; routePhrase: string } {
 }
 
 function freqPhraseEn(it: RxItem): string {
-  if (it.freq === 'CUSTOM') return it.freqCustom || (it.timesPerDay ? `${it.timesPerDay} times daily` : '');
+  const wd = weekDaysText(it, 'en'), nd = weekDaysOf(it).length;
+  if (it.freq === 'CUSTOM') return [it.freqCustom || (wd ? '' : it.timesPerDay ? `${it.timesPerDay} times daily` : ''), wd && `every ${wd}`].filter(Boolean).join(' ');
+  if (it.freq === 'WEEKLY' && wd) return nd === 1 ? `once a week, every ${wd}` : `every ${wd}`;
   if (it.freq === 'OD') return `once daily ${slotWord(it)}`;
   if (it.freq === 'SOS') return it.sosMax ? `only if needed, up to ${it.sosMax} time${it.sosMax > 1 ? 's' : ''} a day` : 'only if needed';
   return freqMeta(it.freq).en;
@@ -194,7 +210,9 @@ export function instructionHi(it: RxItem): { sentence: string; schedule: string 
     const parts = it.taper.map((s) => `${amountHi(it, s.dose)} दिन में ${s.timesPerDay} बार ${s.days} दिन`);
     sentence = `${parts.join(', फिर ')} ${timeHi} ${verb}।`;
   } else {
-    const fh = it.freq === 'CUSTOM' ? it.freqCustom || `दिन में ${it.timesPerDay} बार` : freqMeta(it.freq).hi;
+    const wdh = weekDaysText(it, 'hi'), ndh = weekDaysOf(it).length;
+    const fh = it.freq === 'CUSTOM' ? [it.freqCustom || (wdh ? '' : `दिन में ${it.timesPerDay} बार`), wdh && `हर ${wdh}`].filter(Boolean).join(' ')
+      : it.freq === 'WEEKLY' && wdh ? (ndh === 1 ? `हर ${wdh}, हफ़्ते में एक बार` : `हर ${wdh}`) : freqMeta(it.freq).hi;
     const sosMax = it.freq === 'SOS' && it.sosMax ? ` (दिन में ज़्यादा से ज़्यादा ${it.sosMax} बार)` : '';
     sentence = [amountHi(it, it.doseQty), fh + sosMax, timeHi, it.freq === 'SOS' ? '' : dur, verb].filter(Boolean).join(' ') + '।';
   }
@@ -225,7 +243,7 @@ export function itemIssues(it: RxItem): string[] {
   if (!it.generic.trim()) e.push('Medicine name missing');
   if (it.doseQty == null && !it.doseText.trim()) e.push('Dose missing');
   if (!it.useTaper) {
-    if (it.freq === 'CUSTOM' && !it.freqCustom.trim()) e.push('Custom frequency text missing');
+    if (it.freq === 'CUSTOM' && !it.freqCustom.trim() && !weekDaysOf(it).length) e.push('Custom frequency text missing');
     if (it.freq !== 'SOS' && it.freq !== 'WEEKLY' && !it.duration) e.push('Duration missing');
     if (it.freq === 'WEEKLY' && !it.duration) e.push('Duration missing');
   } else if (!it.taper.length) e.push('Add at least one taper step');

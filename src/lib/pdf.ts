@@ -251,6 +251,14 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
     box(M + LBL, c.injury === 'trauma', 'Trauma'); box(M + LBL + 28, c.injury === 'nontrauma', 'Non-trauma');
     y += 5.6;
   }
+  if (c.injury === 'trauma' && (c.doi || c.moi?.trim())) {
+    const di = c.doi && /^\d{4}-\d{2}-\d{2}$/.test(c.doi) ? new Date(c.doi + 'T00:00:00') : null;
+    const ref = new Date(rx.visitAt || rx.authorizedAt || rx.createdAt); ref.setHours(0, 0, 0, 0);
+    const days = di ? Math.round((ref.getTime() - di.getTime()) / 86400000) : -1;
+    const ago = days === 0 ? 'today' : days > 0 ? (days < 14 ? `${days} day${days === 1 ? '' : 's'} ago` : days < 70 ? `${Math.round(days / 7)} weeks ago` : `${Math.round(days / 30)} months ago`) : '';
+    row('DOI', di ? fmtDate(di) + (ago ? ` (${ago})` : '') : '');
+    row('MOI', (c.moi || '').trim());
+  }
   if ((c.bodyParts || []).some((id) => detailOf(id))) row('Site', (c.bodyParts || []).map((id) => partLabel(id)).join('; '));
   if (rx.print.complaint) row('Complaint', numbered(c.complaint));
   if (c.diagnosis.trim()) row('Diagnosis', c.diagnosis.trim().toUpperCase() + (c.side && c.side !== 'N/A' ? ` (${c.side.toUpperCase()})` : ''), true, 1.12);
@@ -377,9 +385,16 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
     font('bold', 10.6 * sc, TEAL);
     doc.text(`Next visit: ${fmtDate(fuDate)} (${wd})   ·   in ${rx.followUpDays} days`, M + 4, y + 5.1);
     y += 9;
-    const note = T('Please bring this prescription and your previous reports on the next visit.', 'अगली बार यह पर्चा और पुरानी जाँच रिपोर्ट साथ लाएँ।') + (nt ? (lang === 'hi' ? ` जाँच: ${nt}` : ` Tests: ${nt}.`) : '');
+    const note = T('Please bring this prescription and your previous reports on the next visit.', 'अगली बार यह पर्चा और पुरानी जाँच रिपोर्ट साथ लाएँ।');
     para(note, M, CW, 'normal', 8.2 * sc, GREY, 0.6);
-  } else if (nt) para(`Tests: ${nt}`, M, CW, 'normal', 8.4 * sc, GREY, 0.6);
+  }
+  if (nt) { // tests to get done before the next visit: a clear box, not a grey footnote
+    const txt = `${T('Tests before the next visit', 'अगली बार से पहले जाँच कराएँ')}: ${nt}`;
+    ensure(heightOf(txt, CW - 6, 8.8 * sc, 'bold') + 5);
+    const y0 = y; y += 1.6;
+    para(txt, M + 3, CW - 6, 'bold', 8.8 * sc, NAVY, 0.4);
+    doc.setDrawColor(...TEAL); doc.setLineWidth(0.3); doc.roundedRect(M, y0, CW, y - y0 + 0.6, 1.4, 1.4, 'S'); y += 3;
+  }
   const wa = fmtMobile((clinic.whatsapp || '').trim()), an = (clinic.appointmentNote || '').trim();
   if (wa) para(`${T('For any problem, WhatsApp', 'कोई परेशानी हो तो व्हाट्सऐप करें')}: ${wa}`, M, CW, 'bold', 8.6 * sc, NAVY, 0.4);
   if (an) para(an, M, CW, 'normal', 8 * sc, GREY, 0.4);

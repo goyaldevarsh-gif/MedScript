@@ -111,3 +111,27 @@ describe('remembered dose with a clashing time', () => {
     expect(usableReg({ freq: 'WEEKLY', timing: 'after', duration: 12 }, bis)).toBeNull();
   });
 });
+
+describe('weekday for weekly and custom medicines', () => {
+  const base = { id: 'x', brand: 'FOLITRAX 20', generic: 'Methotrexate', ingredients: [], strength: '20 mg', form: 'Tablet', route: 'Oral', manufacturer: '', verified: true, doseQty: 1, doseText: '', doseUnit: 'tablet', freq: 'WEEKLY', freqCustom: '', timesPerDay: 1, odSlot: 'morning', timing: 'after', duration: 4, durationUnit: 'weeks', sosMax: null, useTaper: false, taper: [], qtyOverride: '', instructionOverride: '', notes: '' } as any;
+  it('prints the day in English, Hindi and the dose line', async () => {
+    const d = await import('../src/lib/dosage');
+    const it = { ...base, weekDays: [0] };
+    expect(d.freqLabel(it)).toBe('Weekly · every Sun');
+    expect(d.instructionEn(it)).toContain('every Sunday');
+    expect(d.instructionHi(it).sentence).toContain('हर रविवार');
+    expect(d.computeQty(it).n).toBe(4);
+  });
+  it('custom days: Monday, Wednesday and Friday, quantity follows the number of days', async () => {
+    const d = await import('../src/lib/dosage');
+    const it = { ...base, freq: 'CUSTOM', weekDays: [5, 1, 3], duration: 2 };
+    expect(d.freqLabel(it)).toBe('Every Mon, Wed, Fri');
+    expect(d.instructionEn(it)).toContain('every Monday, Wednesday and Friday');
+    expect(d.computeQty(it).n).toBe(6);
+    expect(d.itemIssues(it)).not.toContain('Custom frequency text missing');
+  });
+  it('ignores days when the medicine is daily', async () => {
+    const d = await import('../src/lib/dosage');
+    expect(d.freqLabel({ ...base, freq: 'OD', weekDays: [1] })).toBe('OD');
+  });
+});

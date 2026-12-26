@@ -3,8 +3,10 @@ import { shapes, shapeEl, partLabel, sideOf, BODY_H } from '../lib/body';
 import { DETAIL_VIEWS, detailOf, suggestDetail, viewLabel, type DView, type Detail } from '../lib/detail';
 import DetailFigure from './DetailFigure';
 import { Chip } from './ui';
+import { todayISO } from '../lib/billing';
 import type { Clinical } from '../lib/types';
 
+const MOI_QUICK = ['RTA', 'Fall from height', 'Slip and fall', 'Sports injury', 'Assault', 'Twisting injury', 'Direct blow'];
 type Tab = 'body' | Detail;
 const TABS: [Tab, string][] = [['body', 'Whole body'], ['hand', 'Hand & wrist'], ['foot', 'Foot & ankle']];
 /** the most natural first view for what is written */
@@ -60,6 +62,19 @@ export default function BodyPicker({ clin, set, readOnly }: { clin: Clinical; se
           ))}
         </div>
       </div>
+      {clin.injury === 'trauma' && (
+        <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
+          <label className="block"><span className="lbl">DOI (date of injury)</span>
+            <input type="date" className="field" max={todayISO()} value={clin.doi || ''} disabled={readOnly} onChange={(e) => set({ doi: e.target.value })} /></label>
+          <div>
+            <span className="lbl">MOI (mechanism of injury)</span>
+            <div className="mb-2 flex flex-wrap gap-2">
+              {MOI_QUICK.map((m) => <Chip key={m} active={(clin.moi || '').toLowerCase().startsWith(m.toLowerCase())} onClick={() => !readOnly && set({ moi: (clin.moi || '').toLowerCase().startsWith(m.toLowerCase()) ? '' : m })}>{m}</Chip>)}
+            </div>
+            <input className="field" value={clin.moi || ''} disabled={readOnly} onChange={(e) => set({ moi: e.target.value })} placeholder="e.g. RTA, two-wheeler skid, fell on outstretched hand" />
+          </div>
+        </div>
+      )}
       <div>
         <span className="lbl">Where is the problem? Tap to mark</span>
         <div className="mb-2 flex flex-wrap gap-2">
