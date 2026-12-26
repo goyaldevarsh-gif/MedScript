@@ -51,6 +51,7 @@ export default function SettingsPage() {
   // old links use a section key (?tab=layout); new ones use a page key (?tab=prescription)
   const group = GROUPS.find((g) => g.k === raw) ?? GROUPS.find((g) => g.secs.some((x) => x.of.includes(raw))) ?? GROUPS[0];
   const want = group.secs.find((x) => x.of.includes(raw))?.id ?? group.secs[0].id;
+  const [openG, setOpenG] = useState(group.k);
   if (!s) return <PageLoading />;
   const body: Record<string, React.ReactNode> = {
     doctor: <DoctorCard s={s} />,
@@ -74,15 +75,29 @@ export default function SettingsPage() {
       <h1 className="mb-4 text-2xl font-extrabold">Settings</h1>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-[230px_minmax(0,1fr)]">
         <nav aria-label="Settings pages" className="grid grid-cols-2 gap-1.5 md:grid-cols-1 md:self-start">
-          {GROUPS.map((g) => (
-            <button key={g.k} type="button" onClick={() => setSp({ tab: g.k }, { replace: true })} className={cx('flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-left text-sm font-bold transition', group.k === g.k ? 'bg-navy text-white' : 'bg-white text-navy hover:bg-slate-100 md:bg-transparent')}>
-              <g.i size={17} /> {g.l}
-            </button>
-          ))}
+          {GROUPS.map((g) => {
+            const on = group.k === g.k; const isOpen = openG === g.k;
+            return (
+              <div key={g.k} className={cx('md:contents', isOpen && 'col-span-2')}>
+                <button type="button" aria-expanded={isOpen} onClick={() => { if (on) setOpenG(isOpen ? '' : g.k); else { setOpenG(g.k); setSp({ tab: g.k }, { replace: true }); } }} className={cx('flex w-full items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-left text-sm font-bold transition', on ? 'bg-navy text-white' : 'bg-white text-navy hover:bg-slate-100 md:bg-transparent')}>
+                  <g.i size={17} /> <span className="mr-auto">{g.l}</span><ChevronDown size={16} className={cx('transition', isOpen && 'rotate-180')} />
+                </button>
+                {isOpen && (
+                  <div className="mt-1 space-y-0.5 border-l-2 border-slate-200 pl-2 md:ml-4">
+                    {g.secs.map((x) => (
+                      <button key={x.id} type="button" onClick={() => setSp({ tab: x.id }, { replace: true })} className={cx('flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[13px] font-bold transition', on && want === x.id ? 'bg-brand/10 text-brand' : 'text-slate-600 hover:bg-slate-100')}>
+                        <x.i size={14} /> {x.l}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </nav>
         <div className="min-w-0 space-y-3" key={group.k}>
           {group.secs.length === 1 ? body[group.secs[0].id] : group.secs.map((x) => (
-            <Fold key={x.id} title={x.l} icon={<x.i size={17} />} defaultOpen={x.id === want}>{body[x.id]}</Fold>
+            <Fold key={x.id + (x.id === want ? '*' : '')} id={`set-${x.id}`} title={x.l} icon={<x.i size={17} />} defaultOpen={x.id === want}>{body[x.id]}</Fold>
           ))}
         </div>
       </div>
@@ -91,10 +106,10 @@ export default function SettingsPage() {
 }
 
 /** a section that opens and closes; its content is only built while open */
-function Fold({ title, icon, defaultOpen, children }: { title: string; icon: React.ReactNode; defaultOpen: boolean; children: React.ReactNode }) {
+function Fold({ id, title, icon, defaultOpen, children }: { id?: string; title: string; icon: React.ReactNode; defaultOpen: boolean; children: React.ReactNode }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white">
+    <section id={id} className="scroll-mt-4 rounded-2xl border border-slate-200 bg-white">
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex w-full items-center gap-2.5 px-4 py-3 text-left text-sm font-extrabold text-navy">
         {icon}<span className="mr-auto">{title}</span><ChevronDown size={17} className={cx('text-slate-400 transition', open && 'rotate-180')} />
       </button>

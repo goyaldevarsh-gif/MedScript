@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { dayEnd, inr, statusOf, todayISO, totals } from '../lib/billing';
 import Copyright from '../components/Copyright';
 import { ageNow, fmtAge } from '../lib/age';
@@ -10,6 +10,8 @@ import { Btn, Card, Chip, Empty, useToast } from '../components/ui';
 import RxRow from '../components/RxRow';
 import { isToday } from '../lib/util';
 import { TemplateIcon } from '../components/TemplateIcon';
+import Appointments from './Appointments';
+import { cqWho } from '../lib/clinicq';
 import OvInbox from '../components/OvInbox';
 import DeskQueue from '../components/DeskQueue';
 import SampleRx from '../components/SampleRx';
@@ -19,6 +21,9 @@ import FollowUpDue from '../components/FollowUpDue';
 
 export default function Dashboard() {
   const nav = useNavigate();
+  const [bookSig, setBookSig] = useState(0);
+  const [acct, setAcct] = useState(false);
+  useEffect(() => { cqWho().then((w) => setAcct(!!w)).catch(() => setAcct(false)); }, []);
   const [more, setMore] = useState(false);
   const toast = useToast();
   const s = useSettings();
@@ -33,6 +38,7 @@ export default function Dashboard() {
   const recentMeds = idx ? [...idx.meta.values()].filter((m) => m.lastUsedAt).sort((a, b) => b.lastUsedAt - a.lastUsedAt).slice(0, 10).map((m) => idx.all.find((x) => x.id === m.id)).filter(Boolean) : [];
   const favTpls = tpls.filter((t) => t.favourite);
   const name = s?.doctor.fullName.trim();
+  const bookNow = () => { if (acct && s?.appointmentsOn !== false) setBookSig(Date.now()); else nav('/appointments', { state: { book: Date.now() } }); };
   const hr = new Date().getHours();
   const incomplete = s && (!s.doctor.fullName.trim() || !s.doctor.regNo.trim());
   const daysSinceBackup = s?.lastBackupAt ? Math.floor((Date.now() - s.lastBackupAt) / 86400000) : null;
@@ -45,12 +51,13 @@ export default function Dashboard() {
   return (
     <div className="mx-auto max-w-6xl space-y-4 p-4 sm:p-6">
       <h1 className="text-xl font-extrabold sm:text-2xl">{hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening'}{name ? `, ${/^dr/i.test(name) ? name : 'Dr. ' + name.split(' ')[0]}` : ''}</h1>
-      <button onClick={() => nav('/new', { state: { t: Date.now() } })} className="flex w-full items-center justify-center gap-3 rounded-2xl bg-gradient-to-r from-brand to-brand-600 px-6 py-6 text-xl font-extrabold text-white shadow-lg shadow-brand/25 transition active:scale-[.99] sm:py-7">
-        <Plus size={28} /> Create New Prescription
+      <button onClick={bookNow} className="flex w-full items-center justify-center gap-3 rounded-2xl bg-gradient-to-r from-brand to-brand-600 px-6 py-6 text-xl font-extrabold text-white shadow-lg shadow-brand/25 transition active:scale-[.99] sm:py-7">
+        <CalendarPlus size={28} /> Book Appointment
       </button>
-      <button onClick={() => nav('/appointments', { state: { book: Date.now() } })} className="flex w-full items-center justify-center gap-2 rounded-xl border border-brand/40 bg-white px-4 py-2.5 text-[15px] font-bold text-brand transition active:scale-[0.99] hover:bg-brand/5">
-        <CalendarPlus size={18} /> Book Appointment
+      <button onClick={() => nav('/new', { state: { t: Date.now() } })} className="flex w-full items-center justify-center gap-2 rounded-xl border border-brand/40 bg-white px-4 py-2.5 text-[15px] font-bold text-brand transition active:scale-[0.99] hover:bg-brand/5">
+        <Plus size={18} /> Create New Prescription
       </button>
+      <Appointments embedded bookSignal={bookSig} />
       <div className="grid grid-cols-3 gap-2 text-center">
         <Link to="/patients" className="rounded-2xl border border-slate-200 bg-white p-2.5"><div className="text-xl font-extrabold">{today.length}</div><div className="text-[11px] font-bold uppercase tracking-wide text-slate-500">Seen today</div></Link>
         <Link to="/bills" className="rounded-2xl border border-slate-200 bg-white p-2.5"><div className="text-xl font-extrabold">{inr(day.collected)}</div><div className="text-[11px] font-bold uppercase tracking-wide text-slate-500">Collected</div></Link>

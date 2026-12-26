@@ -21,7 +21,7 @@ const rxDay = (r: Prescription) => ymd(new Date(r.visitAt || r.authorizedAt || r
 const d10 = (p: string) => (p || '').replace(/\D/g, '').slice(-10);
 
 /** One screen for the whole visit: Booked → Arrived → Prescription → Bill → Paid. Bookings from patients (ClinicQ link/QR) and the clinic's own bookings are the same list. */
-export default function Appointments() {
+export default function Appointments({ embedded = false, bookSignal = 0 }: { embedded?: boolean; bookSignal?: number } = {}) {
   const nav = useNavigate(); const toast = useToast(); const loc = useLocation();
   const s = useSettings();
   const [who, setWho] = useState<{ clinicId: string; clinicName: string } | null | undefined>(undefined);
@@ -32,6 +32,8 @@ export default function Appointments() {
   const [form, setForm] = useState<{ old?: CqAppt; prefill?: { name: string; age: string; phone: string; reason: string; doctorId?: string; date?: string; time?: string }; reqId?: string } | null>(null); const [sent, setSent] = useState<{ a: CqAppt; kind: MsgKind } | null>(null);
   // the dashboard's Book Appointment button lands here and opens the booking form once the clinic is loaded
   useEffect(() => { if (clinic && (loc.state as any)?.book) { setForm({}); nav('.', { replace: true, state: null }); } }, [clinic, loc.state]); // eslint-disable-line react-hooks/exhaustive-deps
+  // embedded on the Dashboard: its big Book Appointment button opens the same booking form
+  useEffect(() => { if (embedded && bookSignal && clinic) setForm({}); }, [bookSignal, clinic]); // eslint-disable-line react-hooks/exhaustive-deps
   const wk = weekStart(date); const wkEnd = addDays(wk, 6); const today = ymd(new Date());
 
   useEffect(() => { cqWho().then((w) => setWho(w)).catch((e) => { setWho(null); setErr(cqMsg(e)); }); }, []);
@@ -71,16 +73,17 @@ export default function Appointments() {
   const wa = (a: CqAppt, kind: MsgKind) => window.open(waTo(a.phone, apptMessage(kind, a, clinic?.name || who?.clinicName || '', docName(a))), '_blank');
   const startRx = (a: CqAppt, p?: Patient) => nav(p ? `/new?patient=${p.id}` : `/new?desk=${enc({ ...toDeskIn(a, null), id: a.id, token: a.token, day: a.date, createdAt: Date.now(), status: 'waiting' })}`, { state: { t: Date.now() } });
 
+  if (embedded && (who === undefined || !who || s?.appointmentsOn === false)) return null;
   if (who === undefined) return <div className="p-6 text-sm text-slate-500">Checking ClinicQ…</div>;
   if (s?.appointmentsOn === false) return <div className="mx-auto max-w-md space-y-3 p-4"><h1 className="text-2xl font-extrabold">Appointments are off</h1><Btn onClick={() => updateSettings((x) => { x.appointmentsOn = true; })}>Turn on</Btn></div>;
   if (!who) return <AccountGate s={s} err={err} onDone={async () => { setWho(await cqWho()); setErr(''); }} onStaff={async (e, pw) => { try { await cqSignIn(e, pw); setWho(await cqWho()); setErr(''); } catch (x) { setErr(cqMsg(x)); } }} />;
 
   const week = Array.from({ length: 7 }, (_, i) => addDays(wk, i));
   return (
-    <div className="mx-auto max-w-3xl space-y-3 p-4 pb-10">
+    <div className={embedded ? 'space-y-3' : 'mx-auto max-w-3xl space-y-3 p-4 pb-10'}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="flex items-center gap-2 text-2xl font-extrabold"><CalendarDays size={24} /> Appointments</h1>
-        <div className="flex gap-2"><Btn variant="secondary" onClick={() => setSettingsOpen(true)}><Settings size={16} /> Clinic settings</Btn><Btn onClick={() => setForm({})}><Plus size={16} /> New appointment</Btn></div>
+        {embedded ? <h2 className="flex items-center gap-2 text-lg font-extrabold"><CalendarDays size={20} /> Appointments</h2> : <h1 className="flex items-center gap-2 text-2xl font-extrabold"><CalendarDays size={24} /> Appointments</h1>}
+        <div className="flex gap-2"><Btn variant="secondary" onClick={() => setSettingsOpen(true)}><Settings size={16} /> Clinic settings</Btn>{!embedded && <Btn onClick={() => setForm({})}><Plus size={16} /> New appointment</Btn>}</div>
       </div>
       <div className="text-xs font-semibold text-slate-500">{clinic?.name || who.clinicName || who.clinicId} · bookings from the patient link and from here are one list</div>
       {err && <div className="rounded-xl bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">{err}</div>}
