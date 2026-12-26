@@ -1,6 +1,6 @@
 import React from 'react';
 import { exportAll } from '../lib/db';
-import { download } from '../lib/util';
+import { download, toISODate } from '../lib/util';
 
 /** If a screen crashes, show a calm page instead of a blank one. Saved data is not touched. */
 export default class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { err: Error | null; saved: boolean }> {
@@ -8,7 +8,7 @@ export default class ErrorBoundary extends React.Component<{ children: React.Rea
   static getDerivedStateFromError(err: Error) { return { err }; }
   componentDidCatch(err: Error) { console.error('MedScript crashed:', err); }
   async backup() {
-    try { const data = await exportAll(); download(new Blob([JSON.stringify(data)], { type: 'application/json' }), `MedScript_backup_${new Date().toISOString().slice(0, 10)}.json`); this.setState({ saved: true }); } catch { /* ignore */ }
+    try { const data = await exportAll(); download(new Blob([JSON.stringify(data)], { type: 'application/json' }), `MedScript_backup_${toISODate(new Date())}.json`); this.setState({ saved: true }); } catch { /* ignore */ }
   }
   render() {
     if (!this.state.err) return this.props.children;

@@ -12,7 +12,7 @@ import { procLine } from './procedures';
 import QRCode from 'qrcode';
 import { eduUrl } from '../data/eduMap';
 import { isInjection, dosePattern, computeQty, doseLabel, durationLabel, freqLabel, freqMeta, itemInstructions, timingMeta } from './dosage';
-import { addDays, fmtDate, fmtDateTime } from './util';
+import { addDays, fmtDate, fmtDateTime, toISODate } from './util';
 import { printTests } from '../data/tests';
 
 const NAVY: [number, number, number] = [16, 36, 58];
@@ -29,7 +29,7 @@ const FORM_PREFIX: Record<string, string> = { Tablet: 'TAB.', Capsule: 'CAP.', S
 const drName = (n: string) => (!n.trim() ? '' : /^dr\.?\s/i.test(n) ? n.trim() : 'Dr. ' + n.trim());
 
 export interface PdfOpts { draft: boolean; showSignature: boolean; showStamp: boolean; showLogo: boolean; /** override the clinic's letterhead setting for this one PDF */ letterhead?: boolean }
-export const pdfName = (rx: Prescription) => `Rx_${(rx.patient.name || 'patient').replace(/[^a-z0-9]+/gi, '_').replace(/^_+|_+$/g, '') || 'patient'}_${new Date(rx.visitAt || rx.authorizedAt || rx.updatedAt).toISOString().slice(0, 10)}${rx.rxNo ? '_' + rx.rxNo : '_DRAFT'}.pdf`;
+export const pdfName = (rx: Prescription) => `Rx_${(rx.patient.name || 'patient').replace(/[^a-z0-9]+/gi, '_').replace(/^_+|_+$/g, '') || 'patient'}_${toISODate(new Date(rx.visitAt || rx.authorizedAt || rx.updatedAt))}${rx.rxNo ? '_' + rx.rxNo : '_DRAFT'}.pdf`;
 
 /** active ingredients with strength, e.g. "Pantoprazole 40 mg + Domperidone 30 mg": shown small under the brand name */
 export function saltOf(it: RxItem): string {

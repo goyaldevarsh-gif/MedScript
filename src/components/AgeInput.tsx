@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { composeAge, parseAge } from '../lib/age';
+import { toISODate } from '../lib/util';
 
 /** Age as years, months and days: fill any one or a mix (6 y 5 m, 5 m 7 d). Stored as one short string. */
 export default function AgeInput({ age, unit, onChange, compact }: { age: string; unit: string; onChange: (v: { age: string; ageUnit: 'Y' | 'M' }) => void; compact?: boolean }) {
@@ -20,7 +21,7 @@ export default function AgeInput({ age, unit, onChange, compact }: { age: string
 /** optional date of birth: once it is set, the age updates by itself at every later visit.
  *  block = a normal labelled field (prescription builder); default = the small inline line under the age boxes. */
 export function DobInput({ dob, onChange, block }: { dob?: string; onChange: (dob: string | undefined) => void; block?: boolean }) {
-  const max = new Date().toISOString().slice(0, 10);
+  const max = toISODate(new Date());
   if (block) {
     return (
       <label className="block">

@@ -5,6 +5,7 @@ import { db } from '../lib/db';
 import { addFiles, KINDS, kindLabel, removeFile, sizeText, updateFile } from '../lib/patientFiles';
 import type { DocKind, PatientFile } from '../lib/types';
 import { Btn, Modal, useToast } from './ui';
+import { toISODate } from '../lib/util';
 
 /** The doctor's own folder for one patient: X-rays, MRI, CT, reports. Not on the prescription, not shared. */
 export default function PatientDocs({ patientId }: { patientId: string }) {
@@ -51,7 +52,7 @@ function Viewer({ f, onClose }: { f: PatientFile; onClose: () => void }) {
         <div className="flex max-h-[55vh] items-center justify-center overflow-auto rounded-xl bg-slate-900">{isImg ? <img src={url} alt={live.name} className="max-h-[55vh] max-w-full object-contain" /> : <iframe title={live.name} src={url} className="h-[55vh] w-full bg-white" />}</div>
         <div className="grid gap-2 sm:grid-cols-3">
           <label className="block"><span className="lbl">Type</span><select className="field" value={live.kind} onChange={(e) => patch({ kind: e.target.value as DocKind })}>{KINDS.map((k) => <option key={k.k} value={k.k}>{k.label}</option>)}</select></label>
-          <label className="block"><span className="lbl">Date of study</span><input type="date" className="field" value={live.date} max={new Date().toISOString().slice(0, 10)} onChange={(e) => e.target.value && patch({ date: e.target.value })} /></label>
+          <label className="block"><span className="lbl">Date of study</span><input type="date" className="field" value={live.date} max={toISODate(new Date())} onChange={(e) => e.target.value && patch({ date: e.target.value })} /></label>
           <label className="block"><span className="lbl">File name</span><input className="field" value={name} onChange={(e) => setName(e.target.value)} onBlur={() => name.trim() && patch({ name: name.trim() })} /></label>
         </div>
         <label className="block"><span className="lbl">Your note (private)</span><textarea className="field min-h-[64px]" value={note} placeholder="e.g. Pre-op, 3 months post ORIF, healed" onChange={(e) => setNote(e.target.value)} onBlur={() => patch({ note })} /></label>

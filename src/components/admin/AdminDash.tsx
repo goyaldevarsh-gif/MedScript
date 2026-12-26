@@ -5,6 +5,7 @@ import { FOREVER } from '../../lib/licence';
 import { activeIn, change, docState, trend, type DocState, type Usage } from '../../lib/usage';
 import { Badge, Btn, Card, Field } from '../ui';
 import { Funnel, HBars, Spark, TrendChart } from './Charts';
+import { toISODate } from '../../lib/util';
 
 const DAY = 86400000;
 export type Kind = 'free' | 'year' | 'month' | 'week';
@@ -71,7 +72,7 @@ export default function AdminDash({ usage, usageErr, lics, onGrant, onRemove, on
 
   function csv() {
     const head = ['Email', 'Status', 'Joined', 'Last seen', 'Finished Rx', 'Rx last 7d', 'Rx last 30d', 'Patients', 'Bills', 'Bills last 30d', 'Plan', 'Plan until'];
-    const lines = people.map((p) => [p.email, LABEL[p.state], p.u ? new Date(p.u.created).toISOString().slice(0, 10) : '', p.u ? new Date(p.u.lastSeen).toISOString().slice(0, 10) : '', p.u?.final ?? '', p.u?.rx7 ?? '', p.u?.rx30 ?? '', p.u?.patients ?? '', p.u?.bills ?? '', p.u?.bills30 ?? '', p.lic?.plan ?? '', p.lic ? until(p.lic.until) : ''].join(','));
+    const lines = people.map((p) => [p.email, LABEL[p.state], p.u ? toISODate(new Date(p.u.created)) : '', p.u ? toISODate(new Date(p.u.lastSeen)) : '', p.u?.final ?? '', p.u?.rx7 ?? '', p.u?.rx30 ?? '', p.u?.patients ?? '', p.u?.bills ?? '', p.u?.bills30 ?? '', p.lic?.plan ?? '', p.lic ? until(p.lic.until) : ''].join(','));
     const url = URL.createObjectURL(new Blob(['﻿' + [head.join(','), ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' }));
     const a = document.createElement('a'); a.href = url; a.download = 'medscript-doctors.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 3000);
   }
