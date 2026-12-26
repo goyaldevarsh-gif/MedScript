@@ -8,7 +8,7 @@ import { isKKey, mergeFirst } from './syncmerge';
    Newest edit wins. Big images inside finalised Rx snapshots are not uploaded (they are re-attached from settings). */
 type Tbl = 'p' | 'r' | 't' | 'm' | 'c' | 's' | 'i' | 'k';
 const TABLES = { p: db.patients, r: db.prescriptions, t: db.templates, m: db.meta, c: db.medicines, i: db.invoices } as const;
-const SKIP_SETTINGS = new Set(['ovEmail', 'orthovaultUrl', 'lastBackupAt', 'seeded']);
+const SKIP_SETTINGS = new Set(['ovEmail', 'orthovaultUrl', 'lastBackupAt', 'driveBackupAt', 'driveRemind', 'seeded']);
 const syncable = (t: Tbl, row: any) => t === 't' ? !row.builtIn : t === 'c' ? row.source === 'custom' || row.source === 'import' : true;
 
 let applying = false, started = false, stop: (() => void) | null = null, status = 'Sync is off';

@@ -53,6 +53,17 @@ export async function ovGoogle(): Promise<string> {
   const cred = await b.A.signInWithPopup(b.auth, p);
   return cred.user.email || '';
 }
+/** Google Drive access for the signed-in doctor: re-checks the SAME Google account (never switches user) and returns a short-lived access token for the hidden app folder. */
+export async function ovDriveToken(): Promise<string> {
+  const { A, user } = await me();
+  if (!user) throw Object.assign(new Error('Sign in first'), { code: 'drive/no-account' });
+  const p = new A.GoogleAuthProvider(); p.addScope('https://www.googleapis.com/auth/drive.appdata');
+  if (user.email) p.setCustomParameters({ login_hint: user.email });
+  const r = await A.reauthenticateWithPopup(user, p);
+  const t = A.GoogleAuthProvider.credentialFromResult(r)?.accessToken;
+  if (!t) throw Object.assign(new Error('No Drive permission'), { code: 'drive/no-token' });
+  return t;
+}
 export async function ovSignOut() {
   try { const b = await load(); await b.A.signOut(b.auth); } catch { /* ignore */ }
 }
