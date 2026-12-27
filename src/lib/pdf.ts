@@ -81,9 +81,9 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
   const wrap = (t: string, w: number) => doc.splitTextToSize(clean(t), w) as string[];
   /* Devanagari text is drawn as an image (the PDF base fonts have no Devanagari), shaped by the browser. */
   const PXMM = 11;
-  const hiCache = new Map<string, { url: string; w: number; h: number }>();
-  const hiBlock = (text: string, wMm: number, pt: number, color: [number, number, number], bold = false) => {
-    const key = [text, wMm, pt, color.join(), bold, hiK].join('|');
+  const hiCache = new Map<string, { url: string; w: number; h: number; tw: number }>();
+  const hiBlock = (text: string, wMm: number, pt: number, color: [number, number, number], bold = false, center = false) => {
+    const key = [text, wMm, pt, color.join(), bold, hiK, center].join('|');
     const hit = hiCache.get(key); if (hit) return hit;
     const px = pt * 0.3528 * PXMM, lineH = px * hiK, maxW = wMm * PXMM;
     const f = `${bold ? 700 : 400} ${px}px "Noto Sans Devanagari", "Inter Variable", sans-serif`;
@@ -94,8 +94,10 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
     if (cur) lines.push(cur);
     c.width = Math.ceil(maxW); c.height = Math.ceil(lineH * lines.length);
     ctx.font = f; ctx.fillStyle = `rgb(${color.join(',')})`; ctx.textBaseline = 'top';
-    lines.forEach((l, i) => ctx.fillText(l, 0, i * lineH + px * 0.2));
-    const out = { url: c.toDataURL('image/png'), w: c.width / PXMM, h: c.height / PXMM };
+    if (center) ctx.textAlign = 'center';
+    lines.forEach((l, i) => ctx.fillText(l, center ? c.width / 2 : 0, i * lineH + px * 0.2));
+    const tw = Math.max(...lines.map((l) => ctx.measureText(l).width)) / PXMM;
+    const out = { url: c.toDataURL('image/png'), w: c.width / PXMM, h: c.height / PXMM, tw };
     hiCache.set(key, out); return out;
   };
   const hiPara = (t: string, x: number, w: number, size: number, color: [number, number, number], bold: boolean, gap = 0) => {
@@ -244,14 +246,14 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
     let by = bottom - 3;
     const note = (sideCfg?.note || '').trim();
     if (note) {
-      if (DEV.test(note)) { const b = hiBlock(note, w - 8, 6.8, GREY, false); by -= b.h; doc.addImage(b.url, 'PNG', x + 4, by, b.w, b.h, undefined, 'FAST'); }
+      if (DEV.test(note)) { const b = hiBlock(note, w - 8, 6.8, GREY, false, true); by -= b.h; doc.addImage(b.url, 'PNG', x + 4, by, b.w, b.h, undefined, 'FAST'); }
       else { font('italic', 6.8, GREY); const nl = wrap(note, w - 8); by -= nl.length * 3; nl.forEach((l, i) => doc.text(l, cx, by + 2.4 + i * 3, { align: 'center' })); }
       by -= 2;
     }
     const ph = cPhones[0] || dPhones[0] || '';
     if (ph) {
       by -= 11.5; doc.setFillColor(...NAVY); doc.roundedRect(x + 3, by, w - 6, 11.5, 2, 2, 'F');
-      if (lang === 'hi') { const b = hiBlock('अपॉइंटमेंट के लिए', w - 8, 6.8, [200, 226, 224]); doc.addImage(b.url, 'PNG', cx - b.w / 2, by + 1.2, b.w, b.h, undefined, 'FAST'); } else { font('normal', 6.8, [200, 226, 224]); doc.text('Call for appointment', cx, by + 4.4, { align: 'center' }); }
+      if (lang === 'hi') { const b = hiBlock('अपॉइंटमेंट के लिए', w - 8, 6.8, [200, 226, 224], false, true); doc.addImage(b.url, 'PNG', cx - b.w / 2, by + 1.2, b.w, b.h, undefined, 'FAST'); } else { font('normal', 6.8, [200, 226, 224]); doc.text('Call for appointment', cx, by + 4.4, { align: 'center' }); }
       font('bold', 8.6, [255, 255, 255]); doc.text(clean(ph), cx, by + 8.9, { align: 'center' }); by -= 3;
     }
     /* QR codes: centred, caption under each */
@@ -264,14 +266,14 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
         const qy = qTop + 1 + i * blockH;
         doc.addImage(q.url, 'PNG', cx - qs / 2, qy + 1.6, qs, qs, undefined, 'FAST');
         const cap = qrCap(q.kind, nq), cwid = w - 9, cyy = qy + qs + 2.4;
-        if (lang === 'hi') { const b = hiBlock(cap, cwid, 6.2, GREY); doc.addImage(b.url, 'PNG', cx - b.w / 2, cyy, b.w, b.h, undefined, 'FAST'); }
+        if (lang === 'hi') { const b = hiBlock(cap, cwid, 6.2, GREY, false, true); doc.addImage(b.url, 'PNG', cx - b.w / 2, cyy, b.w, b.h, undefined, 'FAST'); }
         else { font('normal', 6.2, GREY); wrap(cap, cwid).slice(0, 2).forEach((l, k) => doc.text(l, cx, cyy + 1.8 + k * 2.6, { align: 'center' })); }
       });
     }
     /* top down: a teal tag per list, bullets under it */
     let sy = top + 4;
     const tag = (t: string) => {
-      if (DEV.test(t)) { const b = hiBlock(t, w - 8, 7.6, [255, 255, 255], true); const tw = Math.min(w - 6, b.w + 6); doc.setFillColor(...TEAL); doc.roundedRect(x + 3, sy, tw, Math.max(5, b.h + 1.6), 1.4, 1.4, 'F'); doc.addImage(b.url, 'PNG', x + 6, sy + 0.8, b.w, b.h, undefined, 'FAST'); sy += Math.max(5, b.h + 1.6) + 2.6; return; }
+      if (DEV.test(t)) { const b = hiBlock(t, w - 8, 7.6, [255, 255, 255], true); const tw = Math.min(w - 6, b.tw + 6); doc.setFillColor(...TEAL); doc.roundedRect(x + 3, sy, tw, Math.max(5, b.h + 1.6), 1.4, 1.4, 'F'); doc.addImage(b.url, 'PNG', x + 6, sy + 0.8, b.w, b.h, undefined, 'FAST'); sy += Math.max(5, b.h + 1.6) + 2.6; return; }
       font('bold', 7.6, [255, 255, 255]); const tw = doc.getTextWidth(clean(t)) + 6; doc.setFillColor(...TEAL); doc.roundedRect(x + 3, sy, tw, 5, 1.4, 1.4, 'F'); doc.text(clean(t), x + 6, sy + 3.5); sy += 7.6;
     };
     const item = (t: string) => {
