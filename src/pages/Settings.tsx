@@ -19,6 +19,7 @@ import { CATALOGUE } from '../data/catalogue';
 import { cx, download, fmtDateTime, toISODate } from '../lib/util';
 import { useInstall, useUpdate } from '../lib/pwa';
 import QRCode from 'qrcode';
+import { SIDE_SERVICES, SIDE_INTEREST } from '../data/sideTerms';
 import { DEFAULT_SHORTCUTS, cleanKey, type Shortcut, type ShortcutScope } from '../data/shortcuts';
 import { uid } from '../lib/util';
 import { bookLink, fixBase, guessCqId } from './Booking';
@@ -317,11 +318,7 @@ function ClinicsCard({ s }: { s: AppSettings }) {
     </>
   );
 }
-const SIDE_SERVICES = ['Fracture & Trauma Care', 'Joint Replacement (Knee / Hip)', 'Ligament Injury (ACL / PCL)', 'Arthroscopy (Knee / Shoulder)', 'Hand & Wrist Surgery', 'Deformity Correction', 'Sports Injuries', 'Spine & Back Pain', 'Bone & Joint Pain', 'Meniscus Tear', 'Rotator Cuff Tear', 'Foot & Ankle Surgery', 'Paediatric Orthopaedics', 'Osteoporosis Care', 'Plaster & Splints', 'Physiotherapy & Rehab'];
-const SIDE_INTEREST = ['Shoulder & Knee Surgery', 'Arthroscopy', 'Joint Replacement', 'Sports Medicine', 'Revision Joint Surgery', 'Complex Trauma', 'Pelvis & Acetabulum', 'Hip Preservation', 'Foot & Ankle', 'Hand & Microsurgery', 'Limb Reconstruction', 'Paediatric Orthopaedics'];
 /** tap a chip: its line is added to the box, tap again and it is removed */
-const SIDE_SERVICES_HI = ['फ्रैक्चर व ट्रॉमा केयर', 'जोड़ प्रत्यारोपण (घुटना / कूल्हा)', 'लिगामेंट चोट (ACL / PCL)', 'दूरबीन सर्जरी (घुटना / कंधा)', 'हाथ व कलाई की सर्जरी', 'विकृति सुधार (डिफॉर्मिटी)', 'खेल चोटें', 'रीढ़ व कमर दर्द', 'हड्डी व जोड़ दर्द', 'मेनिस्कस टियर', 'रोटेटर कफ टियर', 'पैर व टखने की सर्जरी', 'बाल अस्थि रोग', 'ऑस्टियोपोरोसिस उपचार', 'प्लास्टर व स्प्लिंट', 'फिजियोथेरेपी व रिहैब'];
-const SIDE_INTEREST_HI = ['कंधा व घुटना सर्जरी', 'आर्थ्रोस्कोपी (दूरबीन)', 'जोड़ प्रत्यारोपण', 'स्पोर्ट्स मेडिसिन', 'रिविज़न जोड़ सर्जरी', 'जटिल ट्रॉमा', 'पेल्विस व एसिटाबुलम', 'हिप प्रिज़र्वेशन', 'पैर व टखना', 'हाथ व माइक्रोसर्जरी', 'अंग पुनर्निर्माण', 'बाल अस्थि रोग'];
 const sideHas = (t: string, l: string) => t.split(/\n+/).map((x) => x.trim().toLowerCase()).includes(l.toLowerCase());
 const sideToggle = (t: string, l: string) => { const ls = t.split(/\n+/).map((x) => x.trim()).filter(Boolean); return (sideHas(t, l) ? ls.filter((x) => x.toLowerCase() !== l.toLowerCase()) : [...ls, l]).join('\n'); };
 
@@ -350,20 +347,16 @@ function ClinicEditor({ c, isDefault, canDelete }: { c: Clinic; isDefault: boole
         <Field label="Appointment note (optional)" className="sm:col-span-2"><textarea className="field" rows={2} value={d.appointmentNote || ''} onChange={(e) => set({ appointmentNote: e.target.value })} placeholder="e.g. Call 7 days before the follow-up date to confirm your appointment. Booking time 11 AM - 4 PM." /></Field>
         <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 sm:col-span-2">
           <div className="text-sm font-bold">Services on the prescription</div>
-          <div className="mt-1 text-xs text-slate-500">Printed in the left panel when you choose the Sidebar style in the Prescription tab (Prescription layout). Not printed on your own pre-printed letterhead.</div>
+          <div className="mt-1 text-xs text-slate-500">Printed in the left panel when you choose the Sidebar style in the Prescription tab (Prescription layout). The tapped services print in Hindi on a Hindi prescription and in English on an English one; lines you type yourself print as typed. Not printed on your own pre-printed letterhead.</div>
           {(() => { const sd = d.side || { on: false, services: '', interest: '', note: '' }; return (
           
             <div className="mt-3 space-y-4">
               <div><div className="mb-1.5 text-sm font-bold">Services <span className="font-medium text-slate-500">(tap to add, or type one per line; about 6 to 10 reads best)</span></div>
                 <div className="mb-2 flex flex-wrap gap-1.5">{SIDE_SERVICES.map((l) => <Chip key={l} active={sideHas(sd.services, l)} onClick={() => set({ side: { ...sd, services: sideToggle(sd.services, l) } })}>{l}</Chip>)}</div>
-                <div className="text-xs font-semibold text-slate-500">Hindi (for Hindi prescriptions)</div>
-                <div className="mb-2 mt-1 flex flex-wrap gap-1.5">{SIDE_SERVICES_HI.map((l) => <Chip key={l} active={sideHas(sd.services, l)} onClick={() => set({ side: { ...sd, services: sideToggle(sd.services, l) } })}>{l}</Chip>)}</div>
                 <textarea className="field" rows={5} value={sd.services} onChange={(e) => set({ side: { ...sd, services: e.target.value } })} placeholder="Or type your own, one per line" />
               </div>
               <div><div className="mb-1.5 text-sm font-bold">Special interest <span className="font-medium text-slate-500">(tap to add, optional)</span></div>
                 <div className="mb-2 flex flex-wrap gap-1.5">{SIDE_INTEREST.map((l) => <Chip key={l} active={sideHas(sd.interest, l)} onClick={() => set({ side: { ...sd, interest: sideToggle(sd.interest, l) } })}>{l}</Chip>)}</div>
-                <div className="text-xs font-semibold text-slate-500">Hindi</div>
-                <div className="mb-2 mt-1 flex flex-wrap gap-1.5">{SIDE_INTEREST_HI.map((l) => <Chip key={l} active={sideHas(sd.interest, l)} onClick={() => set({ side: { ...sd, interest: sideToggle(sd.interest, l) } })}>{l}</Chip>)}</div>
                 <textarea className="field" rows={3} value={sd.interest} onChange={(e) => set({ side: { ...sd, interest: e.target.value } })} placeholder="Or type your own, one per line" />
               </div>
               <Field label="Small note at the bottom (optional)" className="sm:col-span-2"><input className="field" value={sd.note} onChange={(e) => set({ side: { ...sd, note: e.target.value } })} placeholder="e.g. Valid for 3 days only" /></Field>

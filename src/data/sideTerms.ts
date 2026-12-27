@@ -1,0 +1,10 @@
+/** Services and special interests offered as chips, with Hindi twins. The side panel prints the language of the prescription. */
+export const SIDE_SERVICES: string[] = ['Fracture & Trauma Care', 'Joint Replacement (Knee / Hip)', 'Ligament Injury (ACL / PCL)', 'Arthroscopy (Knee / Shoulder)', 'Hand & Wrist Surgery', 'Deformity Correction', 'Sports Injuries', 'Spine & Back Pain', 'Bone & Joint Pain', 'Meniscus Tear', 'Rotator Cuff Tear', 'Foot & Ankle Surgery', 'Paediatric Orthopaedics', 'Osteoporosis Care', 'Plaster & Splints', 'Physiotherapy & Rehab'];
+export const SIDE_SERVICES_HI: string[] = ['फ्रैक्चर व ट्रॉमा केयर', 'जोड़ प्रत्यारोपण (घुटना / कूल्हा)', 'लिगामेंट चोट (ACL / PCL)', 'दूरबीन सर्जरी (घुटना / कंधा)', 'हाथ व कलाई की सर्जरी', 'विकृति सुधार (डिफॉर्मिटी)', 'खेल चोटें', 'रीढ़ व कमर दर्द', 'हड्डी व जोड़ दर्द', 'मेनिस्कस टियर', 'रोटेटर कफ टियर', 'पैर व टखने की सर्जरी', 'बाल अस्थि रोग', 'ऑस्टियोपोरोसिस उपचार', 'प्लास्टर व स्प्लिंट', 'फिजियोथेरेपी व रिहैब'];
+export const SIDE_INTEREST: string[] = ['Shoulder & Knee Surgery', 'Arthroscopy', 'Joint Replacement', 'Sports Medicine', 'Revision Joint Surgery', 'Complex Trauma', 'Pelvis & Acetabulum', 'Hip Preservation', 'Foot & Ankle', 'Hand & Microsurgery', 'Limb Reconstruction', 'Paediatric Orthopaedics'];
+export const SIDE_INTEREST_HI: string[] = ['कंधा व घुटना सर्जरी', 'आर्थ्रोस्कोपी (दूरबीन)', 'जोड़ प्रत्यारोपण', 'स्पोर्ट्स मेडिसिन', 'रिविज़न जोड़ सर्जरी', 'जटिल ट्रॉमा', 'पेल्विस व एसिटाबुलम', 'हिप प्रिज़र्वेशन', 'पैर व टखना', 'हाथ व माइक्रोसर्जरी', 'अंग पुनर्निर्माण', 'बाल अस्थि रोग'];
+const norm = (x: string) => x.trim().toLowerCase();
+const TO_HI = new Map<string, string>(); const TO_EN = new Map<string, string>();
+[[SIDE_SERVICES, SIDE_SERVICES_HI], [SIDE_INTEREST, SIDE_INTEREST_HI]].forEach(([e, h]) => e.forEach((x, i) => { TO_HI.set(norm(x), h[i]); if (!TO_EN.has(norm(h[i]))) TO_EN.set(norm(h[i]), x); }));
+/** a ticked chip is shown in the language of the prescription; a line the doctor typed is printed as typed */
+export const sideLang = (line: string, lang: 'en' | 'hi'): string => (lang === 'hi' ? TO_HI.get(norm(line)) : TO_EN.get(norm(line))) || line;
