@@ -70,6 +70,8 @@ export interface LayoutCfg {
   nameDisplay: 'generic' | 'brand'; nameV2?: boolean; /** New Rx screen: true = one-flow layout with on-demand live preview, otherwise the classic columns */ rxFlow?: boolean; genericCaps: boolean; fontScale: 'normal' | 'large';
   showPhone: boolean; showComposition: boolean; footerBranding: boolean; headerBrand: boolean;
   footerNote: string; sealLeft: boolean;
+  /** the prescription's accent colour as #rrggbb; empty keeps the standard sky blue */ accent?: string;
+  /** page style: classic (standard), modern, minimal, sidebar, compact */ style?: 'classic' | 'modern' | 'minimal' | 'sidebar' | 'compact';
 }
 export type SpecialtyKey = 'ortho' | 'general' | 'other';
 export interface IxCustom { id: string; a: string; b: string; level: 'danger' | 'warn' | 'info'; note: string }

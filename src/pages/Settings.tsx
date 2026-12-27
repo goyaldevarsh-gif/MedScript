@@ -45,6 +45,14 @@ const GROUPS: { k: string; l: string; i: typeof User; secs: Sec[] }[] = [
     { id: 'desk', l: 'Reception desk', i: User, of: ['desk'] }, { id: 'app', l: 'Install and updates', i: Smartphone, of: ['app'] }] },
 ];
 
+const RX_STYLES: ['classic' | 'modern' | 'minimal' | 'sidebar' | 'compact', string, string][] = [
+  ['classic', 'Classic', 'The standard layout.'],
+  ['modern', 'Modern', 'A solid colour band across the top and the doctor name in your colour.'],
+  ['minimal', 'Minimal', 'No tinted boxes, thin grey lines. Prints well in black and white.'],
+  ['sidebar', 'Sidebar', 'A narrow panel on the left with your services and the QR codes (set them in Clinic profile).'],
+  ['compact', 'Compact', 'A smaller header and slightly smaller text, so more medicines fit on one page.'],
+];
+const RX_COLOURS: [string, string][] = [['', 'Sky blue'], ['#0f766e', 'Teal'], ['#1e3a8a', 'Navy'], ['#9f1239', 'Maroon'], ['#15803d', 'Forest green'], ['#6d28d9', 'Purple'], ['#334155', 'Charcoal'], ['#c2410c', 'Orange']];
 export default function SettingsPage() {
   const s = useSettings();
   const [sp, setSp] = useSearchParams();
@@ -518,6 +526,14 @@ function LayoutCard({ s }: { s: AppSettings }) {
         <div><span className="lbl">New prescription screen</span>
           <div className="flex flex-wrap gap-2"><Chip active={L.rxFlow !== true} onClick={() => patch({ rxFlow: false })}>Classic (columns)</Chip><Chip active={L.rxFlow === true} onClick={() => patch({ rxFlow: true })}>One flow (new)</Chip></div>
           <p className="mt-1 text-xs text-slate-500">Classic keeps the side-by-side columns. One flow shows everything top to bottom, with a Preview button.</p></div>
+        <div><span className="lbl">Prescription style</span>
+          <div className="flex flex-wrap gap-2">{RX_STYLES.map(([k, n]) => <Chip key={k} active={(L.style || 'classic') === k} onClick={() => patch({ style: k })}>{n}</Chip>)}</div>
+          <p className="mt-1 text-xs text-slate-500">{RX_STYLES.find(([k]) => k === (L.style || 'classic'))?.[2]}</p></div>
+        <div><span className="lbl">Prescription colour</span>
+          <div className="flex flex-wrap gap-2">{RX_COLOURS.map(([hex, n]) => { const on = (L.accent || '') === hex; return (
+            <button key={n} type="button" onClick={() => patch({ accent: hex })} aria-pressed={on} className={'flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-semibold ' + (on ? 'border-slate-900 bg-slate-100' : 'border-slate-300 bg-white')}>
+              <span className="inline-block h-4 w-4 rounded-full border border-black/10" style={{ background: hex || '#3a86c8' }} />{n}</button>); })}</div>
+          <p className="mt-1 text-xs text-slate-500">Changes the headings, lines and boxes on every prescription you print. Sky blue is the standard.</p></div>
         <div><span className="lbl">Text size</span><div className="flex gap-2"><Chip active={L.fontScale === 'normal'} onClick={() => patch({ fontScale: 'normal' })}>Normal</Chip><Chip active={L.fontScale === 'large'} onClick={() => patch({ fontScale: 'large' })}>Large</Chip></div></div>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <Sw k="genericCaps" label="Generic names in CAPITAL LETTERS" hint="NMC: legibly and preferably in capitals" />
