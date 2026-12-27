@@ -210,9 +210,9 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
   /* optional left panel: services, special interests, appointment number, a note (switched on in Settings; never on a pre-printed letterhead) */
   const sideCfg = clinic.side;
   const sideLines = (t: string) => (t || '').split(/\n+/).map((x) => x.trim()).filter(Boolean).slice(0, 14);
-  const sideForced = ST === 'sidebar' && !LH;
-  const sideSvc = (sideCfg?.on || sideForced) && !LH ? sideLines(sideCfg?.services || (sideForced ? DEF_SVC : '')) : [];
-  const sideInt = (sideCfg?.on || sideForced) && !LH ? sideLines(sideCfg?.interest || '') : [];
+  const sideForced = ST === 'sidebar' && !LH; // the Sidebar style is the only switch
+  const sideSvc = sideForced ? sideLines(sideCfg?.services || (sideForced ? DEF_SVC : '')) : [];
+  const sideInt = sideForced ? sideLines(sideCfg?.interest || '') : [];
   const SIDE = sideSvc.length > 0 || sideInt.length > 0;
   const qrBody = SIDE ? [] : qrList;
   const qsEst = (qrBody.length > 1 ? 11.5 : 13) * (dense ? 0.88 : 1);
@@ -251,7 +251,7 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
     const ph = cPhones[0] || dPhones[0] || '';
     if (ph) {
       by -= 11.5; doc.setFillColor(...NAVY); doc.roundedRect(x + 3, by, w - 6, 11.5, 2, 2, 'F');
-      font('normal', 6.8, [200, 226, 224]); doc.text(T('Call for appointment', 'अपॉइंटमेंट के लिए'), cx, by + 4.4, { align: 'center' });
+      if (lang === 'hi') { const b = hiBlock('अपॉइंटमेंट के लिए', w - 8, 6.8, [200, 226, 224]); doc.addImage(b.url, 'PNG', cx - b.w / 2, by + 1.2, b.w, b.h, undefined, 'FAST'); } else { font('normal', 6.8, [200, 226, 224]); doc.text('Call for appointment', cx, by + 4.4, { align: 'center' }); }
       font('bold', 8.6, [255, 255, 255]); doc.text(clean(ph), cx, by + 8.9, { align: 'center' }); by -= 3;
     }
     /* QR codes: centred, caption under each */
@@ -270,7 +270,10 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
     }
     /* top down: a teal tag per list, bullets under it */
     let sy = top + 4;
-    const tag = (t: string) => { font('bold', 7.6, [255, 255, 255]); const tw = doc.getTextWidth(clean(t)) + 6; doc.setFillColor(...TEAL); doc.roundedRect(x + 3, sy, tw, 5, 1.4, 1.4, 'F'); doc.text(clean(t), x + 6, sy + 3.5); sy += 7.6; };
+    const tag = (t: string) => {
+      if (DEV.test(t)) { const b = hiBlock(t, w - 8, 7.6, [255, 255, 255], true); const tw = Math.min(w - 6, b.w + 6); doc.setFillColor(...TEAL); doc.roundedRect(x + 3, sy, tw, Math.max(5, b.h + 1.6), 1.4, 1.4, 'F'); doc.addImage(b.url, 'PNG', x + 6, sy + 0.8, b.w, b.h, undefined, 'FAST'); sy += Math.max(5, b.h + 1.6) + 2.6; return; }
+      font('bold', 7.6, [255, 255, 255]); const tw = doc.getTextWidth(clean(t)) + 6; doc.setFillColor(...TEAL); doc.roundedRect(x + 3, sy, tw, 5, 1.4, 1.4, 'F'); doc.text(clean(t), x + 6, sy + 3.5); sy += 7.6;
+    };
     const item = (t: string) => {
       const iw = w - 10;
       if (DEV.test(t)) { const b = hiBlock(t, iw, 8, NAVY, false); doc.setFillColor(...TEAL); doc.circle(x + 5, sy + 1.7, 0.7, 'F'); doc.addImage(b.url, 'PNG', x + 7.4, sy, b.w, b.h, undefined, 'FAST'); sy += b.h + 1.4; return; }

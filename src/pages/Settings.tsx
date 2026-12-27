@@ -347,21 +347,22 @@ function ClinicEditor({ c, isDefault, canDelete }: { c: Clinic; isDefault: boole
         <Field label="WhatsApp for patient queries (optional)"><input className="field" type="tel" value={d.whatsapp || ''} onChange={(e) => set({ whatsapp: e.target.value })} placeholder="Printed as: For any problem, WhatsApp …" /></Field>
         <Field label="Appointment note (optional)" className="sm:col-span-2"><textarea className="field" rows={2} value={d.appointmentNote || ''} onChange={(e) => set({ appointmentNote: e.target.value })} placeholder="e.g. Call 7 days before the follow-up date to confirm your appointment. Booking time 11 AM - 4 PM." /></Field>
         <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 sm:col-span-2">
-          <label className="flex items-center gap-2 text-sm font-bold"><input type="checkbox" checked={!!d.side?.on} onChange={(e) => set({ side: { services: '', interest: '', note: '', ...d.side, on: e.target.checked } })} /> Side panel on the prescription (services, special interest)</label>
-          <div className="mt-1 text-xs text-slate-500">A narrow panel on the left of the page. Off keeps the prescription full width. It is not printed on your own pre-printed letterhead.</div>
-          {d.side?.on && (
+          <div className="text-sm font-bold">Services on the prescription</div>
+          <div className="mt-1 text-xs text-slate-500">Printed in the left panel when you choose the Sidebar style in the Prescription tab (Prescription layout). Not printed on your own pre-printed letterhead.</div>
+          {(() => { const sd = d.side || { on: false, services: '', interest: '', note: '' }; return (
+          
             <div className="mt-3 space-y-4">
               <div><div className="mb-1.5 text-sm font-bold">Services <span className="font-medium text-slate-500">(tap to add, or type one per line; about 6 to 10 reads best)</span></div>
-                <div className="mb-2 flex flex-wrap gap-1.5">{SIDE_SERVICES.map((l) => <Chip key={l} active={sideHas(d.side!.services, l)} onClick={() => set({ side: { ...d.side!, services: sideToggle(d.side!.services, l) } })}>{l}</Chip>)}</div>
-                <textarea className="field" rows={5} value={d.side.services} onChange={(e) => set({ side: { ...d.side!, services: e.target.value } })} placeholder="Or type your own, one per line" />
+                <div className="mb-2 flex flex-wrap gap-1.5">{SIDE_SERVICES.map((l) => <Chip key={l} active={sideHas(sd.services, l)} onClick={() => set({ side: { ...sd, services: sideToggle(sd.services, l) } })}>{l}</Chip>)}</div>
+                <textarea className="field" rows={5} value={sd.services} onChange={(e) => set({ side: { ...sd, services: e.target.value } })} placeholder="Or type your own, one per line" />
               </div>
               <div><div className="mb-1.5 text-sm font-bold">Special interest <span className="font-medium text-slate-500">(tap to add, optional)</span></div>
-                <div className="mb-2 flex flex-wrap gap-1.5">{SIDE_INTEREST.map((l) => <Chip key={l} active={sideHas(d.side!.interest, l)} onClick={() => set({ side: { ...d.side!, interest: sideToggle(d.side!.interest, l) } })}>{l}</Chip>)}</div>
-                <textarea className="field" rows={3} value={d.side.interest} onChange={(e) => set({ side: { ...d.side!, interest: e.target.value } })} placeholder="Or type your own, one per line" />
+                <div className="mb-2 flex flex-wrap gap-1.5">{SIDE_INTEREST.map((l) => <Chip key={l} active={sideHas(sd.interest, l)} onClick={() => set({ side: { ...sd, interest: sideToggle(sd.interest, l) } })}>{l}</Chip>)}</div>
+                <textarea className="field" rows={3} value={sd.interest} onChange={(e) => set({ side: { ...sd, interest: e.target.value } })} placeholder="Or type your own, one per line" />
               </div>
-              <Field label="Small note at the bottom (optional)" className="sm:col-span-2"><input className="field" value={d.side.note} onChange={(e) => set({ side: { ...d.side!, note: e.target.value } })} placeholder="e.g. Valid for 3 days only" /></Field>
+              <Field label="Small note at the bottom (optional)" className="sm:col-span-2"><input className="field" value={sd.note} onChange={(e) => set({ side: { ...sd, note: e.target.value } })} placeholder="e.g. Valid for 3 days only" /></Field>
             </div>
-          )}
+          ); })()}
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-3">
