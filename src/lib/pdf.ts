@@ -49,7 +49,7 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
   const { jsPDF } = await import('jspdf');
   const doc = new jsPDF({ unit: 'mm', format: 'a4', compress: true });
   doc.setProperties({ title: `Prescription - ${rx.patient.name || 'Patient'}`, author: drName(snap.doctor.fullName) || 'MedScript', creator: 'MedScript' });
-  const PW = 210, PH = 297, M = 14, CW = PW - 2 * M;
+  const PW = 210, PH = 297; const M0 = 14, CW0 = PW - 2 * M0; let M = M0, CW = CW0; const RX = PW - M0;
   const L = snap.layout;
   const sc = (L.fontScale === 'large' ? 1.1 : 1) * fit;
   const clinic = snap.clinic;
@@ -134,7 +134,7 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
     if (LH) { y = LH.top + 1; return; }
     doc.setFillColor(...NAVY); doc.rect(0, 0, PW, 1.6, 'F'); doc.setFillColor(...TEAL); doc.rect(0, 1.6, PW, 0.8, 'F');
     const top = dense ? 8 : 11;
-    const rule = (yy: number) => { doc.setDrawColor(...TEAL); doc.setLineWidth(0.5); doc.line(M, yy, PW - M, yy); };
+    const rule = (yy: number) => { doc.setDrawColor(...TEAL); doc.setLineWidth(0.5); doc.line(M, yy, RX, yy); };
     // doctor lines
     const docLines: { t: string; st: 'bold' | 'normal'; sz: number; col: [number, number, number]; cs?: number; gap?: number }[] = [];
     const nm = clean(drName(snap.doctor.fullName)) || 'Doctor name not set';
@@ -163,7 +163,7 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
     // doctor block (right when a clinic is shown, otherwise left)
     let ry = top;
     const align = hasClinic ? 'right' : 'left';
-    const rxPos = hasClinic ? PW - M : M;
+    const rxPos = hasClinic ? RX : M;
     docLines.forEach((l) => {
       font(l.st, l.sz, l.col);
       wrap(l.t, dw).forEach((ln) => { if (l.cs) { const w = doc.getTextWidth(ln) + l.cs * 0.3528 * ln.length; doc.text(ln, align === 'right' ? rxPos - w : rxPos, ry + l.sz * 0.3528 * 0.9, { charSpace: l.cs * 0.3528 }); } else doc.text(ln, rxPos, ry + l.sz * 0.3528 * 0.9, { align }); ry += lh(l.sz) * 0.95; });
@@ -176,8 +176,8 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
     y = LH ? LH.top + 1 : 10;
     if (!LH) { doc.setFillColor(...NAVY); doc.rect(0, 0, PW, 1.6, 'F'); doc.setFillColor(...TEAL); doc.rect(0, 1.6, PW, 0.8, 'F'); }
     font('bold', 9, NAVY); doc.text(clean(drName(snap.doctor.fullName)), M, y + 3);
-    font('normal', 8.5, GREY); doc.text(clean(`Patient: ${rx.patient.name} ${rx.patient.pid ? '(' + rx.patient.pid + ')' : ''} - continued`), PW - M, y + 3, { align: 'right' });
-    doc.setDrawColor(...BLUE); doc.setLineWidth(0.5); doc.line(M, y + 6, PW - M, y + 6);
+    font('normal', 8.5, GREY); doc.text(clean(`Patient: ${rx.patient.name} ${rx.patient.pid ? '(' + rx.patient.pid + ')' : ''} - continued`), RX, y + 3, { align: 'right' });
+    doc.setDrawColor(...BLUE); doc.setLineWidth(0.5); doc.line(M, y + 6, RX, y + 6);
     y += 10;
   };
 
@@ -189,15 +189,80 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
   const sealH = showSeal && sealSize ? sealW * (sealSize.h / sealSize.w) : 0;
   // dense lists reserve only the height the stamp, signature and QR codes really use (the usual margins are kept for short ones)
   const sigHmm = showSig && sigSize ? Math.min(20, Math.min(snap.signature.widthMm, 60) * (sigSize.h / sigSize.w)) : 0;
-  const qsEst = (qrList.length > 1 ? 11.5 : 13) * (dense ? 0.88 : 1);
-  const BLOCK_H = dense ? Math.max(24, sealH + 4, sigHmm + 13, qrList.length ? qsEst + 9 : 0) + (LH ? 4 : 0) : Math.max(34, sealH + 10, qrList.length ? 30 : 0);
+  /* optional left panel: services, special interests, appointment number, a note (switched on in Settings; never on a pre-printed letterhead) */
+  const sideCfg = clinic.side;
+  const sideLines = (t: string) => (t || '').split(/\n+/).map((x) => x.trim()).filter(Boolean).slice(0, 14);
+  const sideSvc = sideCfg?.on && !LH ? sideLines(sideCfg.services) : [];
+  const sideInt = sideCfg?.on && !LH ? sideLines(sideCfg.interest) : [];
+  const SIDE = sideSvc.length > 0 || sideInt.length > 0;
+  const qrBody = SIDE ? [] : qrList;
+  const qsEst = (qrBody.length > 1 ? 11.5 : 13) * (dense ? 0.88 : 1);
+  const BLOCK_H = dense ? Math.max(24, sealH + 4, sigHmm + 13, qrBody.length ? qsEst + 9 : 0) + (LH ? 4 : 0) : Math.max(34, sealH + 10, qrBody.length ? 30 : 0);
   const limitNormal = () => PH - FOOT;
   // how much room the content used on each finished page, so a too-long prescription can be rescaled in one go
   let pageStart = 0, usedPrev = 0;
-  const turnPage = () => { usedPrev += limitNormal() - pageStart; doc.addPage(); drawContHeader(); pageStart = y; };
+  const turnPage = () => { usedPrev += limitNormal() - pageStart; doc.addPage(); M = M0; CW = CW0; drawContHeader(); pageStart = y; };
   function ensure(h: number) {
     if (y + h > limitNormal()) turnPage();
   }
+
+  const SW = 34, SGAP = 4;
+  /* with the side panel on, the QR codes stand in the panel (one under another), so the bottom of the page keeps its room for the signature */
+  const qrSide = SIDE ? qrList : [];
+  const qrCap = (kind: string, n: number) => ({
+    guide: n > 1 ? T('Scan: your condition guide', 'स्कैन करें: बीमारी की जानकारी') : T('Scan to learn about your condition', 'अपनी बीमारी के बारे में जानने के लिए स्कैन करें'),
+    map: T('Scan: clinic location', 'स्कैन करें: क्लिनिक का पता'),
+    wa: T('Scan: WhatsApp for appointment', 'स्कैन करें: WhatsApp पर अपॉइंटमेंट'),
+    book: T('Scan: book your next visit', 'स्कैन करें: अगली अपॉइंटमेंट बुक करें'),
+    custom: (snap.doctor.qrCustom?.caption || '').trim() || T('Scan for more information', 'अधिक जानकारी के लिए स्कैन करें'),
+  } as Record<string, string>)[kind] || '';
+  const drawSide = (top: number, withQr: boolean) => {
+    if (!SIDE) return;
+    const x = M0, w = SW, bottom = PH - FOOT - 1;
+    doc.setDrawColor(...TEAL); doc.setLineWidth(0.3); doc.roundedRect(x, top, w, bottom - top, 2.5, 2.5, 'S');
+    const cx = x + w / 2;
+    /* bottom up: note, appointment number */
+    let by = bottom - 3;
+    const note = (sideCfg?.note || '').trim();
+    if (note) {
+      if (DEV.test(note)) { const b = hiBlock(note, w - 8, 6.8, GREY, false); by -= b.h; doc.addImage(b.url, 'PNG', x + 4, by, b.w, b.h, undefined, 'FAST'); }
+      else { font('italic', 6.8, GREY); const nl = wrap(note, w - 8); by -= nl.length * 3; nl.forEach((l, i) => doc.text(l, cx, by + 2.4 + i * 3, { align: 'center' })); }
+      by -= 2;
+    }
+    const ph = cPhones[0] || dPhones[0] || '';
+    if (ph) {
+      by -= 11.5; doc.setFillColor(...NAVY); doc.roundedRect(x + 3, by, w - 6, 11.5, 2, 2, 'F');
+      font('normal', 6.8, [200, 226, 224]); doc.text(T('Call for appointment', 'अपॉइंटमेंट के लिए'), cx, by + 4.4, { align: 'center' });
+      font('bold', 8.6, [255, 255, 255]); doc.text(clean(ph), cx, by + 8.9, { align: 'center' }); by -= 3;
+    }
+    /* QR codes: centred, caption under each */
+    const nq = withQr ? qrSide.length : 0;
+    let qTop = by;
+    if (nq) {
+      const qs = Math.min(13, Math.max(11, (by - top) * 0.09)); const blockH = qs + 7.6;
+      qTop = by - nq * blockH - 1;
+      qrSide.forEach((q, i) => {
+        const qy = qTop + 1 + i * blockH;
+        doc.addImage(q.url, 'PNG', cx - qs / 2, qy + 1.6, qs, qs, undefined, 'FAST');
+        const cap = qrCap(q.kind, nq), cwid = w - 9, cyy = qy + qs + 2.4;
+        if (lang === 'hi') { const b = hiBlock(cap, cwid, 6.2, GREY); doc.addImage(b.url, 'PNG', cx - b.w / 2, cyy, b.w, b.h, undefined, 'FAST'); }
+        else { font('normal', 6.2, GREY); wrap(cap, cwid).slice(0, 2).forEach((l, k) => doc.text(l, cx, cyy + 1.8 + k * 2.6, { align: 'center' })); }
+      });
+    }
+    /* top down: a teal tag per list, bullets under it */
+    let sy = top + 4;
+    const tag = (t: string) => { font('bold', 7.6, [255, 255, 255]); const tw = doc.getTextWidth(clean(t)) + 6; doc.setFillColor(...TEAL); doc.roundedRect(x + 3, sy, tw, 5, 1.4, 1.4, 'F'); doc.text(clean(t), x + 6, sy + 3.5); sy += 7.6; };
+    const item = (t: string) => {
+      const iw = w - 10;
+      if (DEV.test(t)) { const b = hiBlock(t, iw, 8, NAVY, false); doc.setFillColor(...TEAL); doc.circle(x + 5, sy + 1.7, 0.7, 'F'); doc.addImage(b.url, 'PNG', x + 7.4, sy, b.w, b.h, undefined, 'FAST'); sy += b.h + 1.4; return; }
+      font('normal', 7.8, NAVY); const ls = wrap(t, iw);
+      doc.setFillColor(...TEAL); doc.circle(x + 5, sy + 1.6, 0.7, 'F');
+      ls.forEach((l, i) => { doc.text(l, x + 7.4, sy + 2.6 + i * 3.5); }); sy += ls.length * 3.5 + 1.4;
+    };
+    if (sideSvc.length) { tag(T('Services', 'सेवाएं')); sideSvc.forEach(item); sy += 3; }
+    if (sideInt.length) { tag(T('Special interest', 'विशेष रुचि')); sideInt.forEach(item); }
+  };
+  const shiftBody = () => { if (SIDE) { M = M0 + SW + SGAP; CW = PW - M0 - M; } };
 
   drawHeader(); pageStart = y; const firstStart = y;
 
@@ -215,18 +280,21 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
     doc.setFillColor(...SURFACE); doc.roundedRect(M, y, CW, h, 1.6, 1.6, 'F');
     doc.setFillColor(...TEAL); doc.roundedRect(M, y, 1.3, h, 0.6, 0.6, 'F');
     font('bold', 6.2 * sc, [120, 132, 150]);
-    doc.text('PATIENT', M + 4.5, y + 3.9); doc.text('AGE / SEX', M + 86, y + 3.9); doc.text('PATIENT ID', M + 122, y + 3.9); doc.text('DATE', PW - M - 3, y + 3.9, { align: 'right' });
+    doc.text('PATIENT', M + 4.5, y + 3.9); doc.text('AGE / SEX', M + 86 * CW / CW0, y + 3.9); doc.text('PATIENT ID', M + 122 * CW / CW0, y + 3.9); doc.text('DATE', RX - 3, y + 3.9, { align: 'right' });
     let yy = y + 8.9;
     if (DEV.test(p.name)) { let np = 10.5 * sc, b = hiBlock(p.name, 78, np, NAVY, true); while (b.h > np * 0.3528 * 1.75 && np > 6.5) { np -= 0.5; b = hiBlock(p.name, 78, np, NAVY, true); } doc.addImage(b.url, 'PNG', M + 4.5, yy - 4.4, b.w, b.h, undefined, 'FAST'); } else { let nt = 11 * sc; const nm = clean(p.name || 'Patient name not entered'); font('bold', nt, NAVY); while (doc.getTextWidth(nm) > 78 && nt > 6.5) { nt -= 0.5; font('bold', nt, NAVY); } doc.text(nm, M + 4.5, yy); }
     font('bold', 9.6 * sc, NAVY);
-    doc.text(clean(ageSex), M + 86, yy);
-    doc.text(clean(p.pid || '-'), M + 122, yy);
-    font('bold', 9.6 * sc, NAVY); doc.text(when, PW - M - 3, yy, { align: 'right' });
+    doc.text(clean(ageSex), M + 86 * CW / CW0, yy);
+    doc.text(clean(p.pid || '-'), M + 122 * CW / CW0, yy);
+    font('bold', 9.6 * sc, NAVY); doc.text(when, RX - 3, yy, { align: 'right' });
     yy += 5;
     if (row2.length) { font('normal', 8.5 * sc, GREY); doc.text(clean(row2.join('     ')), M + 4.5, yy); yy += 4.6; }
     if (allergy) { font(noAllergy ? 'normal' : 'bold', 8.5 * sc, noAllergy ? GREY : RED); wrap(allergy, CW - 8).forEach((l) => { doc.text(l, M + 4.5, yy); yy += lh(8.5 * sc); }); }
     y += h + 3;
   }
+
+  /* the side panel starts under the full-width patient strip */
+  if (SIDE) { drawSide(y, true); shiftBody(); }
 
   /* ---------- clinical: compact label/value rows, trauma ticks, marked body figure ---------- */
   const figW = body ? body.w + 4 : 0;
@@ -288,7 +356,7 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
   { const wl = woundLine(rx); if (wl) row('Wound', wl + (rx.wound?.pins?.length ? '  (marked on figure)' : '')); }
   if (rx.print.notes) row('Notes', c.notes);
   if (body && doc.getNumberOfPages() === pageAtClin) {
-    doc.addImage(body.url, 'PNG', PW - M - body.w, yClin, body.w, body.h, undefined, 'FAST');
+    doc.addImage(body.url, 'PNG', RX - body.w, yClin, body.w, body.h, undefined, 'FAST');
     y = Math.max(y, yClin + body.h + 1);
   }
   y += 1;
@@ -297,7 +365,7 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
   if (rx.items.length) {
     ensure(22);
     font('bolditalic', 17 * sc, TEAL); doc.text('Rx', M, y + 6);
-    doc.setDrawColor(210, 218, 228); doc.setLineWidth(0.25); doc.line(M + 12, y + 5, PW - M, y + 5);
+    doc.setDrawColor(210, 218, 228); doc.setLineWidth(0.25); doc.line(M + 12, y + 5, RX, y + 5);
     y += 9.5;
     const showIns = rx.showInstr !== false;
     /* few medicines: larger text so the page does not look empty */
@@ -308,7 +376,7 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
     // column layout: Medicine | Dosage | Timing and duration | Qty (inner width w0 starts at M + 7)
     const w0 = CW - 7, cA = M + 7, cB = cA + w0 * 0.385, cC = cA + w0 * 0.545, wA = w0 * 0.365, wB = w0 * 0.15, wC = w0 * 0.3, cD = cA + w0;
     { ensure(6); font('bold', 7.2 * sc, TEAL); const hy = y + 2.4; doc.text('Medicine', cA, hy); doc.text('Dosage', cB, hy); doc.text('Timing  ·  Duration', cC, hy); doc.text('Qty', cD, hy, { align: 'right' });
-      doc.setDrawColor(190, 205, 218); doc.setLineWidth(0.25); doc.line(M, y + 3.4, PW - M, y + 3.4); y += 4.8; }
+      doc.setDrawColor(190, 205, 218); doc.setLineWidth(0.25); doc.line(M, y + 3.4, RX, y + 3.4); y += 4.8; }
     rx.items.forEach((it, idx) => {
       const t = itemTitle(it, L.nameDisplay, L.genericCaps);
       const indent = M + 7, w = CW - 7;
@@ -376,7 +444,7 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
       }
       if (insText) { if (lang === 'hi') hiPara(insText, indent, w - 2, 8.8 * sc * ms, [70, 82, 100], false); else para(insText, indent, w - 2, 'italic', 8.5 * sc * ms, [70, 82, 100]); }
       y += (dense ? 1.5 : 1.7 + (ms - 1) * 6) * Math.min(1, 0.5 + fit / 2);
-      if (idx < rx.items.length - 1) { try { doc.setDrawColor(215, 222, 232); doc.setLineWidth(0.2); (doc as any).setLineDashPattern([0.6, 0.9], 0); doc.line(indent, y - 0.9, PW - M, y - 0.9); (doc as any).setLineDashPattern([], 0); } catch { /* cosmetic */ } }
+      if (idx < rx.items.length - 1) { try { doc.setDrawColor(215, 222, 232); doc.setLineWidth(0.2); (doc as any).setLineDashPattern([0.6, 0.9], 0); doc.line(indent, y - 0.9, RX, y - 0.9); (doc as any).setLineDashPattern([], 0); } catch { /* cosmetic */ } }
     });
     lhK = lhSave[0]; hiK = lhSave[1];
     y += 0.5;
@@ -388,7 +456,7 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
   const flags = (c.redFlags || '').trim();
   if (advice.length || secs.length || flags) {
     ensure(12);
-    font('bold', 8 * sc, TEAL); doc.text('ADVICE', M, y + 2.8); doc.setDrawColor(210, 218, 228); doc.setLineWidth(0.25); doc.line(M + 15, y + 2.1, PW - M, y + 2.1); y += 4.6;
+    font('bold', 8 * sc, TEAL); doc.text('ADVICE', M, y + 2.8); doc.setDrawColor(210, 218, 228); doc.setLineWidth(0.25); doc.line(M + 15, y + 2.1, RX, y + 2.1); y += 4.6;
     const LW = 29;
     const put = (text: string, x: number, w: number, size: number, color: [number, number, number], bold: boolean) => {
       if (DEV.test(text)) hiPara(text, x, w, size, color, bold, 0.3); else para(text, x, w, bold ? 'bold' : 'normal', size, color, 0.3);
@@ -457,9 +525,9 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
   const sigBottom = PH - FOOT;
   const lineY = sigBottom - 11;
   const colW = 60, gap = 9;
-  let sigLeft = PW - M - colW, sealX = 0;
+  let sigLeft = RX - colW, sealX = 0;
   if (showSeal) {
-    if (L.sealLeft) sealX = sigLeft - gap - sealW; else { sealX = PW - M - sealW; sigLeft = sealX - gap - colW; }
+    if (L.sealLeft) sealX = sigLeft - gap - sealW; else { sealX = RX - sealW; sigLeft = sealX - gap - colW; }
   }
   const sigRight = sigLeft + colW;
   if (showSig && sigSize) {
@@ -481,8 +549,8 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
     doc.text(clean('Reg. No.: ' + snap.doctor.regNo + (snap.doctor.regCouncil ? ' (' + snap.doctor.regCouncil + ')' : '')), cx, imgTop - 2, { align: 'center' });
   }
   if (showSeal && sealSize) try { doc.addImage(sealUrl, 'PNG', sealX + snap.seal.offsetX, sealBottom - sealH + snap.seal.offsetY, sealW, sealH, undefined, 'FAST'); } catch { /* unreadable seal image: skip it */ }
-  if (qrList.length) {
-    const n = qrList.length, qs = (n > 1 ? 11.5 : 13) * (dense ? 0.88 : 1), qy = sigBottom - qs - 7;
+  if (qrBody.length) {
+    const n = qrBody.length, qs = (n > 1 ? 11.5 : 13) * (dense ? 0.88 : 1), qy = sigBottom - qs - 7;
     const avail0 = Math.max(24, Math.min(showSeal ? sealX : sigLeft, sigLeft) - M - 3);
     const cw = n > 1 ? Math.min(23, avail0 / n) : avail0;
     const caps = {
@@ -493,7 +561,7 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
       custom: (snap.doctor.qrCustom?.caption || '').trim() || T('Scan for more information', 'अधिक जानकारी के लिए स्कैन करें'),
     };
     const yy0 = y;
-    qrList.forEach((q, i) => {
+    qrBody.forEach((q, i) => {
       const qx = M + i * cw;
       doc.addImage(q.url, 'PNG', qx, qy, qs, qs, undefined, 'FAST');
       const cap = caps[q.kind], w = cw - 1.5;
@@ -506,6 +574,7 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
 
   /* ---------- footers & watermark ---------- */
   const total = doc.getNumberOfPages();
+  M = M0; CW = CW0;
   for (let i = 1; i <= total; i++) {
     doc.setPage(i);
     if (opts.draft) {
@@ -521,14 +590,14 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
       /* the letterhead prints its own footer: only a small Rx / page line just above that area */
       const fy = PH - FB - 1.5;
       doc.text(clean(left), M, fy);
-      if (total > 1) doc.text(`Page ${i} of ${total}`, PW - M, fy, { align: 'right' });
+      if (total > 1) doc.text(`Page ${i} of ${total}`, RX, fy, { align: 'right' });
       continue;
     }
-    doc.setDrawColor(210, 218, 228); doc.setLineWidth(0.25); doc.line(M, PH - 12, PW - M, PH - 12);
+    doc.setDrawColor(210, 218, 228); doc.setLineWidth(0.25); doc.line(M, PH - 12, RX, PH - 12);
     doc.text(clean(left), M, PH - 8);
     const brand = !opts.draft && snap.doctor.showBrand !== false ? 'Made with MedScript \u00B7 medscript.co.in' : '';
     const right = [total > 1 ? `Page ${i} of ${total}` : '', brand].filter(Boolean).join('   |   ');
-    if (right) { font('normal', 7, GREY); doc.text(right, PW - M, PH - 8, { align: 'right' }); font('normal', 7.5, GREY); }
+    if (right) { font('normal', 7, GREY); doc.text(right, RX, PH - 8, { align: 'right' }); font('normal', 7.5, GREY); }
     const addr = [clinic.name, clinic.address].filter((x) => x && x.trim()).join(', ');
     if (addr) { let fs = 7.8; font('bold', fs, NAVY); while (fs > 5.8 && doc.getTextWidth(clean(addr)) > CW) { fs -= 0.2; font('bold', fs, NAVY); } doc.text(clean(addr), PW / 2, PH - 4.2, { align: 'center', maxWidth: CW }); }
     if (L.footerNote.trim()) { font('italic', 7, GREY); doc.text(clean(L.footerNote), PW / 2, PH - 8, { align: 'center', maxWidth: 80 }); }
