@@ -1,3 +1,4 @@
+import { sideLang } from '../data/sideTerms';
 import { fmtAge, fmtAgePdf } from './age';
 import { splitHistory } from '../data/exam';
 import { rxAssessText } from './assess';
@@ -35,7 +36,7 @@ function setAccent(hex?: string) {
 const clean = (s: string) => (s || '').replace(/[^\x09\x0A\x20-\x7E\xA0-\xFF–—‘’“”•…]/g, '').replace(/→/g, '->');
 import { adviceHi } from '../data/advice';
 import { SEC_BY, secText } from '../data/adviceSecs';
-const DEF_SVC = 'Fracture & Trauma Care\nJoint Replacement\nLigament Injury\nArthroscopy\nSports Injuries\nHand & Wrist Surgery\nDeformity Correction\nPhysiotherapy & Rehab';
+const DEF_SVC = ['Fracture & Trauma Care', 'Joint Replacement (Knee / Hip)', 'Ligament Injury (ACL / PCL)', 'Arthroscopy (Knee / Shoulder)', 'Sports Injuries', 'Hand & Wrist Surgery', 'Deformity Correction', 'Physiotherapy & Rehab'].join('\n');
 const DEV = /[\u0900-\u097F]/;
 const FORM_PREFIX: Record<string, string> = { Tablet: 'TAB.', Capsule: 'CAP.', Syrup: 'SYP.', Suspension: 'SUSP.', Injection: 'INJ.', Gel: 'GEL', Cream: 'CREAM', Ointment: 'OINT.', Drops: 'DROPS', Sachet: 'SACHET', Powder: 'POWDER', Lotion: 'LOTION', Spray: 'SPRAY', Patch: 'PATCH', Inhaler: 'INHALER' };
 const drName = (n: string) => (!n.trim() ? '' : /^dr\.?\s/i.test(n) ? n.trim() : 'Dr. ' + n.trim());
@@ -211,7 +212,7 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
   const sigHmm = showSig && sigSize ? Math.min(20, Math.min(snap.signature.widthMm, 60) * (sigSize.h / sigSize.w)) : 0;
   /* optional left panel: services, special interests, appointment number, a note (switched on in Settings; never on a pre-printed letterhead) */
   const sideCfg = clinic.side;
-  const sideLines = (t: string) => (t || '').split(/\n+/).map((x) => x.trim()).filter(Boolean).slice(0, 14);
+  const sideLines = (t: string) => (t || '').split(/\n+/).map((x) => sideLang(x.trim(), lang)).filter(Boolean).slice(0, 14);
   const sideForced = ST === 'sidebar' && !LH; // the Sidebar style is the only switch
   const sideSvc = sideForced ? sideLines(sideCfg?.services || (sideForced ? DEF_SVC : '')) : [];
   const sideInt = sideForced ? sideLines(sideCfg?.interest || '') : [];
