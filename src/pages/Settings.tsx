@@ -309,6 +309,12 @@ function ClinicsCard({ s }: { s: AppSettings }) {
     </>
   );
 }
+const SIDE_SERVICES = ['Fracture & Trauma Care', 'Joint Replacement (Knee / Hip)', 'Ligament Injury (ACL / PCL)', 'Arthroscopy (Knee / Shoulder)', 'Hand & Wrist Surgery', 'Deformity Correction', 'Sports Injuries', 'Spine & Back Pain', 'Bone & Joint Pain', 'Meniscus Tear', 'Rotator Cuff Tear', 'Foot & Ankle Surgery', 'Paediatric Orthopaedics', 'Osteoporosis Care', 'Plaster & Splints', 'Physiotherapy & Rehab'];
+const SIDE_INTEREST = ['Shoulder & Knee Surgery', 'Arthroscopy', 'Joint Replacement', 'Sports Medicine', 'Revision Joint Surgery', 'Complex Trauma', 'Pelvis & Acetabulum', 'Hip Preservation', 'Foot & Ankle', 'Hand & Microsurgery', 'Limb Reconstruction', 'Paediatric Orthopaedics'];
+/** tap a chip: its line is added to the box, tap again and it is removed */
+const sideHas = (t: string, l: string) => t.split(/\n+/).map((x) => x.trim().toLowerCase()).includes(l.toLowerCase());
+const sideToggle = (t: string, l: string) => { const ls = t.split(/\n+/).map((x) => x.trim()).filter(Boolean); return (sideHas(t, l) ? ls.filter((x) => x.toLowerCase() !== l.toLowerCase()) : [...ls, l]).join('\n'); };
+
 function ClinicEditor({ c, isDefault, canDelete }: { c: Clinic; isDefault: boolean; canDelete: boolean }) {
   const toast = useToast();
   const [d, setD] = useState(c);
@@ -332,6 +338,23 @@ function ClinicEditor({ c, isDefault, canDelete }: { c: Clinic; isDefault: boole
         <Field label="Google Maps link (optional)" hint="Paste the Share link from Google Maps for an exact pin. If empty, the location QR is made from the address." className="sm:col-span-2"><input className="field" value={d.mapsUrl || ''} onChange={(e) => set({ mapsUrl: e.target.value.trim() })} placeholder="https://maps.app.goo.gl/…" /></Field>
         <Field label="WhatsApp for patient queries (optional)"><input className="field" type="tel" value={d.whatsapp || ''} onChange={(e) => set({ whatsapp: e.target.value })} placeholder="Printed as: For any problem, WhatsApp …" /></Field>
         <Field label="Appointment note (optional)" className="sm:col-span-2"><textarea className="field" rows={2} value={d.appointmentNote || ''} onChange={(e) => set({ appointmentNote: e.target.value })} placeholder="e.g. Call 7 days before the follow-up date to confirm your appointment. Booking time 11 AM - 4 PM." /></Field>
+        <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 sm:col-span-2">
+          <label className="flex items-center gap-2 text-sm font-bold"><input type="checkbox" checked={!!d.side?.on} onChange={(e) => set({ side: { services: '', interest: '', note: '', ...d.side, on: e.target.checked } })} /> Side panel on the prescription (services, special interest)</label>
+          <div className="mt-1 text-xs text-slate-500">A narrow panel on the left of the page. Off keeps the prescription full width. It is not printed on your own pre-printed letterhead.</div>
+          {d.side?.on && (
+            <div className="mt-3 space-y-4">
+              <div><div className="mb-1.5 text-sm font-bold">Services <span className="font-medium text-slate-500">(tap to add, or type one per line; about 6 to 10 reads best)</span></div>
+                <div className="mb-2 flex flex-wrap gap-1.5">{SIDE_SERVICES.map((l) => <Chip key={l} active={sideHas(d.side!.services, l)} onClick={() => set({ side: { ...d.side!, services: sideToggle(d.side!.services, l) } })}>{l}</Chip>)}</div>
+                <textarea className="field" rows={5} value={d.side.services} onChange={(e) => set({ side: { ...d.side!, services: e.target.value } })} placeholder="Or type your own, one per line" />
+              </div>
+              <div><div className="mb-1.5 text-sm font-bold">Special interest <span className="font-medium text-slate-500">(tap to add, optional)</span></div>
+                <div className="mb-2 flex flex-wrap gap-1.5">{SIDE_INTEREST.map((l) => <Chip key={l} active={sideHas(d.side!.interest, l)} onClick={() => set({ side: { ...d.side!, interest: sideToggle(d.side!.interest, l) } })}>{l}</Chip>)}</div>
+                <textarea className="field" rows={3} value={d.side.interest} onChange={(e) => set({ side: { ...d.side!, interest: e.target.value } })} placeholder="Or type your own, one per line" />
+              </div>
+              <Field label="Small note at the bottom (optional)" className="sm:col-span-2"><input className="field" value={d.side.note} onChange={(e) => set({ side: { ...d.side!, note: e.target.value } })} placeholder="e.g. Valid for 3 days only" /></Field>
+            </div>
+          )}
+        </div>
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex h-24 w-40 items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 p-1">{d.logo ? <img src={d.logo} alt="Clinic logo" className="max-h-full max-w-full object-contain" /> : <span className="text-xs font-semibold text-slate-400">No logo</span>}</div>
