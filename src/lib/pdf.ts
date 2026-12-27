@@ -16,15 +16,26 @@ import { addDays, fmtDate, fmtDateTime, toISODate } from './util';
 import { printTests } from '../data/tests';
 
 const NAVY: [number, number, number] = [16, 36, 58];
-const BLUE: [number, number, number] = [37, 99, 235];
-const TEAL: [number, number, number] = [58, 134, 200]; // the accent: a soft sky blue
+let BLUE: [number, number, number] = [37, 99, 235];
+let TEAL: [number, number, number] = [58, 134, 200]; // the accent: a soft sky blue (the doctor can pick another in Settings)
 const GREY: [number, number, number] = [90, 100, 115];
 const RED: [number, number, number] = [198, 40, 40];
-const SURFACE: [number, number, number] = [243, 246, 250];
+let SURFACE: [number, number, number] = [243, 246, 250];
+type RGB = [number, number, number];
+let TINT1: RGB = [235, 246, 249], TINT2: RGB = [231, 241, 250], RULE: RGB = [150, 195, 205];
+const mix = (c: RGB, t: number): RGB => [Math.round(c[0] + (255 - c[0]) * t), Math.round(c[1] + (255 - c[1]) * t), Math.round(c[2] + (255 - c[2]) * t)];
+/** colours of the page follow the doctor's chosen accent; the standard sky blue keeps the original tints exactly */
+function setAccent(hex?: string) {
+  const m = /^#?([0-9a-f]{6})$/i.exec((hex || '').trim());
+  if (!m) { BLUE = [37, 99, 235]; TEAL = [58, 134, 200]; SURFACE = [243, 246, 250]; TINT1 = [235, 246, 249]; TINT2 = [231, 241, 250]; RULE = [150, 195, 205]; return; }
+  const n = parseInt(m[1], 16); const a: RGB = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  BLUE = a; TEAL = a; SURFACE = mix(a, 0.955); TINT1 = mix(a, 0.92); TINT2 = mix(a, 0.9); RULE = mix(a, 0.55);
+}
 
 const clean = (s: string) => (s || '').replace(/[^\x09\x0A\x20-\x7E\xA0-\xFF–—‘’“”•…]/g, '').replace(/→/g, '->');
 import { adviceHi } from '../data/advice';
 import { SEC_BY, secText } from '../data/adviceSecs';
+const DEF_SVC = 'Fracture & Trauma Care\nJoint Replacement\nLigament Injury\nArthroscopy\nSports Injuries\nHand & Wrist Surgery\nDeformity Correction\nPhysiotherapy & Rehab';
 const DEV = /[\u0900-\u097F]/;
 const FORM_PREFIX: Record<string, string> = { Tablet: 'TAB.', Capsule: 'CAP.', Syrup: 'SYP.', Suspension: 'SUSP.', Injection: 'INJ.', Gel: 'GEL', Cream: 'CREAM', Ointment: 'OINT.', Drops: 'DROPS', Sachet: 'SACHET', Powder: 'POWDER', Lotion: 'LOTION', Spray: 'SPRAY', Patch: 'PATCH', Inhaler: 'INHALER' };
 const drName = (n: string) => (!n.trim() ? '' : /^dr\.?\s/i.test(n) ? n.trim() : 'Dr. ' + n.trim());
@@ -50,8 +61,10 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
   const doc = new jsPDF({ unit: 'mm', format: 'a4', compress: true });
   doc.setProperties({ title: `Prescription - ${rx.patient.name || 'Patient'}`, author: drName(snap.doctor.fullName) || 'MedScript', creator: 'MedScript' });
   const PW = 210, PH = 297; const M0 = 14, CW0 = PW - 2 * M0; let M = M0, CW = CW0; const RX = PW - M0;
-  const L = snap.layout;
-  const sc = (L.fontScale === 'large' ? 1.1 : 1) * fit;
+  const L = snap.layout; setAccent(L.accent);
+  const ST = L.style || 'classic';
+  if (ST === 'minimal') { SURFACE = [249, 249, 249]; TINT1 = [249, 249, 249]; TINT2 = [249, 249, 249]; RULE = [190, 190, 190]; }
+  const sc = (L.fontScale === 'large' ? 1.1 : 1) * fit * (ST === 'compact' ? 0.93 : 1);
   const clinic = snap.clinic;
   /* printing on the clinic's own pre-printed letterhead: leave the header and footer areas blank */
   const lhCfg = clinic.letterhead;
@@ -130,15 +143,20 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
   const dPhones = phoneList(snap.doctor.phone, snap.doctor.morePhones);
   const cPhones = phoneList(clinic.phone, clinic.morePhones);
   const hasClinic = !!(clinic.name || clinic.address || cPhones.length || clinic.email || clinic.timings || clinic.logo);
+  const topBars = () => {
+    if (ST === 'modern') { doc.setFillColor(...TEAL); doc.rect(0, 0, PW, 6, 'F'); doc.setFillColor(...NAVY); doc.rect(0, 6, PW, 0.8, 'F'); }
+    else if (ST === 'minimal') { doc.setDrawColor(200, 200, 200); doc.setLineWidth(0.3); doc.line(M0, 6, PW - M0, 6); }
+    else { doc.setFillColor(...NAVY); doc.rect(0, 0, PW, 1.6, 'F'); doc.setFillColor(...TEAL); doc.rect(0, 1.6, PW, 0.8, 'F'); }
+  };
   const drawHeader = () => {
     if (LH) { y = LH.top + 1; return; }
-    doc.setFillColor(...NAVY); doc.rect(0, 0, PW, 1.6, 'F'); doc.setFillColor(...TEAL); doc.rect(0, 1.6, PW, 0.8, 'F');
-    const top = dense ? 8 : 11;
-    const rule = (yy: number) => { doc.setDrawColor(...TEAL); doc.setLineWidth(0.5); doc.line(M, yy, RX, yy); };
+    topBars();
+    const top = (dense ? 8 : 11) + (ST === 'modern' ? 3 : 0) - (ST === 'compact' ? 2 : 0);
+    const rule = (yy: number) => { doc.setDrawColor(...(ST === 'minimal' ? ([170, 170, 170] as RGB) : TEAL)); doc.setLineWidth(ST === 'minimal' ? 0.25 : ST === 'modern' ? 0.9 : 0.5); doc.line(M, yy, RX, yy); };
     // doctor lines
     const docLines: { t: string; st: 'bold' | 'normal'; sz: number; col: [number, number, number]; cs?: number; gap?: number }[] = [];
     const nm = clean(drName(snap.doctor.fullName)) || 'Doctor name not set';
-    docLines.push({ t: nm, st: 'bold', sz: 18 * sc, col: NAVY, gap: 1.2 });
+    docLines.push({ t: nm, st: 'bold', sz: 18 * sc, col: ST === 'modern' ? TEAL : NAVY, gap: 1.2 });
     if (snap.doctor.qualifications) docLines.push({ t: snap.doctor.qualifications, st: 'normal', sz: 9.4 * sc, col: [70, 82, 100], gap: 0.8 });
     if (snap.doctor.specialty) docLines.push({ t: snap.doctor.specialty.toUpperCase(), st: 'bold', sz: 7.8 * sc, col: TEAL, cs: 0.35, gap: 1.6 });
     if (snap.doctor.regNo) docLines.push({ t: `Reg. No. ${snap.doctor.regNo}${snap.doctor.regCouncil ? ' (' + snap.doctor.regCouncil + ')' : ''}`, st: 'bold', sz: 8.6 * sc, col: NAVY });
@@ -174,7 +192,7 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
   };
   const drawContHeader = () => {
     y = LH ? LH.top + 1 : 10;
-    if (!LH) { doc.setFillColor(...NAVY); doc.rect(0, 0, PW, 1.6, 'F'); doc.setFillColor(...TEAL); doc.rect(0, 1.6, PW, 0.8, 'F'); }
+    if (!LH) { topBars(); }
     font('bold', 9, NAVY); doc.text(clean(drName(snap.doctor.fullName)), M, y + 3);
     font('normal', 8.5, GREY); doc.text(clean(`Patient: ${rx.patient.name} ${rx.patient.pid ? '(' + rx.patient.pid + ')' : ''} - continued`), RX, y + 3, { align: 'right' });
     doc.setDrawColor(...BLUE); doc.setLineWidth(0.5); doc.line(M, y + 6, RX, y + 6);
@@ -192,8 +210,9 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
   /* optional left panel: services, special interests, appointment number, a note (switched on in Settings; never on a pre-printed letterhead) */
   const sideCfg = clinic.side;
   const sideLines = (t: string) => (t || '').split(/\n+/).map((x) => x.trim()).filter(Boolean).slice(0, 14);
-  const sideSvc = sideCfg?.on && !LH ? sideLines(sideCfg.services) : [];
-  const sideInt = sideCfg?.on && !LH ? sideLines(sideCfg.interest) : [];
+  const sideForced = ST === 'sidebar' && !LH;
+  const sideSvc = (sideCfg?.on || sideForced) && !LH ? sideLines(sideCfg?.services || (sideForced ? DEF_SVC : '')) : [];
+  const sideInt = (sideCfg?.on || sideForced) && !LH ? sideLines(sideCfg?.interest || '') : [];
   const SIDE = sideSvc.length > 0 || sideInt.length > 0;
   const qrBody = SIDE ? [] : qrList;
   const qsEst = (qrBody.length > 1 ? 11.5 : 13) * (dense ? 0.88 : 1);
@@ -342,11 +361,11 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
       const w = textW - LBL;
       const hh = items.reduce((a, [, t]) => a + Math.max(heightOf(t, w, 9.2 * sc) + 0.9, 4.2), 0) + 2.4 + (items.length > 1 ? 1.6 : 0);
       ensure(hh + 2.7); y += 1.2;
-      const y0 = y; doc.setFillColor(235, 246, 249); doc.setDrawColor(...TEAL); doc.setLineWidth(0.3);
+      const y0 = y; doc.setFillColor(...TINT1); doc.setDrawColor(...TEAL); doc.setLineWidth(0.3);
       doc.roundedRect(M - 1.5, y0, textW + 2.5, hh, 1.4, 1.4, 'FD');
       y += 1.2;
       items.forEach(([l, t], i) => {
-        if (i > 0) { y += 0.6; doc.setDrawColor(150, 195, 205); doc.setLineWidth(0.25); doc.line(M, y - 0.3, M + textW + 0.5, y - 0.3); y += 1; }
+        if (i > 0) { y += 0.6; doc.setDrawColor(...RULE); doc.setLineWidth(0.25); doc.line(M, y - 0.3, M + textW + 0.5, y - 0.3); y += 1; }
         row(l, t);
       });
       y = Math.max(y, y0 + hh) + 0.8;
@@ -498,7 +517,7 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
   if (fuDate) {
     ensure(14);
     const wd = fuDate.toLocaleDateString('en-GB', { weekday: 'long' });
-    doc.setFillColor(231, 241, 250); doc.roundedRect(M, y, CW, 7.6, 1.4, 1.4, 'F');
+    doc.setFillColor(...TINT2); doc.roundedRect(M, y, CW, 7.6, 1.4, 1.4, 'F');
     doc.setFillColor(...TEAL); doc.roundedRect(M, y, 1.3, 7.6, 0.6, 0.6, 'F');
     font('bold', 10.6 * sc, TEAL);
     doc.text(`Next visit: ${fmtDate(fuDate)} (${wd})   ·   in ${rx.followUpDays} days`, M + 4, y + 5.1);
