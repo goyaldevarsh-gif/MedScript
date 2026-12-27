@@ -532,9 +532,9 @@ function LayoutCard({ s }: { s: AppSettings }) {
           <p className="mt-1 text-xs text-slate-500">{RX_STYLES.find(([k]) => k === (L.style || 'classic'))?.[2]}</p></div>
         <div><span className="lbl">Prescription colour</span>
           <div className="flex flex-wrap gap-2">{RX_COLOURS.map(([hex, n]) => { const on = (L.accent || '') === hex; return (
-            <button key={n} type="button" onClick={() => patch({ accent: hex })} aria-pressed={on} className={'flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-semibold ' + (on ? 'border-slate-900 bg-slate-100' : 'border-slate-300 bg-white')}>
-              <span className="inline-block h-4 w-4 rounded-full border border-black/10" style={{ background: hex || '#3a86c8' }} />{n}</button>); })}</div>
-          <p className="mt-1 text-xs text-slate-500">Changes the headings, lines and boxes on every prescription you print. Sky blue is the standard.</p></div>
+            <button key={n} type="button" onClick={() => patch({ accent: hex })} aria-pressed={on} className={'flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-semibold ' + (on ? 'border-2 border-slate-900 bg-white ring-2 ring-slate-300' : 'border-slate-300 bg-white')}>
+              <span className="inline-block h-4 w-4 rounded-full border border-black/10" style={{ background: hex || '#3a86c8' }} />{n}{on ? ' \u2713' : ''}</button>); })}</div>
+          <p className="mt-1 text-xs text-slate-500">Changes the headings, lines and boxes on the prescriptions you make. Sky blue is the standard.</p></div>
         <div><span className="lbl">Text size</span><div className="flex gap-2"><Chip active={L.fontScale === 'normal'} onClick={() => patch({ fontScale: 'normal' })}>Normal</Chip><Chip active={L.fontScale === 'large'} onClick={() => patch({ fontScale: 'large' })}>Large</Chip></div></div>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <Sw k="genericCaps" label="Generic names in CAPITAL LETTERS" hint="NMC: legibly and preferably in capitals" />

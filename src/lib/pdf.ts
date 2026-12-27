@@ -64,7 +64,7 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
   const L = snap.layout; setAccent(L.accent);
   const ST = L.style || 'classic';
   if (ST === 'minimal') { SURFACE = [249, 249, 249]; TINT1 = [249, 249, 249]; TINT2 = [249, 249, 249]; RULE = [190, 190, 190]; }
-  const sc = (L.fontScale === 'large' ? 1.1 : 1) * fit * (ST === 'compact' ? 0.93 : 1);
+  const sc = (L.fontScale === 'large' ? 1.1 : 1) * fit * (ST === 'compact' ? 0.9 : 1);
   const clinic = snap.clinic;
   /* printing on the clinic's own pre-printed letterhead: leave the header and footer areas blank */
   const lhCfg = clinic.letterhead;
