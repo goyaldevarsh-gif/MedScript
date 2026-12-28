@@ -42,7 +42,8 @@ export default function Dashboard() {
   const bookNow = () => { if (acct && s?.appointmentsOn !== false) setBookSig(Date.now()); else nav('/appointments', { state: { book: Date.now() } }); };
   const hr = new Date().getHours();
   const incomplete = s && (!s.doctor.fullName.trim() || !s.doctor.regNo.trim());
-  const daysSinceBackup = s?.lastBackupAt ? Math.floor((Date.now() - s.lastBackupAt) / 86400000) : null;
+  const lastCopy = Math.max(s?.lastBackupAt || 0, s?.driveBackupAt || 0); // a file backup or a Google Drive backup, whichever is newer
+  const daysSinceBackup = lastCopy ? Math.floor((Date.now() - lastCopy) / 86400000) : null;
   const finals = rxs.filter((r) => r.status === 'final').length;
   const finalRx = rxs.filter((r) => r.status === 'final');
   const seen = new Set<string>();
@@ -61,6 +62,12 @@ export default function Dashboard() {
         </Link>
       )}
       <GettingStarted />
+      {(finals > 0 && (daysSinceBackup === null || daysSinceBackup > 7)) && (
+        <Link to="/settings?tab=backup" className="flex items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-bold text-amber-900">
+          <span>Your data lives only on this device. {daysSinceBackup === null ? 'You have never taken a backup.' : `Last backup was ${daysSinceBackup} days ago.`} If the phone is lost, it is gone.</span>
+          <span className="shrink-0 rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-extrabold text-white">Back up now</span>
+        </Link>
+      )}
       <div className="space-y-3">
         <button onClick={bookNow} className="flex w-full flex-col items-center justify-center rounded-xl bg-gradient-to-r from-brand to-brand-600 px-4 py-4 text-white shadow-md shadow-brand/20 transition active:scale-[.99]">
           <span className="flex items-center gap-2.5 text-2xl font-extrabold"><CalendarPlus size={26} /> Book Appointment</span>
@@ -144,9 +151,6 @@ export default function Dashboard() {
       </Card>
       <div className="flex justify-center"><SampleRx /></div>
       </>}
-      {(finals > 0 && (daysSinceBackup === null || daysSinceBackup > 7)) && (
-        <Link to="/settings?tab=backup" className="block rounded-xl bg-slate-100 px-4 py-2.5 text-center text-xs font-bold text-slate-700">Your data lives on this device. {daysSinceBackup === null ? 'You have never taken a backup.' : `Last backup ${daysSinceBackup} days ago.`} Back up now →</Link>
-      )}
       <Copyright />
     </div>
   );

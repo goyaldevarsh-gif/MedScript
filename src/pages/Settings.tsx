@@ -10,7 +10,9 @@ import SafetyRules from '../components/SafetyRules';
 import { Badge, Btn, Card, Chip, Field, Modal, Spinner, useToast, ModalFooter, PageLoading } from '../components/ui';
 import SignaturePad from '../components/SignaturePad';
 import { DrugLibrary, MedRow } from '../components/MedicineLibrary';
-import SampleRx from '../components/SampleRx';
+import SampleRx, { liveSample } from '../components/SampleRx';
+import PdfPreview from '../components/PdfPreview';
+import { buildPdf } from '../lib/pdf';
 import { chooseSpecialty } from '../components/SpecialtyPicker';
 import { SPECIALTIES } from '../lib/defaults';
 import { cleanStamp, rotateDataUrl, cleanSignature, fileToDataUrl, trimLogo, renderSeal, sealPossible, sealAspect } from '../lib/imaging';
@@ -505,6 +507,26 @@ function SamplePreview() {
 }
 
 /* ---------------- Layout ---------------- */
+/** a small live copy of a sample prescription that follows the style, colour and text size chosen above it */
+function LivePreview({ s }: { s: AppSettings }) {
+  const [lang, setLang] = useState<Lang>('en'); const [blob, setBlob] = useState<Blob | null>(null);
+  const key = JSON.stringify([s.layout, lang, s.clinics.map((c) => [c.id, c.side])]);
+  useEffect(() => {
+    let off = false;
+    const t = setTimeout(async () => {
+      try { const { rx, snap } = liveSample(s, lang); const r = await buildPdf(rx, snap, { draft: false, showLogo: true, showSignature: true, showStamp: true }); if (!off) setBlob(r.blob); } catch (e) { console.error(e); }
+    }, 350);
+    return () => { off = true; clearTimeout(t); };
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <div className="rounded-xl border border-slate-200 bg-slate-100 p-3">
+      <div className="mb-2 flex items-center gap-2"><span className="text-sm font-bold">Live preview</span>
+        {([['en', 'English'], ['hi', 'हिंदी']] as [Lang, string][]).map(([v, l]) => <Chip key={v} active={lang === v} onClick={() => setLang(v)}>{l}</Chip>)}</div>
+      <div className="mx-auto max-w-[520px]"><PdfPreview blob={blob} /></div>
+      <p className="mt-1 text-center text-xs text-slate-500">Dummy doctor and patient. Your own style, colour, text size and services.</p>
+    </div>
+  );
+}
 function LayoutCard({ s }: { s: AppSettings }) {
   const L = s.layout;
   const patch = (x: Partial<AppSettings['layout']>) => updateSettings((c) => { c.layout = { ...c.layout, ...x }; });
@@ -534,6 +556,7 @@ function LayoutCard({ s }: { s: AppSettings }) {
             <button key={n} type="button" onClick={() => patch({ accent: hex })} aria-pressed={on} className={'flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-semibold ' + (on ? 'border-2 border-slate-900 bg-white ring-2 ring-slate-300' : 'border-slate-300 bg-white')}>
               <span className="inline-block h-4 w-4 rounded-full border border-black/10" style={{ background: hex || '#3a86c8' }} />{n}{on ? ' \u2713' : ''}</button>); })}</div>
           <p className="mt-1 text-xs text-slate-500">Changes the headings, lines and boxes on the prescriptions you make. Sky blue is the standard.</p></div>
+        <LivePreview s={s} />
         <div><span className="lbl">Text size</span><div className="flex gap-2"><Chip active={L.fontScale === 'normal'} onClick={() => patch({ fontScale: 'normal' })}>Normal</Chip><Chip active={L.fontScale === 'large'} onClick={() => patch({ fontScale: 'large' })}>Large</Chip></div></div>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <Sw k="genericCaps" label="Generic names in CAPITAL LETTERS" hint="NMC: legibly and preferably in capitals" />
