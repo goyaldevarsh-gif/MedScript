@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Eye } from 'lucide-react';
-import type { DoctorSnapshot, Lang, Prescription, RxItem } from '../lib/types';
+import type { AppSettings, DoctorSnapshot, Lang, Prescription, RxItem } from '../lib/types';
 import { useSettings } from '../lib/db';
 import { blankRx, defaultSettings, itemFromMedicine } from '../lib/defaults';
 import { renderSeal, trimCanvas } from '../lib/imaging';
@@ -76,6 +76,21 @@ const SCENARIOS: { key: string; title: string; sub: string; patient: { name: str
     ],
   },
 ];
+
+/** the sample knee prescription with the doctor's own layout choices (style, colour, text size) and services, for the live preview in Settings */
+export function liveSample(s: AppSettings, lang: Lang): { rx: Prescription; snap: DoctorSnapshot } {
+  const sc = SCENARIOS[0];
+  const r = blankRx(s.defaultClinicId, lang, 14);
+  r.status = 'final'; r.showInstr = true; r.rxNo = 'SAMPLE'; r.authorizedAt = Date.now();
+  r.patient = { ...r.patient, ...sc.patient, pid: 'P-00000', phone: '9876543210', allergies: '' };
+  r.clinical = { ...r.clinical, ...sc.clinical };
+  r.items = sc.items.map(find).filter(Boolean) as RxItem[];
+  const snap = sampleSnapshot();
+  const own = s.clinics.find((c) => c.id === s.defaultClinicId) || s.clinics[0];
+  snap.layout = { ...snap.layout, ...s.layout, footerNote: snap.layout.footerNote };
+  if (own?.side && (own.side.services?.trim() || own.side.interest?.trim())) snap.clinic = { ...snap.clinic, side: own.side };
+  return { rx: r, snap };
+}
 
 export default function SampleRx({ label = 'See a sample prescription', className, defaultOwn, autoKey }: { label?: string; className?: string; defaultOwn?: boolean; autoKey?: string }) {
   const s = useSettings();
