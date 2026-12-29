@@ -64,6 +64,11 @@ export async function ovDriveToken(): Promise<string> {
   if (!t) throw Object.assign(new Error('No Drive permission'), { code: 'drive/no-token' });
   return t;
 }
+/** the signed-in doctor's Firebase ID token (proves who is asking to the Drive helper) */
+export async function ovIdToken(): Promise<string> {
+  const { user } = await me();
+  return user ? await user.getIdToken() : '';
+}
 export async function ovSignOut() {
   try { const b = await load(); await b.A.signOut(b.auth); } catch { /* ignore */ }
 }

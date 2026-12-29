@@ -9,9 +9,9 @@ export default function DriveNudge() {
   const s = useSettings(); const toast = useToast();
   const [hide, setHide] = useState(() => { try { return sessionStorage.getItem('ms_drive_later') === '1'; } catch { return false; } });
   const [busy, setBusy] = useState(false);
-  const due = !!s && s.driveRemind === true && !!s.ovEmail && Date.now() - (s.driveBackupAt || 0) > 20 * 3600 * 1000;
+  const due = !!s && (s.driveRemind === true || s.driveAuto === true) && !!s.ovEmail && Date.now() - (s.driveBackupAt || 0) > 20 * 3600 * 1000;
   useEffect(() => {
-    if (due && hasDriveToken()) driveBackupNow(false).then(() => toast('Backed up to Google Drive')).catch(() => {});
+    if (due && (hasDriveToken() || s?.driveAuto)) driveBackupNow(false).then(() => toast('Backed up to Google Drive')).catch(() => {});
   }, [due]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!due || hide || hasDriveToken()) return null;
   return (
