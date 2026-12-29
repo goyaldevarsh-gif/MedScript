@@ -38,6 +38,7 @@ export default function AccountForm({ s, onDone }: { s: AppSettings; onDone?: ()
       {err && <div className="text-sm font-bold text-red-700">{err}</div>}
       <Btn disabled={busy || !email.trim() || pw.length < 6} onClick={go}>{busy ? 'Please wait…' : 'Continue'}</Btn>
       <p className="text-xs text-slate-500">New here? Enter any email and a password and your account is created. Already have one? The same button signs you in. One account covers backup, devices and appointments.</p>
+      <p className="text-xs text-slate-500">By continuing you agree to the <a className="font-bold underline" href="https://medscript.co.in/privacy.html" target="_blank" rel="noopener noreferrer">Privacy and terms</a>.</p>
     </div>
   );
 }
