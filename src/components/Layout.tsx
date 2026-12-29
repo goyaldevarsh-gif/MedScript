@@ -7,6 +7,7 @@ import { useSettings } from '../lib/db';
 import DeskSync from './DeskSync';
 import SpecialtyPrompt from './SpecialtyPicker';
 import SetupWizard, { useWizardGate } from './SetupWizard';
+import FlowTour from './onboarding/FlowTour';
 import { useEffect, useState } from 'react';
 import { useCustomAdvice } from '../lib/masters';
 import { setCustomHi } from '../data/advice';
@@ -103,6 +104,10 @@ export default function Layout() {
   const upd = useUpdate();
   const s = useSettings();
   const [wizard, closeWizard] = useWizardGate();
+  const [tour, setTour] = useState(false);
+  const seenTour = () => { try { return localStorage.getItem('ms-tour-seen') === '1'; } catch { return true; } };
+  const endTour = () => { try { localStorage.setItem('ms-tour-seen', '1'); } catch { /* ignore */ } setTour(false); };
+  useEffect(() => { const f = () => setTour(true); window.addEventListener('ms-tour', f); return () => window.removeEventListener('ms-tour', f); }, []);
   const [lic, recheckLic] = useLicence();
   const doc = s?.doctor.fullName;
   const ovEmail = s?.ovEmail;
@@ -121,7 +126,8 @@ export default function Layout() {
     <div className="flex h-full">
       <LicenceGate st={lic} recheck={recheckLic} />
       {wizard === false && <SpecialtyPrompt />}
-      {wizard === true && <SetupWizard onClose={closeWizard} />}
+      {wizard === true && <SetupWizard onClose={() => { closeWizard(); if (!seenTour()) setTour(true); }} />}
+      {tour && <FlowTour onClose={endTour} cta={seenTour() ? 'Done' : 'Start using MedScript'} />}
       {upd.available && (
         <div className="fixed inset-x-3 top-3 z-[100] mx-auto flex max-w-md items-center gap-3 rounded-2xl bg-navy px-4 py-3 text-white shadow-2xl">
           <div className="flex-1 text-sm"><div className="font-extrabold">New version available</div><div className="text-xs text-slate-300">Your data and drafts stay safe.</div></div>
