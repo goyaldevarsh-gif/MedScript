@@ -30,11 +30,18 @@ export async function driveAutoConnect(): Promise<boolean> {
   const { url } = await r.json();
   const w = window.open(url, 'msdrive', 'width=520,height=680');
   if (!w) throw Object.assign(new Error('popup-blocked'), { code: 'auth/popup-blocked' });
+  /* Google's sign-in page cuts the link to this window, so `w.closed` reads true straight away and cannot be trusted.
+     Ask the helper instead: it knows the moment the doctor allows Drive. Stop on its message, or after 3 minutes. */
+  const t0 = Date.now();
   const ok = await new Promise<boolean>((res) => {
+    let busy = false;
     const done = (v: boolean) => { window.removeEventListener('message', on); clearInterval(tm); res(v); };
     const on = (e: MessageEvent) => { if (e.data && e.data.medscriptDrive) done(e.data.medscriptDrive === 'connected'); };
     window.addEventListener('message', on);
-    const tm = setInterval(async () => { if (w.closed) { const c = await driveAutoStatus(); done(c); } }, 800);
+    const tm = setInterval(async () => {
+      if (busy) return; busy = true;
+      try { if (await driveAutoStatus()) done(true); else if (Date.now() - t0 > 180000) done(false); } finally { busy = false; }
+    }, 1500);
   });
   if (ok) await updateSettings((s) => { s.driveAuto = true; });
   return ok;
