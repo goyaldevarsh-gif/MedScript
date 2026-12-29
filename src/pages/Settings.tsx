@@ -11,6 +11,7 @@ import { Badge, Btn, Card, Chip, Field, Modal, Spinner, useToast, ModalFooter, P
 import SignaturePad from '../components/SignaturePad';
 import { DrugLibrary, MedRow } from '../components/MedicineLibrary';
 import SampleRx, { liveSample } from '../components/SampleRx';
+import { driveAutoAvailable, driveAutoConnect, driveAutoDisconnect } from '../lib/driveAuto';
 import PdfPreview from '../components/PdfPreview';
 import { buildPdf } from '../lib/pdf';
 import { chooseSpecialty } from '../components/SpecialtyPicker';
@@ -641,6 +642,17 @@ function BackupCard({ s }: { s: AppSettings }) {
           <Btn disabled={!!drv} onClick={async () => { setDrv('Backing up…'); try { await driveBackupNow(); toast('Backed up to Google Drive'); } catch (e) { toast(driveMsg(e), { tone: 'err', ms: 7000 }); } setDrv(''); }}><Cloud size={16} /> {drv === 'Backing up…' ? drv : 'Back up to Drive now'}</Btn>
           <Btn variant="secondary" disabled={!!drv} onClick={async () => { setDrv('Loading…'); try { setDfiles(await driveList()); } catch (e) { toast(driveMsg(e), { tone: 'err', ms: 7000 }); } setDrv(''); }}><Upload size={16} /> Restore from Drive</Btn>
         </div>
+        {driveAutoAvailable() && (
+          <div className="rounded-lg border border-slate-200 bg-white p-3">
+            <div className="text-sm font-extrabold text-navy">Automatic backup (no taps)</div>
+            <p className="mt-0.5 text-xs font-semibold text-slate-600">Allow Google Drive once. After that, MedScript backs up by itself once a day when you open the app. It can only reach its own hidden app folder, never your other files. You can switch it off any time.</p>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              {s.driveAuto
+                ? (<><span className="text-xs font-extrabold text-emerald-700">On</span><Btn size="sm" variant="secondary" disabled={!!drv} onClick={async () => { setDrv('Working…'); await driveAutoDisconnect(); toast('Automatic backup is off'); setDrv(''); }}>Turn off</Btn></>)
+                : <Btn size="sm" disabled={!!drv} onClick={async () => { setDrv('Working…'); try { if (await driveAutoConnect()) { toast('Automatic backup is on'); try { await driveBackupNow(false); } catch { /* the first copy goes on the next open */ } } else toast('Google Drive was not allowed', { tone: 'err' }); } catch (e) { toast(driveMsg(e), { tone: 'err', ms: 7000 }); } setDrv(''); }}><Cloud size={14} /> Turn on automatic backup</Btn>}
+            </div>
+          </div>
+        )}
         <label className="flex items-center gap-2 text-xs font-bold text-slate-700"><input type="checkbox" checked={s.driveRemind === true} onChange={() => updateSettings((x) => { x.driveRemind = !x.driveRemind; })} /> Remind me once a day when I open the app, with a one-tap Drive backup</label>
         {dfiles && <div className="space-y-1">{!dfiles.length && <div className="text-xs font-semibold text-slate-500">No backups on Drive yet.</div>}{dfiles.map((f) => <button key={f.id} type="button" className="flex w-full items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2 text-left text-sm font-bold hover:border-brand" onClick={async () => { try { setPending(await driveDownload(f.id)); setDfiles(null); } catch (e) { toast(driveMsg(e), { tone: 'err', ms: 7000 }); } }}><span>{fmtDateTime(new Date(f.createdTime).getTime())}</span><span className="text-xs font-semibold text-slate-500">{f.size ? Math.round(Number(f.size) / 1024) + ' KB' : ''}</span></button>)}</div>}
       </div>

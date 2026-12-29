@@ -1,6 +1,7 @@
-import { exportAll, updateSettings } from './db';
+import { exportAll, getSettings, updateSettings } from './db';
 import { ovDriveToken } from './ovcloud';
 import { todayISO } from './billing';
+import { driveAutoToken } from './driveAuto';
 
 /* Backup copies in the doctor's OWN Google Drive, in the hidden app folder (appDataFolder): only MedScript can see it,
    it does not clutter My Drive, and other doctors' accounts never touch it. */
@@ -14,6 +15,8 @@ const readTok = (): { t: string; exp: number } | null => { try { const v = JSON.
 export const hasDriveToken = () => !!readTok();
 async function token(interactive = true): Promise<string> {
   const c = readTok(); if (c) return c.t;
+  const auto = (await getSettings()).driveAuto ? await driveAutoToken() : null; // the doctor allowed Drive once: no popup, no tap
+  if (auto) { try { sessionStorage.setItem(TK, JSON.stringify({ t: auto, exp: Date.now() + 50 * 60000 })); } catch { /* ignore */ } return auto; }
   if (!interactive) throw Object.assign(new Error('Needs a tap'), { code: 'drive/needs-tap' });
   const t = await ovDriveToken();
   try { sessionStorage.setItem(TK, JSON.stringify({ t, exp: Date.now() + 50 * 60000 })); } catch { /* ignore */ }
