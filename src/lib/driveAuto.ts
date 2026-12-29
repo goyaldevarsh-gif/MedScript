@@ -3,7 +3,7 @@ import { ovIdToken } from './ovcloud';
 
 /* Silent Drive backup: the Drive helper (Cloudflare Worker, see clinic-q/drive-worker) keeps the doctor's long-lived Google permission
    and hands out a fresh 1-hour token on request. Empty = not set up yet, and the app keeps using the one-tap way. */
-export const DRIVE_WORKER = '';
+export const DRIVE_WORKER = 'https://medscript-drive.orthovault1.workers.dev';
 export const driveAutoAvailable = () => !!DRIVE_WORKER;
 
 async function call(path: string, method = 'POST'): Promise<Response> {
