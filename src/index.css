@@ -48,3 +48,8 @@ input[type=number]{-moz-appearance:textfield}
   .ob-rise, .ob-slide, .ob-draw, .ob-pop, .ob-float, .ob-ring, .ob-stamp, .ob-orbit, .ob-blink { animation: none !important; }
   .ob-confetti { display: none; }
 }
+@keyframes ob-cursor { 0% { transform: translate(70px, 46px); opacity: 0; } 20% { opacity: 1; } 65% { transform: translate(0, 0); } 75% { transform: translate(0, 0) scale(.82); } 100% { transform: translate(0, 0) scale(1); opacity: 1; } }
+@keyframes ob-tick { 0%, 100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, .45); } 50% { box-shadow: 0 0 0 8px rgba(37, 99, 235, 0); } }
+.ob-cursor { animation: ob-cursor 1.5s cubic-bezier(.3, .7, .2, 1) both; animation-delay: .35s; }
+.ob-pulse { animation: ob-tick 1.4s ease-out infinite; }
+@media (prefers-reduced-motion: reduce) { .ob-cursor, .ob-pulse { animation: none !important; opacity: 1; } }
