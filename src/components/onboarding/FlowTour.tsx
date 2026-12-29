@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import QRCode from 'qrcode';
-import { ArrowLeft, ArrowRight, BellRing, Check, FilePlus2, MessageCircle, MousePointer2, Pause, Play, QrCode, Receipt, UserPlus, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BellRing, Check, FilePlus2, MessageCircle, MousePointer2, Pause, Play, QrCode, Receipt, UserPlus, Volume2, VolumeX, X } from 'lucide-react';
 import { Mark } from '../Logo';
 import RxPaper from './RxPaper';
 import { cx } from '../../lib/util';
@@ -16,6 +16,24 @@ const STAGES = [
   { k: 'book', Icon: QrCode, t: 'Online booking', subs: ['Print or share your QR', 'The patient picks a slot on their phone', 'The booking shows up on your desk'], tip: 'Patients install nothing and need no account.' },
 ] as const;
 const SUB_MS = 3400;
+/* Voice-over lines, one per sub-step (same order as STAGES). Spoken with the device's own female voice. */
+const SAY = [
+  ['Welcome to MedScript. Let us follow one patient through a normal clinic day. First, add the patient. Press New appointment.', 'Type the name, age and mobile number. That is all you need.', 'The patient is saved and shows up as a card. The card always shows the next step as one button.'],
+  ['Now the prescription. Add the diagnosis, then tap the site, the side and the type of case.', 'Add medicines and advice. You can pull them from your own templates, so this takes seconds.', 'Review, finalize, and send the prescription PDF on WhatsApp, or print it.'],
+  ['Once the prescription is final, a Create bill button appears on the card.', 'Your fees and stock items fill in by themselves. Set your fees once in Masters.', 'Take the payment by cash, UPI or card. Part payments are fine, and stock goes down automatically.'],
+  ['For the follow-up, just pick the next visit date, and any tests to bring.', 'Patients who are due show up on your Dashboard.', 'Press Remind. WhatsApp opens with the message already written. You only press send.'],
+  ['Last, online booking. Print your QR poster, or send the link.', 'The patient picks a slot on their own phone. Nothing to install, no account.', 'The booking appears on your desk. That is the whole day. You are ready to start.'],
+];
+const VKEY = 'ms-tour-voice';
+const canSpeak = () => typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
+function pickVoice(): SpeechSynthesisVoice | undefined {
+  const vs = window.speechSynthesis.getVoices().filter((v) => /^en/i.test(v.lang));
+  const bad = /\b(male|david|mark|ravi|hemant|daniel|alex|george|james|guy|fred|rishi|aaron|arthur|thomas|oliver)\b/i;
+  const good = /(heera|neerja|veena|aditi|google uk english female|google us english|samantha|zira|aria|jenny|female|karen|moira|tessa|serena|libby|sonia|natasha|catherine|susan)/i;
+  const ok = vs.filter((v) => !bad.test(v.name));
+  const rank = (v: SpeechSynthesisVoice) => (good.test(v.name) ? 0 : 5) + (/en-IN/i.test(v.lang) ? 0 : /en-GB|en-AU/i.test(v.lang) ? 1 : 2);
+  return [...ok].sort((a, b) => rank(a) - rank(b))[0];
+}
 
 function useTyped(text: string, run = true, speed = 60) {
   const [n, setN] = useState(0);
@@ -157,10 +175,32 @@ export default function FlowTour({ onClose, cta, onSkip }: { onClose: () => void
   const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const [st, setSt] = useState(0), [sub, setSub] = useState(0), [play, setPlay] = useState(!reduce);
   const [qr, setQr] = useState('');
+  const [voice, setVoice] = useState(() => { try { return canSpeak() && localStorage.getItem(VKEY) !== '0'; } catch { return false; } });
+
   useEffect(() => { QRCode.toDataURL('https://book.medscript.co.in/', { margin: 1, width: 320 }).then(setQr).catch(() => {}); }, []);
   const total = STAGES.length * 3, at = st * 3 + sub, atEnd = at === total - 1;
   const go = (n: number) => { const x = Math.max(0, Math.min(total - 1, n)); setSt(Math.floor(x / 3)); setSub(x % 3); };
-  useEffect(() => { if (!play || atEnd) return; const t = setTimeout(() => go(at + 1), SUB_MS); return () => clearTimeout(t); }, [play, at, atEnd]); // eslint-disable-line react-hooks/exhaustive-deps
+  const talking = voice && play && canSpeak();
+  useEffect(() => { // read the line for this sub-step; move on when it ends
+    if (!canSpeak()) return;
+    const ss = window.speechSynthesis;
+    ss.cancel();
+    if (!talking) return;
+    let alive = true, next: ReturnType<typeof setTimeout> | undefined, guard: ReturnType<typeof setTimeout> | undefined;
+    const finish = () => { if (!alive) return; alive = false; if (guard) clearTimeout(guard); if (!atEnd) next = setTimeout(() => go(at + 1), 700); };
+    const say = () => {
+      if (!ss.getVoices().length) { guard = setTimeout(finish, SUB_MS); return; } // no voices on this device: fall back to the timer
+      const u = new SpeechSynthesisUtterance(SAY[st][sub]);
+      const v = pickVoice(); if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-IN';
+      u.rate = 0.95; u.pitch = 1.05; u.onend = finish; u.onerror = finish;
+      ss.speak(u);
+      guard = setTimeout(finish, 20000);
+    };
+    if (ss.getVoices().length) say(); else { const f = () => { ss.removeEventListener('voiceschanged', f); if (alive) say(); }; ss.addEventListener('voiceschanged', f); guard = setTimeout(() => { ss.removeEventListener('voiceschanged', f); if (alive) say(); }, 800); }
+    return () => { alive = false; if (next) clearTimeout(next); if (guard) clearTimeout(guard); ss.cancel(); };
+  }, [talking, at]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => { if (canSpeak()) window.speechSynthesis.cancel(); }, []);
+  useEffect(() => { if (!play || atEnd || talking) return; const t = setTimeout(() => go(at + 1), SUB_MS); return () => clearTimeout(t); }, [play, at, atEnd, talking]); // eslint-disable-line react-hooks/exhaustive-deps
   const due = useMemo(() => { const d = new Date(); d.setDate(d.getDate() + 14); return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }); }, []);
   const when = useMemo(() => new Date().toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }), []);
   const S = STAGES[st];
@@ -200,6 +240,7 @@ export default function FlowTour({ onClose, cta, onSkip }: { onClose: () => void
         <div className="mx-auto flex w-full max-w-6xl items-center gap-3 px-4 py-3 lg:px-8">
           <button onClick={() => go(at - 1)} disabled={at === 0} aria-label="Back" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/25 text-white hover:bg-white/10 disabled:opacity-30"><ArrowLeft size={18} /></button>
           <button onClick={() => setPlay(!play)} aria-label={play ? 'Pause' : 'Play'} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/25 text-white hover:bg-white/10">{play && !atEnd ? <Pause size={17} /> : <Play size={17} />}</button>
+          {canSpeak() && <button onClick={() => { const v = !voice; setVoice(v); try { localStorage.setItem(VKEY, v ? '1' : '0'); } catch { /* ignore */ } }} aria-pressed={voice} aria-label={voice ? 'Turn voice-over off' : 'Turn voice-over on'} title={voice ? 'Voice-over on' : 'Voice-over off'} className={cx('flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border text-white hover:bg-white/10', voice ? 'border-white/60 bg-white/15' : 'border-white/25')}>{voice ? <Volume2 size={18} /> : <VolumeX size={18} />}</button>}
           <div className="hidden h-1.5 flex-1 overflow-hidden rounded-full bg-white/15 sm:block"><div className="h-full rounded-full bg-gradient-to-r from-brand to-teal transition-all duration-500" style={{ width: ((at + 1) / total) * 100 + '%' }} /></div>
           <span className="flex-1 sm:hidden" />
           {atEnd ? <button onClick={onClose} className="flex h-11 items-center gap-2 rounded-xl bg-white px-5 text-[15px] font-extrabold text-navy shadow-lg transition active:scale-[.98]">{cta} <ArrowRight size={17} /></button>
