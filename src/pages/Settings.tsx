@@ -683,6 +683,11 @@ function AppCard() {
           : <p className="mt-1 text-sm text-slate-600">{inst.ios ? 'On iPhone/iPad: tap Share, then “Add to Home Screen”.' : 'Use your browser menu → “Install app” / “Add to Home screen”.'}</p>}
       </div>
       <div className="rounded-xl bg-slate-50 p-4">
+        <div className="font-bold">Privacy and terms</div>
+        <p className="mt-1 text-sm text-slate-600">What data is kept and where, your responsibility for patient consent, plans and deletion requests.</p>
+        <a className="mt-2 inline-block text-sm font-bold text-brand underline" href="https://medscript.co.in/privacy.html" target="_blank" rel="noopener noreferrer">Read Privacy and terms</a>
+      </div>
+      <div className="rounded-xl bg-slate-50 p-4">
         <div className="font-bold">App updates</div>
         {upd.available ? <><p className="mt-1 text-sm font-semibold text-teal-700">A new version is ready.</p><Btn className="mt-2" onClick={upd.apply}>Update now</Btn></> : <>
           <p className="mt-1 text-sm text-slate-600">New versions appear as an “Update now” banner. You can also check by hand.</p>
