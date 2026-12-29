@@ -22,3 +22,29 @@ input, textarea, select { @apply text-navy; }
 
 input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 input[type=number]{-moz-appearance:textfield}
+
+/* First-run setup: small, one-shot animations. All switched off for people who prefer reduced motion. */
+@keyframes ob-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes ob-slide { from { opacity: 0; transform: translateX(26px); } to { opacity: 1; transform: none; } }
+@keyframes ob-draw { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes ob-pop { 0% { transform: scale(.3); opacity: 0; } 65% { transform: scale(1.14); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes ob-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+@keyframes ob-ring { 0% { transform: scale(.7); opacity: .55; } 100% { transform: scale(1.7); opacity: 0; } }
+@keyframes ob-stamp { 0% { transform: scale(2.4) rotate(-20deg); opacity: 0; } 60% { transform: scale(.9) rotate(-9deg); opacity: 1; } 100% { transform: scale(1) rotate(-9deg); opacity: 1; } }
+@keyframes ob-fall { 0% { transform: translate3d(0, -30px, 0) rotate(0); opacity: 1; } 100% { transform: translate3d(var(--dx), 110vh, 0) rotate(var(--rot)); opacity: 0; } }
+@keyframes ob-orbit { to { transform: rotate(360deg); } }
+@keyframes ob-blink { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+.ob-rise { animation: ob-rise .55s cubic-bezier(.2, .7, .2, 1) both; }
+.ob-slide { animation: ob-slide .4s cubic-bezier(.2, .7, .2, 1) both; }
+.ob-draw { transform-box: fill-box; transform-origin: 0 50%; animation: ob-draw .7s cubic-bezier(.3, .7, .2, 1) both; }
+.ob-pop { transform-box: fill-box; transform-origin: center; animation: ob-pop .5s cubic-bezier(.2, .9, .3, 1.2) both; }
+.ob-float { animation: ob-float 4.5s ease-in-out infinite; }
+.ob-ring { transform-box: fill-box; transform-origin: center; animation: ob-ring 2.6s ease-out infinite; }
+.ob-stamp { transform-box: fill-box; transform-origin: center; animation: ob-stamp .55s cubic-bezier(.3, .8, .3, 1) both; }
+.ob-orbit { transform-box: view-box; transform-origin: 160px 110px; animation: ob-orbit 14s linear infinite; }
+.ob-blink { animation: ob-blink 1.6s ease-in-out infinite; }
+.ob-confetti { position: absolute; top: 0; width: 9px; height: 14px; border-radius: 2px; animation: ob-fall 2.6s cubic-bezier(.3, .5, .5, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .ob-rise, .ob-slide, .ob-draw, .ob-pop, .ob-float, .ob-ring, .ob-stamp, .ob-orbit, .ob-blink { animation: none !important; }
+  .ob-confetti { display: none; }
+}
