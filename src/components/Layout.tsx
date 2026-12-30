@@ -17,6 +17,7 @@ import { useLicence } from '../lib/licence';
 import LicenceGate, { TrialStrip } from './LicenceGate';
 import { db } from '../lib/db';
 import GlobalSearch from './GlobalSearch';
+import WhatsNew from './WhatsNew';
 
 const NAV = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
@@ -143,6 +144,7 @@ export default function Layout() {
         <button onClick={() => setFind(true)} className="mt-3 flex items-center gap-2 rounded-xl bg-white/10 px-3 py-2 text-left text-sm font-semibold text-slate-300 transition hover:bg-white/15">
           <Search size={16} /> <span className="flex-1">Search</span><kbd className="rounded bg-white/10 px-1.5 text-[10px] font-bold">Ctrl K</kbd>
         </button>
+        <WhatsNew label className="mt-2 w-full rounded-xl px-3 py-2 text-sm font-semibold text-slate-300 transition hover:bg-white/10" />
         <div className="mt-3"><NavGroups pad="py-2" /></div>
         <div className="mt-auto shrink-0 rounded-xl bg-white/10 p-3 text-xs text-slate-200">
           <div className="truncate font-bold text-white">{doc ? (/^dr/i.test(doc) ? doc : 'Dr. ' + doc) : 'Doctor profile not set'}</div>
@@ -161,6 +163,7 @@ export default function Layout() {
           </div>
           <div className="flex items-center gap-2">
           <button aria-label="Search" onClick={() => setFind(true)} className="flex h-9 w-9 items-center justify-center rounded-full text-slate-700 active:bg-slate-100"><Search size={20} /></button>
+          <WhatsNew className="h-9 w-9 rounded-full text-slate-700 active:bg-slate-100" />
           {!online && <span className="flex items-center gap-1 rounded-md bg-amber-100 px-2 py-1 text-xs font-bold text-amber-800"><WifiOff size={13} /> Offline</span>}
           </div>
         </header>
