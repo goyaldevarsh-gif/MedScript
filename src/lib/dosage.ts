@@ -168,7 +168,7 @@ function sentenceFor(it: RxItem, steps: { dose: number; per: number; days: numbe
 }
 
 const HI_SLOT = { morning: 'सुबह', afternoon: 'दोपहर', evening: 'शाम', night: 'रात' } as const;
-function slotsFor(it: RxItem): ('morning' | 'afternoon' | 'evening' | 'night')[] {
+export function slotsFor(it: RxItem): ('morning' | 'afternoon' | 'evening' | 'night')[] {
   switch (it.freq) {
     case 'OD': return [it.odSlot];
     case 'BD': return ['morning', 'night'];

@@ -24,8 +24,10 @@ import SettingsPage from './pages/Settings';
 import Desk from './pages/Desk';
 import { seedIfNeeded } from './lib/db';
 import { initUpdates } from './lib/pwa';
+import { captureRef } from './lib/referral';
 import ErrorBoundary from './components/ErrorBoundary';
 
+captureRef();
 initUpdates();
 try { navigator.storage?.persist?.(); } catch { /* ignore */ }
 

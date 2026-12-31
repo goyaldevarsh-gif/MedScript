@@ -9,6 +9,7 @@ export interface Usage {
   /** per day, last 62 days: [finished prescriptions made, bills made]. Counts only. */ daily?: Record<string, [number, number]>;
   /** days (YYYY-MM-DD) this doctor opened the app while signed in, last 62 */ act?: string[];
 }
+import { refCode, storedRef } from './referral';
 const DAY = 86400000;
 const KEY = 'ms-usage-at';
 
@@ -31,7 +32,8 @@ export async function collectUsage(email: string, created: number, now = Date.no
   let act: string[] = []; try { act = JSON.parse(localStorage.getItem('ms-act') || '[]'); } catch { /* ignore */ }
   const today = toISODate(new Date(now)); act = [...new Set([...(Array.isArray(act) ? act : []), today])].sort().slice(-62);
   try { localStorage.setItem('ms-act', JSON.stringify(act)); } catch { /* ignore */ }
-  return { daily, act, email: email.toLowerCase(), created: created > 0 ? created : 0, lastSeen: now, rx, final, rx7, rx30, patients, bills: invs.length, bills30: invs.filter((i) => i.createdAt > d30).length };
+  const ref = storedRef();
+  return { ...(ref && ref !== refCode(email) ? { ref } : {}), daily, act, email: email.toLowerCase(), created: created > 0 ? created : 0, lastSeen: now, rx, final, rx7, rx30, patients, bills: invs.length, bills30: invs.filter((i) => i.createdAt > d30).length };
 }
 
 /** Sends the counts at most once a day per device. Silent on any failure (offline, rules not published yet) and tried again later. */

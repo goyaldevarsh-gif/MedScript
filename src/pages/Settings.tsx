@@ -1,4 +1,5 @@
 import { RX_STYLES, RX_COLOURS } from '../data/rxLook';
+import { InviteCard } from '../components/InviteFeedback';
 import { driveBackupNow, driveDownload, driveList, driveMsg, type DriveFile } from '../lib/drive';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -682,6 +683,7 @@ function AppCard() {
         {inst.standalone ? <p className="text-sm text-teal-700">Installed: running as an app.</p> : inst.canInstall ? <Btn className="mt-2" onClick={inst.install}><Smartphone size={16} /> Install app</Btn>
           : <p className="mt-1 text-sm text-slate-600">{inst.ios ? 'On iPhone/iPad: tap Share, then “Add to Home Screen”.' : 'Use your browser menu → “Install app” / “Add to Home screen”.'}</p>}
       </div>
+      <InviteCard />
       <div className="rounded-xl bg-slate-50 p-4">
         <div className="font-bold">Privacy and terms</div>
         <p className="mt-1 text-sm text-slate-600">What data is kept and where, your responsibility for patient consent, plans and deletion requests.</p>
