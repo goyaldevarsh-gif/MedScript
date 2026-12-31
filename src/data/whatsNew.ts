@@ -3,6 +3,12 @@
 export type NewsEntry = { id: string; date: string; title: string; items: string[] };
 
 export const WHATS_NEW: NewsEntry[] = [
+  { id: '2026-12-31', date: '2026-12-31', title: 'Mera Rx link, invite a doctor, feedback', items: [
+    'New "Mera Rx link" button on a finished prescription: the patient gets a WhatsApp link to a simple page with medicines by time of day (with tick boxes), advice and the next visit date. Needs ClinicQ connected; the link stays open for 90 days.',
+    'Invite a doctor: your personal link is in Settings. When a colleague you invited starts, you get one free month.',
+    'Send feedback straight from Settings. It reaches us directly, no email app needed.',
+    'A small "New" card on the dashboard shows the latest update.',
+  ] },
   { id: '2026-12-29', date: '2026-12-29', title: 'Welcome tour, automatic backup, privacy', items: [
     'New first-run setup: a guided, skippable walk through your profile, prescription look, language, signature, account, backup, booking QR and install.',
     'New "How MedScript works" tour with a voice-over: patient, prescription, bill, follow-up and online booking in one minute. Replay it from Help.',

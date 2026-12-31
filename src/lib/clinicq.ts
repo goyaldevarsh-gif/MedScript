@@ -264,3 +264,12 @@ export async function cqUsageList(): Promise<import('./usage').Usage[]> {
   const b = await load(); const s = await b.F.getDocs(b.F.collection(b.fs, 'usage'));
   return s.docs.map((d) => d.data() as import('./usage').Usage).sort((x, y) => y.lastSeen - x.lastSeen);
 }
+
+/* ---- "Mera Rx": a finished prescription as a page the patient opens from WhatsApp (public by a long random id, expires, no phone number) ---- */
+export async function cqRxLinkCreate(token: string, doc: Record<string, unknown>): Promise<boolean> {
+  const { auth, fs, F } = await load(); await auth.authStateReady();
+  if (!auth.currentUser) return false;
+  await F.setDoc(F.doc(fs, 'rxlinks', token), { ...clean(doc), by: auth.currentUser.uid });
+  return true;
+}
+export async function cqRxLinkDelete(token: string) { const { fs, F } = await load(); await F.deleteDoc(F.doc(fs, 'rxlinks', token)); }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Download, Printer, Share2, MessageCircle, CheckCircle2, UserPlus } from 'lucide-react';
+import { Download, Printer, Share2, MessageCircle, CheckCircle2, UserPlus, Link2 } from 'lucide-react';
 import type { Prescription } from '../lib/types';
 import { Btn, Modal, useToast } from './ui';
 import PdfPreview from './PdfPreview';
@@ -7,7 +7,8 @@ import { buildPdf, pdfName } from '../lib/pdf';
 import { makeSnapshot } from '../lib/snapshot';
 import { getSettings } from '../lib/db';
 import { download } from '../lib/util';
-import { canShareFiles, followUpOn, hasWaNumber, printBlob, shareWhatsApp, sharePdf } from '../lib/share';
+import { canShareFiles, followUpOn, hasWaNumber, openWhatsApp, printBlob, shareWhatsApp, sharePdf } from '../lib/share';
+import { makeRxLink, rxLinkMessage } from '../lib/rxlink';
 
 export default function PreviewModal({ rx, onClose, onFinalize, onNext, sample }: { rx: Prescription; onClose: () => void; onFinalize?: () => void; onNext?: () => void; sample?: boolean }) {
   const toast = useToast();
@@ -42,6 +43,7 @@ export default function PreviewModal({ rx, onClose, onFinalize, onNext, sample }
             {final && !sample ? (
               <>
                 <Btn variant="success" disabled={!blob} onClick={async () => { if (!blob) return; if (!hasWaNumber(rx.patient.phone) && !canShareFiles(blob, name)) { toast('Add the patient\'s mobile number to send on WhatsApp', { ms: 5000 }); return; } const r = await shareWhatsApp(rx, blob, name, dn); if (r === 'downloaded') toast(hasWaNumber(rx.patient.phone) ? `WhatsApp opened for ${rx.patient.phone}. Attach the saved PDF (clip icon, then Document).` : 'PDF downloaded: attach it in the WhatsApp chat', { ms: 6000 }); }}><MessageCircle size={16} /> WhatsApp{fuDate ? ` + follow-up ${fuDate}` : ''}</Btn>
+                <Btn variant="secondary" onClick={async () => { if (!hasWaNumber(rx.patient.phone)) { toast('Add the patient\'s mobile number to send on WhatsApp', { ms: 5000 }); return; } try { const l = await makeRxLink(rx); if (!l) { toast('Connect ClinicQ first (Appointments page) to send the link', { ms: 6000 }); return; } openWhatsApp(rx.patient.phone, rxLinkMessage(rx, dn, l)); } catch { toast('Could not make the link. Check internet and try again', { ms: 5000 }); } }}><Link2 size={16} /> Mera Rx link</Btn>
                 <Btn variant="secondary" disabled={!blob} onClick={() => blob && printBlob(blob)}><Printer size={16} /> Print</Btn>
                 <Btn variant="secondary" disabled={!blob} onClick={async () => { if (!blob) return; const r = await sharePdf(blob, name, `Prescription for ${rx.patient.name}`); if (r === 'downloaded') toast('Sharing not supported here: PDF downloaded'); }}><Share2 size={16} /> Share</Btn>
                 {onNext && <Btn onClick={onNext}><UserPlus size={16} /> Next patient</Btn>}
