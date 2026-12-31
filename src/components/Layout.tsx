@@ -137,7 +137,7 @@ export default function Layout() {
       )}
       {/* Sidebar */}
       <aside className="scroll-thin hidden h-full w-64 shrink-0 flex-col overflow-y-auto bg-navy p-4 text-white md:flex">
-        <div className="relative"><Logo light className="px-2 py-3" tagline /><WhatsNew dark className="absolute right-0 top-1 h-8 w-8 rounded-full text-slate-300 hover:bg-white/10" /></div>
+        <div className="relative"><Logo light className="px-2 py-3" tagline /><div className="absolute right-0 top-1"><WhatsNew dark className="h-8 w-8 rounded-full text-slate-300 hover:bg-white/10" /></div></div>
         <button onClick={() => nav('/new')} className="mt-4 flex items-center justify-center gap-2 rounded-xl bg-brand px-4 py-3 text-[15px] font-bold shadow-lg shadow-brand/30 transition hover:bg-brand-600 active:scale-[.98]">
           <Plus size={18} /> New Prescription
         </button>
