@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Gift, Copy, MessageCircle, Send, Sparkles, X } from 'lucide-react';
+import { Gift, Copy, MessageCircle, Send, Sparkles } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Btn, Modal, useToast } from './ui';
 import { getSettings } from '../lib/db';
@@ -56,21 +56,15 @@ export function FeedbackModal({ onClose }: { onClose: () => void }) {
   );
 }
 
-const KEY = 'ms-news-teaser';
-/** Small card on the dashboard: the newest update in one line, with a way to open the full list. Hides once dismissed or the list was opened. */
+/** Small pill on the dashboard: opens the What's new list. Disappears once the list has been opened. */
 export function NewsTeaser() {
   const [, tick] = useState(0);
   useEffect(() => { const f = () => tick((x) => x + 1); window.addEventListener('ms-whatsnew-seen', f); return () => window.removeEventListener('ms-whatsnew-seen', f); }, []);
-  const dismissed = (() => { try { return localStorage.getItem(KEY) === LATEST_NEWS; } catch { return true; } })();
-  const seen = (() => { try { return localStorage.getItem('ms-whatsnew-seen') === LATEST_NEWS; } catch { return true; } })();
-  if (dismissed || seen) return null;
-  const n = WHATS_NEW[0];
+  let seen = true; try { seen = localStorage.getItem('ms-whatsnew-seen') === LATEST_NEWS; } catch { /* ignore */ }
+  if (seen) return null;
   return (
-    <div className="flex items-start gap-3 rounded-xl border border-brand/30 bg-brand-50 p-3">
-      <Sparkles size={20} className="mt-0.5 shrink-0 text-brand" />
-      <div className="min-w-0 flex-1"><div className="text-sm font-extrabold text-navy">New: {n.title}</div><div className="mt-0.5 text-xs font-medium text-slate-600">{n.items[0]}</div>
-        <button className="mt-1 text-xs font-bold text-brand underline" onClick={() => window.dispatchEvent(new Event('ms-whatsnew-open'))}>See what's new</button></div>
-      <button aria-label="Dismiss" onClick={() => { try { localStorage.setItem(KEY, LATEST_NEWS); } catch { /* ignore */ } tick((x) => x + 1); }} className="rounded-full p-1 text-slate-500 hover:bg-white"><X size={16} /></button>
-    </div>
+    <button onClick={() => window.dispatchEvent(new Event('ms-whatsnew-open'))} title={WHATS_NEW[0].title} className="inline-flex items-center gap-1.5 rounded-full border border-brand/30 bg-brand-50 px-3 py-1 text-xs font-bold text-brand">
+      <Sparkles size={14} /> New updates
+    </button>
   );
 }
