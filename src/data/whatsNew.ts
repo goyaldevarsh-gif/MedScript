@@ -7,7 +7,7 @@ export const WHATS_NEW: NewsEntry[] = [
     'New "Mera Rx link" button on a finished prescription: the patient gets a WhatsApp link to a simple page with medicines by time of day (with tick boxes), advice and the next visit date. Needs ClinicQ connected; the link stays open for 90 days.',
     'Invite a doctor: your personal link is in Settings. When a colleague you invited starts, you get one free month.',
     'Send feedback straight from Settings. It reaches us directly, no email app needed.',
-    'A small "New" card on the dashboard shows the latest update.',
+    'The What\'s new bell now sits small at the top left, next to the MedScript logo.',
   ] },
   { id: '2026-12-29', date: '2026-12-29', title: 'Welcome tour, automatic backup, privacy', items: [
     'New first-run setup: a guided, skippable walk through your profile, prescription look, language, signature, account, backup, booking QR and install.',

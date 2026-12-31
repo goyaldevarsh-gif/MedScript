@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { NewsTeaser } from '../components/InviteFeedback';
 import { dayEnd, inr, statusOf, todayISO, totals } from '../lib/billing';
 import Copyright from '../components/Copyright';
 import { ageNow, fmtAge } from '../lib/age';
@@ -55,7 +54,6 @@ export default function Dashboard() {
     <div className="mx-auto max-w-6xl space-y-4 p-4 sm:p-6">
       <h1 className="text-xl font-extrabold sm:text-2xl">{hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening'}{name ? `, ${/^dr/i.test(name) ? name : 'Dr. ' + name.split(' ')[0]}` : ''}</h1>
       <DriveNudge />
-      <div><NewsTeaser /></div>
       {s && !s.ovEmail && (
         <Link to="/appointments" className="block rounded-2xl border border-brand/30 bg-brand/5 p-4">
           <div className="text-base font-extrabold">Create your account (1 minute)</div>

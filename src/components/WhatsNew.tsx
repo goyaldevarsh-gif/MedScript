@@ -7,7 +7,7 @@ const KEY = 'ms-whatsnew-seen';
 const read = () => { try { return localStorage.getItem(KEY) || ''; } catch { return LATEST_NEWS; } };
 
 /* Bell with an unread dot. Opens a panel listing every release by date. */
-export default function WhatsNew({ className, label }: { className?: string; label?: boolean }) {
+export default function WhatsNew({ className, label, dark }: { className?: string; label?: boolean; dark?: boolean }) {
   const [open, setOpen] = useState(false);
   const [seen, setSeen] = useState(read); const btn = useRef<HTMLButtonElement>(null);
   const unread = seen !== LATEST_NEWS;
@@ -23,7 +23,7 @@ export default function WhatsNew({ className, label }: { className?: string; lab
       <button ref={btn} aria-label={unread ? "What's new (new updates)" : "What's new"} onClick={show} className={cx('relative flex items-center justify-center', className)}>
         <Bell size={label ? 16 : 20} />
         {label && <span className="ml-2 flex-1 text-left">What's new</span>}
-        {unread && <span className={cx('absolute h-2.5 w-2.5 rounded-full bg-rose-500 ring-2', label ? 'right-3 top-2.5 ring-navy' : 'right-1.5 top-1.5 ring-white')} />}
+        {unread && <span className={cx('absolute h-2.5 w-2.5 rounded-full bg-rose-500 ring-2', label || dark ? 'right-1.5 top-1.5 ring-navy' : 'right-1.5 top-1.5 ring-white')} />}
       </button>
       {open && (
         <div className="fixed inset-0 z-[60] flex justify-end bg-black/40" onClick={close} role="dialog" aria-label="What's new">

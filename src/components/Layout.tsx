@@ -137,14 +137,13 @@ export default function Layout() {
       )}
       {/* Sidebar */}
       <aside className="scroll-thin hidden h-full w-64 shrink-0 flex-col overflow-y-auto bg-navy p-4 text-white md:flex">
-        <Logo light className="px-2 py-3" tagline />
+        <div className="relative"><Logo light className="px-2 py-3" tagline /><WhatsNew dark className="absolute right-0 top-1 h-8 w-8 rounded-full text-slate-300 hover:bg-white/10" /></div>
         <button onClick={() => nav('/new')} className="mt-4 flex items-center justify-center gap-2 rounded-xl bg-brand px-4 py-3 text-[15px] font-bold shadow-lg shadow-brand/30 transition hover:bg-brand-600 active:scale-[.98]">
           <Plus size={18} /> New Prescription
         </button>
         <button onClick={() => setFind(true)} className="mt-3 flex items-center gap-2 rounded-xl bg-white/10 px-3 py-2 text-left text-sm font-semibold text-slate-300 transition hover:bg-white/15">
           <Search size={16} /> <span className="flex-1">Search</span><kbd className="rounded bg-white/10 px-1.5 text-[10px] font-bold">Ctrl K</kbd>
         </button>
-        <WhatsNew label className="mt-2 w-full rounded-xl px-3 py-2 text-sm font-semibold text-slate-300 transition hover:bg-white/10" />
         <div className="mt-3"><NavGroups pad="py-2" /></div>
         <div className="mt-auto shrink-0 rounded-xl bg-white/10 p-3 text-xs text-slate-200">
           <div className="truncate font-bold text-white">{doc ? (/^dr/i.test(doc) ? doc : 'Dr. ' + doc) : 'Doctor profile not set'}</div>

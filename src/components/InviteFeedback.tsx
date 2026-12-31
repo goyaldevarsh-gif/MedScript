@@ -1,11 +1,10 @@
-import { useEffect, useState } from 'react';
-import { Gift, Copy, MessageCircle, Send, Sparkles } from 'lucide-react';
+import { useState } from 'react';
+import { Gift, Copy, MessageCircle, Send } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Btn, Modal, useToast } from './ui';
 import { getSettings } from '../lib/db';
 import { inviteLink, inviteMessage } from '../lib/referral';
 import { sendSupport } from '../lib/support';
-import { LATEST_NEWS, WHATS_NEW } from '../data/whatsNew';
 
 /** Settings card: personal invite link. When a doctor you invited starts, you get one free month (given by hand). */
 export function InviteCard() {
@@ -53,18 +52,5 @@ export function FeedbackModal({ onClose }: { onClose: () => void }) {
         <div className="flex justify-end gap-2"><Btn variant="secondary" onClick={onClose}>Close</Btn><Btn onClick={send} disabled={st === 'busy'}>{st === 'busy' ? 'Sending…' : 'Send'}</Btn></div>
       </div>
     </Modal>
-  );
-}
-
-/** Small pill on the dashboard: opens the What's new list. Disappears once the list has been opened. */
-export function NewsTeaser() {
-  const [, tick] = useState(0);
-  useEffect(() => { const f = () => tick((x) => x + 1); window.addEventListener('ms-whatsnew-seen', f); return () => window.removeEventListener('ms-whatsnew-seen', f); }, []);
-  let seen = true; try { seen = localStorage.getItem('ms-whatsnew-seen') === LATEST_NEWS; } catch { /* ignore */ }
-  if (seen) return null;
-  return (
-    <button onClick={() => window.dispatchEvent(new Event('ms-whatsnew-open'))} title={WHATS_NEW[0].title} className="inline-flex items-center gap-1.5 rounded-full border border-brand/30 bg-brand-50 px-3 py-1 text-xs font-bold text-brand">
-      <Sparkles size={14} /> New updates
-    </button>
   );
 }
