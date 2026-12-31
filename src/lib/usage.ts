@@ -8,6 +8,7 @@ export interface Usage {
   email: string; created: number; lastSeen: number; rx: number; final: number; rx7: number; rx30: number; patients: number; bills: number; bills30: number;
   /** per day, last 62 days: [finished prescriptions made, bills made]. Counts only. */ daily?: Record<string, [number, number]>;
   /** days (YYYY-MM-DD) this doctor opened the app while signed in, last 62 */ act?: string[];
+  /** invite code of the doctor whose link this doctor first opened */ ref?: string;
 }
 import { refCode, storedRef } from './referral';
 const DAY = 86400000;
