@@ -6,6 +6,7 @@ import { activeIn, change, docState, trend, type DocState, type Usage } from '..
 import { Badge, Btn, Card, Field } from '../ui';
 import { Funnel, HBars, Spark, TrendChart } from './Charts';
 import { toISODate } from '../../lib/util';
+import { refCode } from '../../lib/referral';
 
 const DAY = 86400000;
 export type Kind = 'free' | 'year' | 'month' | 'week';
@@ -44,6 +45,8 @@ export default function AdminDash({ usage, usageErr, lics, onGrant, onRemove, on
   const [email, setEmail] = useState(''); const [kind, setKind] = useState<Kind>('free'); const [busy, setBusy] = useState(false);
   const now = Date.now();
   const rows = usage || [];
+  // invite codes are made from the sign-in email, so the owner can tell who brought whom
+  const byCode = useMemo(() => new Map(rows.map((u) => [refCode(u.email), u.email])), [rows]);
   const licBy = useMemo(() => new Map(lics.map((l) => [l.email.toLowerCase(), l])), [lics]);
   const people: Person[] = useMemo(() => {
     const p: Person[] = rows.map((u) => { const lic = licBy.get(u.email); return { email: u.email, u, lic, state: docState(u, lic, now) }; });
@@ -151,6 +154,8 @@ export default function AdminDash({ usage, usageErr, lics, onGrant, onRemove, on
                         <div>{p.u ? <TrendChart height={150} labels={trend([p.u], 30, now).map((x) => x.date)} series={[{ name: 'Prescriptions', color: '#0D9488', data: trend([p.u], 30, now).map((x) => x.rx), kind: 'bar' }, { name: 'Bills', color: '#2563EB', data: trend([p.u], 30, now).map((x) => x.bills), kind: 'line' }]} /> : <div className="text-sm text-slate-500">This doctor has not opened the app yet.</div>}</div>
                         <div className="space-y-2 text-sm">
                           <div className="font-bold text-navy">{p.lic ? `${p.lic.plan} plan, until ${until(p.lic.until)}` : 'No plan yet'}</div>
+                          {p.u?.ref && <div className="rounded-lg bg-amber-50 px-2 py-1 text-xs font-bold text-amber-800">Invited by {byCode.get(p.u.ref) || `unknown (${p.u.ref})`}. Give them +1 month.</div>}
+                          {rows.filter((u) => u.ref === refCode(p.email)).length > 0 && <div className="text-xs font-semibold text-slate-600">Invited: {rows.filter((u) => u.ref === refCode(p.email)).map((u) => u.email).join(', ')}</div>}
                           <div className="flex flex-wrap gap-1.5">
                             <Btn size="sm" disabled={busy} onClick={() => grant(p.email, 'free')}>Free forever</Btn>
                             <Btn size="sm" variant="secondary" disabled={busy} onClick={() => grant(p.email, 'month')}>+1 month</Btn>
