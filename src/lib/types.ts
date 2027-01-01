@@ -58,6 +58,10 @@ export interface Doctor {
   /** print a small "Made with MedScript" line in the prescription footer (default on) */
   showBrand?: boolean;
 }
+/** another doctor of the clinic whose name may also be printed on a prescription (e.g. a visiting obs and gynae) */
+export interface CoDoctor { id: string; fullName: string; qualifications: string; specialty: string; regNo: string; regCouncil: string }
+/** a colleague's own profile kept on this device: switching doctor swaps these with the active ones */
+export interface BenchDoctor { id: string; doctor: Doctor; signature: SignatureCfg; seal: SealCfg }
 export interface Letterhead { on: boolean; top: number; bottom: number }
 export interface Clinic { /** optional narrow panel on the left of the prescription: services the clinic offers, special interests, a note */ side?: { on: boolean; services: string; interest: string; note: string }; letterhead?: Letterhead; logoSize?: 'S' | 'M' | 'L'; id: string; name: string; address: string; phone: string; email: string; timings: string; logo: string; whatsapp?: string; appointmentNote?: string; morePhones?: string[]; qrUrl?: string; /** optional Google Maps link; otherwise made from the address */ mapsUrl?: string }
 export interface SignatureCfg { dataUrl: string; source: 'upload' | 'draw' | ''; widthMm: number; offsetX: number; offsetY: number }
@@ -82,6 +86,8 @@ export interface AppSettings {
   /** the doctor's own text shortcuts (type ;key + space); the built-in set is used until the doctor changes it */ shortcuts?: { id: string; key: string; text: string; scope: 'all' | 'advice' | 'exam' | 'notes' }[];
   /** how often each advice line has been used on a finished prescription: the doctor's most used lines come first */ adviceUse?: Record<string, number>; /** how often each line has been used in each structured advice box (activity, weight-bearing ...): the most used come first */ secUse?: Record<string, Record<string, number>>; /** structured advice lines the doctor removed from the chips of a box */ secHide?: Record<string, string[]>; /** advice lines the doctor removed from the chips with the cross; they stay hidden */ adviceHide?: string[];
   doctor: Doctor; clinics: Clinic[]; defaultClinicId: string;
+  /** other doctors whose names can be added to a prescription */ coDoctors?: CoDoctor[];
+  /** id of the doctor now active, and the clinic's other doctor profiles kept on this device */ activeDoctorId?: string; bench?: BenchDoctor[];
   signature: SignatureCfg; seal: SealCfg; layout: LayoutCfg;
   defaultLang: Lang; defaultFollowUpDays: number; lastBackupAt: number; /** Google Drive backup: when the last copy went, and the daily reminder switch */ driveBackupAt?: number; driveRemind?: boolean; /** Drive backup runs by itself (the doctor allowed Google once) */ driveAuto?: boolean;
   /** doctor's own interaction rules and the built-in rule ids switched off */ ixCustom?: IxCustom[]; ixMuted?: string[];
@@ -89,6 +95,7 @@ export interface AppSettings {
 }
 export interface DoctorSnapshot {
   doctor: Doctor; clinic: Clinic; signature: SignatureCfg; sealDataUrl: string; seal: SealCfg; layout: LayoutCfg;
+  /** other doctors whose names the doctor chose to print on this prescription */ co?: CoDoctor[];
 }
 /** structured findings kept with the visit (power, sensation, 2PD, scores, surgery date). Stored always, printed only when `print` is on. */
 export interface Assessment {
@@ -115,6 +122,7 @@ export interface Prescription {
   followUpDays: number; followUpDate: string; lang: Lang; toggles: PdfToggles;
   showInstr?: boolean; followUpManual?: boolean; qrUrl?: string; ovId?: string;
   createdAt: number; updatedAt: number; authorizedAt?: number; hash?: string; /** doctor asked for this patient to go to OrthoVault: it follows automatically once the Rx is authorised */ sendToOv?: boolean;
+  /** co-doctors chosen for this prescription (ids from settings.coDoctors) */ coDoctorIds?: string[];
   doctorSnapshot?: DoctorSnapshot; warningsAtAuth?: string[]; /** alerts the doctor hid as not relevant for this prescription (kept with the record) */ dismissedWarn?: string[];
 }
 export interface Template {

@@ -287,3 +287,24 @@ export async function deleteRx(rx: Prescription): Promise<() => Promise<void>> {
   });
   return async () => { await db.prescriptions.put(rx); };
 }
+
+/* ---- more than one doctor on a device ---- */
+/** make another doctor active: the doctor now active goes to the side and the chosen one takes the doctor, signature and seal slots. Patients, bills and stock stay common. */
+export async function switchDoctor(targetId: string): Promise<void> {
+  await updateSettings((s) => {
+    const bench = s.bench || []; const next = bench.find((b) => b.id === targetId); if (!next) return;
+    const curId = s.activeDoctorId || 'main';
+    s.bench = [...bench.filter((b) => b.id !== targetId), { id: curId, doctor: s.doctor, signature: s.signature, seal: s.seal }];
+    s.doctor = next.doctor; s.signature = next.signature; s.seal = next.seal; s.activeDoctorId = next.id;
+  });
+}
+/** add a colleague with an empty profile and make them active, so their own details can be filled in */
+export async function addDoctor(fullName: string): Promise<void> {
+  const id = 'd' + Math.random().toString(36).slice(2, 9);
+  await updateSettings((s) => {
+    const blank = defaultSettings();
+    s.bench = [...(s.bench || []), { id, doctor: { ...blank.doctor, fullName: fullName.trim(), specialty: s.doctor.specialty }, signature: blank.signature, seal: { ...blank.seal, mode: 'none' } }];
+  });
+  await switchDoctor(id);
+}
+export async function removeBenchDoctor(id: string): Promise<void> { await updateSettings((s) => { s.bench = (s.bench || []).filter((b) => b.id !== id); }); }

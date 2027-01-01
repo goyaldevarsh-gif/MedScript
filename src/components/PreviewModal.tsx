@@ -22,7 +22,7 @@ export default function PreviewModal({ rx, onClose, onFinalize, onNext, sample }
     let off = false;
     (async () => {
       try {
-        const snap = final && rx.doctorSnapshot ? rx.doctorSnapshot : makeSnapshot(await getSettings(), rx.clinicId);
+        const snap = final && rx.doctorSnapshot ? rx.doctorSnapshot : makeSnapshot(await getSettings(), rx.clinicId, rx.coDoctorIds);
         if (!off) setLhCfg(snap.clinic.letterhead ? { on: snap.clinic.letterhead.on } : null);
         const r = await buildPdf(rx, snap, { draft: !final, showLogo: rx.toggles.logo, showSignature: rx.toggles.signature, showStamp: rx.toggles.stamp, letterhead: lhOn });
         if (!off) { setBlob(r.blob); setPages(r.pages); }

@@ -21,7 +21,7 @@ import FollowUpCard from '../components/FollowUpCard';
 import { medKey, shortDate, visitTs } from '../lib/followup';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Check, Eye, FilePlus2, Layers, Save, ShieldCheck, Copy, FileEdit, Lock, X, UserPlus, Loader2, ExternalLink, Receipt, Trash2, CalendarDays, ClipboardList, Stethoscope, Pill, ListChecks, ChevronDown, UserRound, FileSearch } from 'lucide-react';
+import { Plus, Check, Eye, FilePlus2, Layers, Save, ShieldCheck, Copy, FileEdit, Lock, X, UserPlus, Loader2, ExternalLink, Receipt, Trash2, CalendarDays, ClipboardList, Stethoscope, Pill, ListChecks, ChevronDown, UserRound, FileSearch } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import type { Clinical, Lang, Medicine, Patient, Prescription, RxItem, Side, Template } from '../lib/types';
 import { blankRx, itemFromMedicine, usableReg } from '../lib/defaults';
@@ -365,6 +365,10 @@ function Builder() {
             {clinicOptions.map((c) => <option key={c.id} value={c.id}>{c.name || 'Unnamed clinic'}</option>)}
           </select>
         )}
+        {!readOnly && (settings?.coDoctors?.length || 0) > 0 && settings!.coDoctors!.map((c) => {
+          const on = !!rx.coDoctorIds?.includes(c.id);
+          return <button key={c.id} type="button" aria-pressed={on} title="Print this doctor's name on this prescription too" onClick={() => update((r) => ({ ...r, coDoctorIds: on ? (r.coDoctorIds || []).filter((x) => x !== c.id) : [...(r.coDoctorIds || []), c.id] }))} className={cx('flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-bold', on ? 'border-teal bg-teal/10 text-teal' : 'border-slate-300 bg-white text-slate-600')}>{on ? <Check size={13} /> : <Plus size={13} />} {/^dr/i.test(c.fullName) ? c.fullName : 'Dr. ' + c.fullName}</button>;
+        })}
         {!readOnly && (
           <label className={cx('flex items-center gap-1.5 rounded-lg border bg-white px-2.5 py-1 text-xs font-bold', rx.visitDate ? 'border-amber-400 text-amber-800' : 'border-slate-300 text-slate-600')}>Visit date
             <input type="date" className="border-0 bg-transparent p-0 text-xs font-bold outline-none" value={rx.visitDate || ''} onChange={(e) => update((r) => ({ ...r, visitDate: e.target.value || undefined }))} aria-label="Visit date (empty means today)" />
