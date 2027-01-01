@@ -265,7 +265,7 @@ export async function cqUsageList(): Promise<import('./usage').Usage[]> {
   return s.docs.map((d) => d.data() as import('./usage').Usage).sort((x, y) => y.lastSeen - x.lastSeen);
 }
 
-/* ---- "Mera Rx": a finished prescription as a page the patient opens from WhatsApp (public by a long random id, expires, no phone number) ---- */
+/* ---- "Prescription link": a finished prescription as a page the patient opens from WhatsApp (public by a long random id, expires, no phone number) ---- */
 export async function cqRxLinkCreate(token: string, doc: Record<string, unknown>): Promise<boolean> {
   const { auth, fs, F } = await load(); await auth.authStateReady();
   if (!auth.currentUser) return false;
