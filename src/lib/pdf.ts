@@ -164,15 +164,21 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
     if (snap.doctor.specialty) docLines.push({ t: snap.doctor.specialty.toUpperCase(), st: 'bold', sz: 7.8 * sc, col: TEAL, cs: 0.35, gap: 1.6 });
     if (snap.doctor.regNo) docLines.push({ t: `Reg. No. ${snap.doctor.regNo}${snap.doctor.regCouncil ? ' (' + snap.doctor.regCouncil + ')' : ''}`, st: 'bold', sz: 8.6 * sc, col: NAVY });
     if (dPhones.length) docLines.push({ t: dPhones.join('   |   '), st: 'normal', sz: 8.6 * sc, col: GREY });
-    // another doctor's name printed on the same prescription (chosen per prescription)
+    // another doctor's name printed on the same prescription (chosen per prescription). One extra doctor with a clinic header goes in a column beside the first doctor; more than one stack underneath.
+    const side = hasClinic && (snap.co || []).length === 1;
+    const coLines: typeof docLines = [];
     (snap.co || []).forEach((c, i) => {
-      if (i === 0) { const last = docLines[docLines.length - 1]; last.gap = (last.gap || 0) + 2.4; }
-      docLines.push({ t: clean(drName(c.fullName)), st: 'bold', sz: 13 * sc, col: ST === 'modern' ? TEAL : NAVY, gap: 0.6 });
-      const sub = [c.qualifications, c.specialty].filter(Boolean).join('  |  '); if (sub) docLines.push({ t: sub, st: 'normal', sz: 8.6 * sc, col: [70, 82, 100], gap: 0.6 });
-      if (c.regNo) docLines.push({ t: `Reg. No. ${c.regNo}${c.regCouncil ? ' (' + c.regCouncil + ')' : ''}`, st: 'normal', sz: 8 * sc, col: GREY, gap: 1 });
+      const out = side ? coLines : docLines;
+      if (i === 0 && !side) { const last = docLines[docLines.length - 1]; last.gap = (last.gap || 0) + 2.4; }
+      out.push({ t: clean(drName(c.fullName)), st: 'bold', sz: (side ? 15 : 13) * sc, col: ST === 'modern' ? TEAL : NAVY, gap: side ? 1.2 : 0.6 });
+      const sub = [c.qualifications, c.specialty].filter(Boolean).join(side ? '\n' : '  |  ');
+      if (c.qualifications) out.push({ t: c.qualifications, st: 'normal', sz: (side ? 9.4 : 8.6) * sc, col: [70, 82, 100], gap: side ? 0.8 : 0.6 });
+      if (c.specialty && (side || !c.qualifications)) out.push({ t: side ? c.specialty.toUpperCase() : c.specialty, st: side ? 'bold' : 'normal', sz: (side ? 7.8 : 8.6) * sc, col: side ? TEAL : [70, 82, 100], cs: side ? 0.35 : undefined, gap: side ? 1.6 : 0.6 });
+      void sub;
+      if (c.regNo) out.push({ t: `Reg. No. ${c.regNo}${c.regCouncil ? ' (' + c.regCouncil + ')' : ''}`, st: side ? 'bold' : 'normal', sz: (side ? 8.6 : 8) * sc, col: side ? NAVY : GREY, gap: 1 });
     });
     if (snap.doctor.email && !hasClinic) docLines.push({ t: snap.doctor.email, st: 'normal', sz: 8.6 * sc, col: GREY });
-    const dw = hasClinic ? 92 : CW - 4;
+    const dw = side ? 60 : hasClinic ? 92 : CW - 4;
     let leftX = M, hLogo = 0;
     let ly = top;
     if (hasClinic) {
@@ -182,7 +188,7 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
         try { doc.addImage(clinic.logo, 'PNG', M, top + (box.h - h) / 2, w, h, undefined, 'FAST'); } catch { /* an unreadable image must not stop the prescription from being made */ }
         leftX = M + box.w + 4; hLogo = box.h;
       }
-      const cw = Math.max(40, 92 - (leftX - M));
+      const cw = Math.max(40, (side ? 58 : 92) - (leftX - M));
       if (clinic.name) { font('bold', 12 * sc, NAVY); wrap(clinic.name, cw).forEach((l) => { doc.text(l, leftX, ly + 4.6); ly += 5; }); }
       font('normal', 8.4 * sc, GREY);
       // name and timings only: the address is in the footer and on the location QR
@@ -192,11 +198,17 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
     let ry = top;
     const align = hasClinic ? 'right' : 'left';
     const rxPos = hasClinic ? RX : M;
-    docLines.forEach((l) => {
-      font(l.st, l.sz, l.col);
-      wrap(l.t, dw).forEach((ln) => { if (l.cs) { const w = doc.getTextWidth(ln) + l.cs * 0.3528 * ln.length; doc.text(ln, align === 'right' ? rxPos - w : rxPos, ry + l.sz * 0.3528 * 0.9, { charSpace: l.cs * 0.3528 }); } else doc.text(ln, rxPos, ry + l.sz * 0.3528 * 0.9, { align }); ry += lh(l.sz) * 0.95; });
-      ry += l.gap || 0;
-    });
+    const drawCol = (lines: typeof docLines, xPos: number) => {
+      let cy = top;
+      lines.forEach((l) => {
+        font(l.st, l.sz, l.col);
+        wrap(l.t, dw).forEach((ln) => { if (l.cs) { const w = doc.getTextWidth(ln) + l.cs * 0.3528 * ln.length; doc.text(ln, align === 'right' ? xPos - w : xPos, cy + l.sz * 0.3528 * 0.9, { charSpace: l.cs * 0.3528 }); } else doc.text(ln, xPos, cy + l.sz * 0.3528 * 0.9, { align }); cy += lh(l.sz) * 0.95; });
+        cy += l.gap || 0;
+      });
+      return cy;
+    };
+    ry = drawCol(docLines, side ? rxPos - 64 : rxPos);
+    if (side) ry = Math.max(ry, drawCol(coLines, rxPos));
     y = Math.max(ly, ry, top + hLogo) + (dense ? 1.2 : 1.8);
     rule(y); y += dense ? 3 : 4.6;
   };
