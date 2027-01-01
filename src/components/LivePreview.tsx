@@ -16,7 +16,7 @@ export default function LivePreview({ rx, onClose }: { rx: Prescription; onClose
     let gone = false;
     const t = setTimeout(async () => {
       try {
-        const snap = final && rx.doctorSnapshot ? rx.doctorSnapshot : makeSnapshot(await getSettings(), rx.clinicId);
+        const snap = final && rx.doctorSnapshot ? rx.doctorSnapshot : makeSnapshot(await getSettings(), rx.clinicId, rx.coDoctorIds);
         const r = await buildPdf(rx, snap, { draft: !final, showLogo: rx.toggles.logo, showSignature: rx.toggles.signature, showStamp: rx.toggles.stamp });
         if (!gone) { setBlob(r.blob); setPages(r.pages); }
       } catch (e) { console.error(e); }

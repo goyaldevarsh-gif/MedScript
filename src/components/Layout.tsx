@@ -3,7 +3,7 @@ import { LayoutDashboard, FilePlus2, Users, Layers, Settings as Cog, Plus, WifiO
 import { Logo, Mark } from './Logo';
 import { cx } from '../lib/util';
 import { useOnline, useUpdate } from '../lib/pwa';
-import { useSettings } from '../lib/db';
+import { useSettings, switchDoctor } from '../lib/db';
 import DeskSync from './DeskSync';
 import SpecialtyPrompt from './SpecialtyPicker';
 import SetupWizard, { useWizardGate } from './SetupWizard';
@@ -147,6 +147,11 @@ export default function Layout() {
         <div className="mt-3"><NavGroups pad="py-2" /></div>
         <div className="mt-auto shrink-0 rounded-xl bg-white/10 p-3 text-xs text-slate-200">
           <div className="truncate font-bold text-white">{doc ? (/^dr/i.test(doc) ? doc : 'Dr. ' + doc) : 'Doctor profile not set'}</div>
+          {(s?.bench?.length || 0) > 0 && (
+            <select aria-label="Switch doctor" className="mt-1.5 w-full rounded-lg border-0 bg-white/15 px-2 py-1 text-xs font-bold text-white" value="" onChange={(e) => { if (e.target.value) switchDoctor(e.target.value); }}>
+              <option value="" className="text-slate-900">Switch doctor…</option>
+              {s!.bench!.map((b) => <option key={b.id} value={b.id} className="text-slate-900">{b.doctor.fullName ? (/^dr/i.test(b.doctor.fullName) ? b.doctor.fullName : 'Dr. ' + b.doctor.fullName) : 'Doctor (name not set)'}</option>)}
+            </select>)}
           <div className="mt-0.5 text-slate-300">{online ? 'Works offline · data stored on this device' : 'Offline mode · data is safe on this device'}</div>
         </div>
       </aside>

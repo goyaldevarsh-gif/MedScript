@@ -1,4 +1,5 @@
 import { RX_STYLES, RX_COLOURS } from '../data/rxLook';
+import { DoctorsExtra } from '../components/DoctorsExtra';
 import { InviteCard } from '../components/InviteFeedback';
 import { driveBackupNow, driveDownload, driveList, driveMsg, type DriveFile } from '../lib/drive';
 import { useEffect, useRef, useState } from 'react';
@@ -61,7 +62,7 @@ export default function SettingsPage() {
   const [openG, setOpenG] = useState(group.k);
   if (!s) return <PageLoading />;
   const body: Record<string, React.ReactNode> = {
-    doctor: <DoctorCard s={s} />,
+    doctor: <div className="space-y-4"><DoctorCard key={s.activeDoctorId || 'main'} s={s} /><Card className="p-5"><DoctorsExtra s={s} /></Card></div>,
     clinic: <ClinicsCard s={s} />,
     sign: <><SignatureCard s={s} /><SamplePreview /></>,
     seal: <SealCard s={s} />,

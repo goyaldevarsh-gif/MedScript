@@ -3,6 +3,10 @@
 export type NewsEntry = { id: string; date: string; title: string; items: string[] };
 
 export const WHATS_NEW: NewsEntry[] = [
+  { id: '2027-01-01', date: '2027-01-01', title: 'Two doctors on one prescription, several doctors on one device', items: [
+    'Clinic with two doctors: add the other doctor in Settings → Doctor profile. Tap their name while writing a prescription to print it below yours.',
+    'Several doctors on one computer: add each doctor with their own registration, signature and seal, and switch from the bottom of the menu. Each prescription prints the right doctor.',
+  ] },
   { id: '2026-12-31', date: '2026-12-31', title: 'Mera Rx link, invite a doctor, feedback', items: [
     'New "Mera Rx link" button on a finished prescription: the patient gets a WhatsApp link to a simple page with medicines by time of day (with tick boxes), advice and the next visit date. Needs ClinicQ connected; the link stays open for 90 days.',
     'Invite a doctor: your personal link is in Settings. When a colleague you invited starts, you get one free month.',

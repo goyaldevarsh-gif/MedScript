@@ -21,7 +21,7 @@ export default function ReviewModal({ rx, settings, onClose, onDone, onChangeTog
   const allWarnings = useMemo(() => checkRx(rx, { muted: settings.ixMuted, custom: settings.ixCustom }), [rx, settings.ixMuted, settings.ixCustom]);
   const warnings = useMemo(() => allWarnings.filter((w) => !isHidden(w, rx.dismissedWarn)), [allWarnings, rx.dismissedWarn]);
   const hiddenN = allWarnings.length - warnings.length;
-  const snap = useMemo(() => makeSnapshot(settings, rx.clinicId), [settings, rx.clinicId]);
+  const snap = useMemo(() => makeSnapshot(settings, rx.clinicId, rx.coDoctorIds), [settings, rx.clinicId, rx.coDoctorIds]);
   const hasSig = !!settings.signature.dataUrl;
   const hasSeal = settings.seal.mode === 'uploaded' ? !!settings.seal.uploaded : settings.seal.mode === 'generated' ? !!snap.sealDataUrl : false;
   const hasLogo = !!snap.clinic.logo;

@@ -164,6 +164,13 @@ async function renderPdf(rx: Prescription, snap: DoctorSnapshot, opts: PdfOpts, 
     if (snap.doctor.specialty) docLines.push({ t: snap.doctor.specialty.toUpperCase(), st: 'bold', sz: 7.8 * sc, col: TEAL, cs: 0.35, gap: 1.6 });
     if (snap.doctor.regNo) docLines.push({ t: `Reg. No. ${snap.doctor.regNo}${snap.doctor.regCouncil ? ' (' + snap.doctor.regCouncil + ')' : ''}`, st: 'bold', sz: 8.6 * sc, col: NAVY });
     if (dPhones.length) docLines.push({ t: dPhones.join('   |   '), st: 'normal', sz: 8.6 * sc, col: GREY });
+    // another doctor's name printed on the same prescription (chosen per prescription)
+    (snap.co || []).forEach((c, i) => {
+      if (i === 0) { const last = docLines[docLines.length - 1]; last.gap = (last.gap || 0) + 2.4; }
+      docLines.push({ t: clean(drName(c.fullName)), st: 'bold', sz: 13 * sc, col: ST === 'modern' ? TEAL : NAVY, gap: 0.6 });
+      const sub = [c.qualifications, c.specialty].filter(Boolean).join('  |  '); if (sub) docLines.push({ t: sub, st: 'normal', sz: 8.6 * sc, col: [70, 82, 100], gap: 0.6 });
+      if (c.regNo) docLines.push({ t: `Reg. No. ${c.regNo}${c.regCouncil ? ' (' + c.regCouncil + ')' : ''}`, st: 'normal', sz: 8 * sc, col: GREY, gap: 1 });
+    });
     if (snap.doctor.email && !hasClinic) docLines.push({ t: snap.doctor.email, st: 'normal', sz: 8.6 * sc, col: GREY });
     const dw = hasClinic ? 92 : CW - 4;
     let leftX = M, hLogo = 0;
