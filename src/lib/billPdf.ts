@@ -1,5 +1,6 @@
 import type { AppSettings, Invoice } from './types';
 import { catLabel, lineTotal, totals } from './billing';
+import { upiLink, upiQr, validUpi } from './upi';
 
 const rs = (n: number) => 'Rs. ' + (Math.round(n * 100) / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 });
 const dmy = (d: string) => (d ? new Date(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '');
@@ -36,6 +37,17 @@ export async function buildBillPdf(inv: Invoice, s: AppSettings): Promise<Blob> 
   row('Total', rs(t.total), true);
   for (const p of inv.payments) row(`${p.amount < 0 ? 'Refunded' : 'Paid'} (${p.mode}, ${dmy(p.date)})`, rs(Math.abs(p.amount)));
   row(t.due > 0 ? 'Balance due' : t.due < 0 ? 'To refund' : 'Balance', rs(Math.abs(t.due)), true);
+  if (!inv.cancelled && t.due > 0 && validUpi(s.upiId || '')) {
+    try {
+      const id = (s.upiId || '').trim();
+      const img = await upiQr(upiLink({ id, name: clinic?.name || drName, amount: t.due, note: inv.invNo || 'Bill' }), 300);
+      if (y > 160) { doc.addPage(); y = 14; }
+      y += 2; doc.addImage(img, 'PNG', M, y, 28, 28);
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.text('Pay by UPI', M + 32, y + 8);
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.text(`Scan with any UPI app, or pay to ${id}`, M + 32, y + 13);
+      doc.text(`Amount: ${rs(t.due)}`, M + 32, y + 18); y += 30;
+    } catch { /* the bill still prints without the QR */ }
+  }
   if (inv.cancelled) { doc.setTextColor(200, 30, 30); doc.setFontSize(18); doc.text('CANCELLED', W / 2, 100, { align: 'center', angle: 25 }); doc.setTextColor(0); }
   doc.setFontSize(7.5); doc.setTextColor(120); doc.text('Computer generated bill.', M, 200); doc.setTextColor(0);
   return doc.output('blob');

@@ -92,6 +92,7 @@ export interface AppSettings {
   defaultLang: Lang; defaultFollowUpDays: number; lastBackupAt: number; /** Google Drive backup: when the last copy went, and the daily reminder switch */ driveBackupAt?: number; driveRemind?: boolean; /** Drive backup runs by itself (the doctor allowed Google once) */ driveAuto?: boolean;
   /** doctor's own interaction rules and the built-in rule ids switched off */ ixCustom?: IxCustom[]; ixMuted?: string[];
   rxCounter: number; patientCounter: number; seeded: boolean; /** first-run setup wizard finished or skipped */ setupDone?: boolean; specialtyKey?: SpecialtyKey; orthovaultUrl?: string; ovEmail?: string; /** Appointments menu + page; undefined = on */ appointmentsOn?: boolean; /** secret id of this doctor's reception desk link; empty = desk off */ deskId?: string; /** secret key (in the desk link only) that unlocks the encrypted patient directory */ deskKey?: string; /** the ten most common templates were starred once */ top10Done?: boolean;
+  /** a return visit within this many days of the last visit has no OPD fee on the bill; 0 or empty = off */ freeFollowUpDays?: number; /** the clinic's UPI id (like name@bank): bills show a pay-by-scan QR */ upiId?: string;
 }
 export interface DoctorSnapshot {
   doctor: Doctor; clinic: Clinic; signature: SignatureCfg; sealDataUrl: string; seal: SealCfg; layout: LayoutCfg;

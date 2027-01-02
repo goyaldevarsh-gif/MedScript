@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Trash2 } from 'lucide-react';
-import { db, useSettings } from '../lib/db';
+import { db, updateSettings, useSettings } from '../lib/db';
+import { validUpi } from '../lib/upi';
 import { Btn, Card } from '../components/ui';
 import { CATS, PRESET_FEES, catLabel, clinicKey, priceKey, type Prices } from '../lib/billing';
 import { addTests, newId, saveCustomAdvice, savePackages, useCustomAdvice, usePackages } from '../lib/masters';
@@ -17,6 +18,25 @@ export default function Masters() {
       <h1 className="text-2xl font-extrabold">Masters</h1>
       <div className="flex gap-1.5">{([['fees', 'Fees & items'], ['tests', 'Test packages'], ['advice', 'My advice lines']] as [Tab, string][]).map(([k, l]) => <button key={k} onClick={() => setTab(k)} className={cx('flex-1 rounded-xl border px-2 py-2 text-sm font-bold', tab === k ? 'border-brand bg-brand text-white' : 'border-slate-200 bg-white text-slate-600')}>{l}</button>)}</div>
       {tab === 'fees' && <Fees />}{tab === 'tests' && <Tests />}{tab === 'advice' && <Advice />}
+    </div>
+  );
+}
+
+/** two small rules that save time on every bill: free follow-up days, and the clinic's UPI id for pay-by-scan */
+function FeeRules() {
+  const s = useSettings();
+  const [upi, setUpi] = useState<string | null>(null);
+  if (!s) return null;
+  const shown = upi ?? s.upiId ?? ''; const bad = shown.trim() !== '' && !validUpi(shown);
+  return (
+    <div className="grid gap-3 rounded-xl bg-slate-50 p-3 sm:grid-cols-2">
+      <label className="block"><span className="text-sm font-extrabold">Free follow-up</span>
+        <span className="mt-0.5 block text-xs text-slate-500">A return visit within this many days of the last visit gets no OPD fee on the bill. You can still change any single bill. Leave empty to charge as usual.</span>
+        <span className="mt-1.5 flex items-center gap-2"><input type="number" min={0} max={365} inputMode="numeric" className="field !w-24" placeholder="e.g. 7" defaultValue={s.freeFollowUpDays || ''} onBlur={(e) => { const n = Math.max(0, Math.min(365, Math.round(+e.target.value || 0))); if (n !== (s.freeFollowUpDays || 0)) updateSettings((x) => { x.freeFollowUpDays = n; }); }} /> <span className="text-sm font-bold text-slate-500">days</span></span></label>
+      <label className="block"><span className="text-sm font-extrabold">UPI ID for payments</span>
+        <span className="mt-0.5 block text-xs text-slate-500">Bills then show a QR the patient can scan to pay you directly. Payment goes to your own account; MedScript only makes the QR.</span>
+        <input className="field mt-1.5" placeholder="yourname@bank" autoCapitalize="none" autoCorrect="off" value={shown} onChange={(e) => setUpi(e.target.value)} onBlur={() => { const v = shown.trim(); if (v === '' || validUpi(v)) updateSettings((x) => { x.upiId = v; }); }} />
+        {bad && <span className="mt-1 block text-xs font-bold text-danger">Check the UPI ID. It looks like name@bank.</span>}</label>
     </div>
   );
 }
@@ -49,6 +69,7 @@ function Fees() {
   );
   return (
     <Card className="space-y-3 p-3">
+      <FeeRules />
       <p className="text-xs text-slate-500">Set your usual rates once. A bill picks them up by itself; you can still change a rate on any single bill.</p>
       {clinics.length > 1 && <div className="flex flex-wrap items-center gap-1.5"><span className="text-xs font-bold text-slate-500">Rates for</span>
         {[{ id: '', name: 'All clinics' }, ...clinics].map((c) => <button key={c.id} onClick={() => setCl(c.id)} className={cx('rounded-full border px-3 py-1 text-xs font-bold', cl === c.id ? 'border-brand bg-brand text-white' : 'border-slate-200 bg-white text-slate-600')}>{c.name}</button>)}

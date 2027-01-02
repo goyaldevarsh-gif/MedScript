@@ -49,15 +49,27 @@ export const learnNames = (names: Record<string, string>, lines: InvLine[]): Rec
 export const rateFor = (prices: Prices, cat: string, name: string, clinic?: string) => { const k = priceKey(cat, name); return (clinic && prices[clinicKey(clinic, k)]) || prices[k] || 0; };
 
 /** first draft of a bill: OPD fee (new or follow-up) + whatever was done at that visit (plaster, injection, dressing...) */
-export function linesFromRx(rx: Prescription | undefined, followUp: boolean, prices: Prices, clinic?: string): InvLine[] {
+export function linesFromRx(rx: Prescription | undefined, followUp: boolean, prices: Prices, clinic?: string, free = false): InvLine[] {
   const opdName = followUp ? 'OPD follow-up' : 'OPD consultation (new)';
-  const lines: InvLine[] = [{ id: uid(), cat: 'opd', name: opdName, qty: 1, rate: rateFor(prices, 'opd', opdName, clinic) }];
+  const lines: InvLine[] = [{ id: uid(), cat: 'opd', name: opdName, qty: 1, rate: followUp && free ? 0 : rateFor(prices, 'opd', opdName, clinic) }];
   for (const p of rx?.procedures || []) {
     const cat: InvCat = p.kind === 'plaster' ? 'plaster' : 'procedure';
     const name = [kindLabel(p.kind), p.drug || p.site].filter(Boolean).join(' - ');
     lines.push({ id: uid(), cat, name, qty: 1, rate: rateFor(prices, cat, name, clinic) });
   }
   return lines;
+}
+
+/** The doctor's free follow-up rule: a return visit within `days` days of the last visit (same day counts) carries no OPD fee. 0 or empty = rule off. */
+export function isFreeFollowUp(lastVisit: number, thisVisit: number, days?: number): boolean {
+  if (!days || days < 1 || !lastVisit || !thisVisit || thisVisit < lastVisit) return false;
+  const day = (t: number) => { const d = new Date(t); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()); };
+  return Math.round((day(thisVisit) - day(lastVisit)) / 86400000) <= days;
+}
+
+/** the WhatsApp line for a bill that still has a balance; the UPI id is added when the doctor has set one */
+export function dueMessage(name: string, due: number, invNo: string, date: string, upiId?: string): string {
+  return `Hello ${name}, a gentle reminder: balance of ${inr(due)} is pending for ${invNo} (${date}). ${upiId ? `You can pay by UPI to ${upiId}. ` : 'Please pay when you can. '}Thank you.`;
 }
 
 /** day-end: money received on a date by mode, plus what was billed that day by category */
