@@ -2,10 +2,11 @@ import { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link, useNavigate } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, MessageCircle, Plus, Search } from 'lucide-react';
-import { db } from '../lib/db';
+import { db, useSettings } from '../lib/db';
 import { Badge, Btn, Card, Empty, Modal } from '../components/ui';
-import { catLabel, dayEnd, inr, statusOf, todayISO, totals } from '../lib/billing';
+import { catLabel, dayEnd, dueMessage, inr, statusOf, todayISO, totals } from '../lib/billing';
 import { hasWaNumber, openWhatsApp } from '../lib/share';
+import { validUpi } from '../lib/upi';
 import { addDays, cx, toISODate } from '../lib/util';
 
 const TONE = { paid: 'green', partial: 'amber', pending: 'red', cancelled: 'slate', 'refund due': 'blue' } as const;
@@ -13,6 +14,7 @@ const shift = (d: string, n: number) => toISODate(addDays(new Date(+d.slice(0, 4
 
 export default function Bills() {
   const nav = useNavigate();
+  const st0 = useSettings(); const upi = validUpi(st0?.upiId || '') ? (st0?.upiId || '').trim() : '';
   const [date, setDate] = useState(todayISO());
   const [pendingOnly, setPendingOnly] = useState(false);
   const [pick, setPick] = useState(false);
@@ -46,7 +48,7 @@ export default function Bills() {
           <Link key={i.id} to={`/bill/${i.id}`} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 hover:border-brand">
             <div className="min-w-0 flex-1"><div className="truncate text-[15px] font-extrabold">{i.patient.name}</div><div className="text-xs text-slate-500">{i.invNo}{pendingOnly || found ? ` · ${i.date}` : ''} · {i.lines.filter((l) => l.name.trim()).map((l) => l.name).join(', ').slice(0, 60)}</div></div>
             <div className="text-right"><div className="font-extrabold">{inr(t.total)}</div><Badge tone={TONE[st]}>{st === 'partial' || st === 'pending' ? `${st}: ${inr(t.due)}` : st}</Badge></div>
-            {(st === 'pending' || st === 'partial') && hasWaNumber(i.patient.phone) && <button type="button" aria-label="WhatsApp reminder" className="rounded-lg bg-teal-600 p-2 text-white" onClick={(e) => { e.preventDefault(); openWhatsApp(i.patient.phone, `Hello ${i.patient.name}, a gentle reminder: balance of ${inr(t.due)} is pending for ${i.invNo} (${i.date}). Please pay when you can. Thank you.`); }}><MessageCircle size={15} /></button>}
+            {(st === 'pending' || st === 'partial') && hasWaNumber(i.patient.phone) && <button type="button" aria-label="WhatsApp reminder" className="rounded-lg bg-teal-600 p-2 text-white" onClick={(e) => { e.preventDefault(); openWhatsApp(i.patient.phone, dueMessage(i.patient.name, t.due, i.invNo, i.date, upi)); }}><MessageCircle size={15} /></button>}
           </Link>); })}
         {!list.length && <Empty title={found ? 'No bill matches' : pendingOnly ? 'Nothing pending' : 'No bills on this day'} text="Tap New bill, or use Bill on a patient's visit." />}
       </div>

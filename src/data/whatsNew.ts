@@ -3,6 +3,11 @@
 export type NewsEntry = { id: string; date: string; title: string; items: string[] };
 
 export const WHATS_NEW: NewsEntry[] = [
+  { id: '2027-01-02', date: '2027-01-02', title: 'UPI QR on bills, free follow-up, duplicate check', items: [
+    'UPI QR: add your UPI ID in Masters → Fees & items. An unpaid bill shows a QR the patient scans to pay you directly. The printed bill and the WhatsApp reminder for pending bills carry it too.',
+    'Free follow-up: set a number of days in Masters → Fees & items. A return visit within those days gets no OPD fee on its bill. You can still change any bill.',
+    'Adding a patient who is already saved: MedScript now shows the saved patient first, so visits do not get split. A different person on the same phone is one tap away.',
+  ] },
   { id: '2027-01-01', date: '2027-01-01', title: 'Two doctors on one prescription, several doctors on one device', items: [
     'Clinic with two doctors: add the other doctor in Settings → Doctor profile. Tap their name while writing a prescription to print it beside yours.',
     'Several doctors on one computer: add each doctor with their own registration, signature and seal, and switch from the bottom of the menu. Each prescription prints the right doctor.',
